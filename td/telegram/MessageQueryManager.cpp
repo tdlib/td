@@ -4314,8 +4314,8 @@ void MessageQueryManager::send_message_view_metrics_timeout(DialogId dialog_id) 
     const auto &metric = metric_it.second;
     input_metrics.push_back(telegram_api::make_object<telegram_api::inputMessageReadMetric>(
         metric.message_id_.get_server_message_id().get(), Random::secure_int64(), metric.time_in_view_ms_,
-        metric.active_time_in_view_ms_, metric.height_to_viewport_ratio_per_mille_,
-        metric.seen_range_ratio_per_mille_));
+        metric.active_time_in_view_ms_, metric.height_to_viewport_ratio_per_mille_, metric.seen_range_ratio_per_mille_,
+        0, 0, 0, string(), string(), 0));
   }
   td_->create_handler<ReportReadMetricsQuery>()->send(dialog_id, std::move(input_metrics));
 }

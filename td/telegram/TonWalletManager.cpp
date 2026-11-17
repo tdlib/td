@@ -2432,6 +2432,7 @@ td_api::object_ptr<td_api::tonWalletTransaction> TonWalletManager::get_ton_walle
       }
       break;
     }
+    case telegram_api::walletTransactionPeerStaking::ID:
     case telegram_api::walletTransactionPeerUnsupported::ID:
       break;
     default:
