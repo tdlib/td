@@ -33328,6 +33328,7 @@ void MessagesManager::fix_new_dialog(Dialog *d, unique_ptr<DraftMessage> &&draft
           pending_d->need_drop_default_send_message_as_dialog_id = pending_dialog_id.second;
           pending_d->default_send_message_as_dialog_id = dialog_id;
           send_update_chat_message_sender(pending_d);
+          on_dialog_updated(pending_d->dialog_id, "fix_new_dialog pending message sender");
         }
       }
     }
