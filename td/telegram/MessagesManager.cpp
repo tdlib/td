@@ -35748,7 +35748,7 @@ void MessagesManager::update_has_outgoing_messages(DialogId dialog_id, const Mes
   }
 
   d->has_outgoing_messages = true;
-  on_dialog_updated(dialog_id, "update_has_outgoing_messages");
+  on_dialog_updated(d->dialog_id, "update_has_outgoing_messages");
 
   if (d->dialog_id.get_type() == DialogType::User) {
     td_->user_manager_->on_update_user_has_outgoing_messages(d->dialog_id.get_user_id());
