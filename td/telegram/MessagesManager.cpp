@@ -20685,6 +20685,11 @@ bool MessagesManager::get_dialog_has_last_message(DialogId dialog_id) const {
   return d != nullptr && d->last_message_id.is_valid();
 }
 
+bool MessagesManager::get_dialog_has_outgoing_messages(DialogId dialog_id) const {
+  const auto *d = get_dialog(dialog_id);
+  return d != nullptr && d->has_outgoing_messages;
+}
+
 DialogId MessagesManager::get_dialog_default_send_message_as_dialog_id(DialogId dialog_id) const {
   auto *d = get_dialog(dialog_id);
   CHECK(d != nullptr);

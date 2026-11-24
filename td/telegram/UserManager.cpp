@@ -13,6 +13,8 @@
 #include "td/telegram/Birthdate.hpp"
 #include "td/telegram/BlockListId.h"
 #include "td/telegram/BotMenuButton.h"
+#include "td/telegram/BotProfileWidget.h"
+#include "td/telegram/BotProfileWidget.hpp"
 #include "td/telegram/BotVerification.h"
 #include "td/telegram/BotVerification.hpp"
 #include "td/telegram/BotVerifierSettings.hpp"
@@ -2241,6 +2243,7 @@ void UserManager::UserFull::store(StorerT &storer) const {
   bool has_linked_community_id = linked_community_id.is_valid();
   bool has_ton_wallet_card = ton_wallet_card != nullptr;
   bool has_share_theme = share_theme != nullptr;
+  bool has_profile_widget = bot_info != nullptr && bot_info->profile_widget != nullptr;
   BEGIN_STORE_FLAGS();
   STORE_FLAG(has_about);
   STORE_FLAG(is_blocked);
@@ -2303,6 +2306,7 @@ void UserManager::UserFull::store(StorerT &storer) const {
     STORE_FLAG(has_linked_community_id);  // 25
     STORE_FLAG(has_ton_wallet_card);
     STORE_FLAG(has_share_theme);
+    STORE_FLAG(has_profile_widget);
     END_STORE_FLAGS();
   }
   if (has_about) {
@@ -2420,6 +2424,9 @@ void UserManager::UserFull::store(StorerT &storer) const {
   if (has_share_theme) {
     store(share_theme, storer);
   }
+  if (has_profile_widget) {
+    store(bot_info->profile_widget, storer);
+  }
 }
 
 template <class ParserT>
@@ -2466,6 +2473,7 @@ void UserManager::UserFull::parse(ParserT &parser) {
   bool has_linked_community_id = false;
   bool has_ton_wallet_card = false;
   bool has_share_theme = false;
+  bool has_profile_widget = false;
   BEGIN_PARSE_FLAGS();
   PARSE_FLAG(has_about);
   PARSE_FLAG(is_blocked);
@@ -2528,6 +2536,7 @@ void UserManager::UserFull::parse(ParserT &parser) {
     PARSE_FLAG(has_linked_community_id);
     PARSE_FLAG(has_ton_wallet_card);
     PARSE_FLAG(has_share_theme);
+    PARSE_FLAG(has_profile_widget);
     END_PARSE_FLAGS();
   }
   if (has_about) {
@@ -2648,6 +2657,9 @@ void UserManager::UserFull::parse(ParserT &parser) {
   }
   if (has_share_theme) {
     parse(share_theme, parser);
+  }
+  if (has_profile_widget) {
+    parse(add_bot_info()->profile_widget, parser);
   }
 }
 
@@ -4746,6 +4758,20 @@ void UserManager::on_update_user_full_share_theme(UserFull *user_full, unique_pt
   if (user_full->share_theme != share_theme) {
     user_full->share_theme = std::move(share_theme);
     user_full->is_changed = true;
+  }
+}
+
+void UserManager::on_update_user_full_profile_widget(UserFull *user_full,
+                                                     unique_ptr<BotProfileWidget> &&profile_widget) {
+  CHECK(user_full != nullptr);
+  auto *bot_info = user_full->add_bot_info();
+  if (bot_info->profile_widget != profile_widget) {
+    if (need_update_bot_profile_widget(bot_info->profile_widget, profile_widget)) {
+      user_full->is_changed = true;
+    } else {
+      user_full->need_save_to_database = true;
+    }
+    bot_info->profile_widget = std::move(profile_widget);
   }
 }
 
@@ -9193,6 +9219,10 @@ void UserManager::on_get_user_full(telegram_api::object_ptr<telegram_api::userFu
       bot_info->manager_bot_user_id = manager_bot_user_id;
       user_full->is_changed = true;
     }
+    if (!td_->auth_manager_->is_bot()) {
+      on_update_user_full_profile_widget(
+          user_full, BotProfileWidget::get_bot_profile_widget(std::move(user->bot_profile_widget_)));
+    }
 
     string description;
     Photo description_photo;
@@ -10428,12 +10458,20 @@ td_api::object_ptr<td_api::userFullInfo> UserManager::get_user_full_info_object(
       bot_info = td_api::make_object<td_api::botInfo>(
           user_full->about, string(), nullptr, nullptr, 0, nullptr, Auto(), string(), nullptr, nullptr, nullptr, -1, -1,
           -1, -1, nullptr, user_full->can_view_revenue, user_full->can_manage_emoji_status,
-          user_full->has_preview_medias, nullptr, nullptr, nullptr, nullptr);
+          user_full->has_preview_medias, nullptr, nullptr, nullptr, nullptr, nullptr);
     } else {
       const auto *user_bot_info = user_full->bot_info.get();
       auto menu_button = get_bot_menu_button_object(td_, user_bot_info->menu_button.get());
       auto commands =
           transform(user_bot_info->commands, [](const auto &command) { return command.get_bot_command_object(); });
+      td_api::object_ptr<td_api::botProfileWidget> profile_widget;
+      if (user_bot_info->profile_widget != nullptr) {
+        DialogId dialog_id(user_id);
+        td_->dialog_manager_->force_create_dialog(dialog_id, "get_user_full_info_object");
+        auto is_bot_started =
+            !user_full->is_blocked && td_->messages_manager_->get_dialog_has_outgoing_messages(dialog_id);
+        profile_widget = user_bot_info->profile_widget->get_bot_profile_widget_object(is_bot_started);
+      }
       bot_info = td_api::make_object<td_api::botInfo>(
           user_full->about, user_bot_info->description,
           get_photo_object(td_->file_manager_.get(), user_bot_info->description_photo),
@@ -10451,8 +10489,8 @@ td_api::object_ptr<td_api::userFullInfo> UserManager::get_user_full_info_object(
           user_bot_info->verifier_settings == nullptr
               ? nullptr
               : user_bot_info->verifier_settings->get_bot_verification_parameters_object(td_),
-          user_full->can_view_revenue, user_full->can_manage_emoji_status, user_full->has_preview_medias, nullptr,
-          nullptr, nullptr, nullptr);
+          user_full->can_view_revenue, user_full->can_manage_emoji_status, user_full->has_preview_medias,
+          std::move(profile_widget), nullptr, nullptr, nullptr, nullptr);
     }
     if (u != nullptr && u->can_be_edited_bot && u->usernames.has_editable_username()) {
       auto bot_username = u->usernames.get_editable_username().str();

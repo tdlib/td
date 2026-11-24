@@ -12,6 +12,7 @@
 #include "td/telegram/Birthdate.h"
 #include "td/telegram/BotCommand.h"
 #include "td/telegram/BotMenuButton.h"
+#include "td/telegram/BotProfileWidget.h"
 #include "td/telegram/BotVerifierSettings.h"
 #include "td/telegram/BusinessConnectionId.h"
 #include "td/telegram/ChannelId.h"
@@ -728,6 +729,7 @@ class UserManager final : public Actor {
     ReferralProgramInfo referral_program_info;
     unique_ptr<BotVerifierSettings> verifier_settings;
     UserId manager_bot_user_id;
+    unique_ptr<BotProfileWidget> profile_widget;
 
     string placeholder_path;
     int32 background_color = -1;
@@ -1062,6 +1064,8 @@ class UserManager final : public Actor {
   static void on_update_user_full_ton_wallet_card(UserFull *user_full, unique_ptr<TonWalletCard> &&ton_wallet_card);
 
   static void on_update_user_full_share_theme(UserFull *user_full, unique_ptr<ProfileShareTheme> &&share_theme);
+
+  static void on_update_user_full_profile_widget(UserFull *user_full, unique_ptr<BotProfileWidget> &&profile_widget);
 
   std::pair<int64, int64> get_saved_music_document_id(FileId saved_music_file_id, bool from_server = true) const;
 

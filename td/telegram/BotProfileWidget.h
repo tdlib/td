@@ -23,6 +23,9 @@ class BotProfileWidget {
 
   friend bool operator==(const BotProfileWidget &lhs, const BotProfileWidget &rhs);
 
+  friend bool need_update_bot_profile_widget(const unique_ptr<BotProfileWidget> &old_widget,
+                                             const unique_ptr<BotProfileWidget> &new_widget);
+
   explicit BotProfileWidget(telegram_api::object_ptr<telegram_api::botProfileWidget> &&widget);
 
  public:
@@ -42,5 +45,9 @@ class BotProfileWidget {
 
 bool operator==(const BotProfileWidget &lhs, const BotProfileWidget &rhs);
 bool operator!=(const BotProfileWidget &lhs, const BotProfileWidget &rhs);
+
+// returns false, if the widgets differ only in public data hash
+bool need_update_bot_profile_widget(const unique_ptr<BotProfileWidget> &old_widget,
+                                    const unique_ptr<BotProfileWidget> &new_widget);
 
 }  // namespace td

@@ -51,4 +51,14 @@ bool operator!=(const BotProfileWidget &lhs, const BotProfileWidget &rhs) {
   return !(lhs == rhs);
 }
 
+bool need_update_bot_profile_widget(const unique_ptr<BotProfileWidget> &old_widget,
+                                    const unique_ptr<BotProfileWidget> &new_widget) {
+  if (old_widget == nullptr || new_widget == nullptr) {
+    return (old_widget == nullptr) != (new_widget == nullptr);
+  }
+  return old_widget->html_ != new_widget->html_ || old_widget->public_data_ != new_widget->public_data_ ||
+         old_widget->chat_data_ != new_widget->chat_data_ || old_widget->can_query_ != new_widget->can_query_ ||
+         old_widget->background_query_ != new_widget->background_query_;
+}
+
 }  // namespace td
