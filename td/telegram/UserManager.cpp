@@ -4703,6 +4703,15 @@ void UserManager::on_update_bot_can_manage_emoji_status(UserId bot_user_id, bool
   }
 }
 
+void UserManager::on_update_user_has_outgoing_messages(UserId user_id) {
+  auto user_full = get_user_full(user_id);
+  if (user_full != nullptr && user_full->bot_info != nullptr && user_full->bot_info->profile_widget != nullptr) {
+    // botProfileWidget.is_bot_started may have changed
+    user_full->need_send_update = true;
+    update_user_full(user_full, user_id, "on_update_user_has_outgoing_messages");
+  }
+}
+
 void UserManager::on_update_user_full_can_manage_emoji_status(UserFull *user_full, bool can_manage_emoji_status) {
   CHECK(user_full != nullptr);
   if (user_full->can_manage_emoji_status != can_manage_emoji_status) {

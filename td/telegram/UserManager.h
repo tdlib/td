@@ -204,6 +204,8 @@ class UserManager final : public Actor {
 
   void on_update_bot_can_manage_emoji_status(UserId bot_user_id, bool can_manage_emoji_status);
 
+  void on_update_user_has_outgoing_messages(UserId user_id);
+
   void on_update_secret_chat(SecretChatId secret_chat_id, int64 access_hash, UserId user_id, SecretChatState state,
                              bool is_outbound, int32 ttl, int32 date, string key_hash, int32 layer,
                              FolderId initial_folder_id);

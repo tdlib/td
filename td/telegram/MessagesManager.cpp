@@ -31437,6 +31437,10 @@ MessagesManager::Message *MessagesManager::add_message_to_dialog(Dialog *d, uniq
     }
   }
 
+  if (!from_database && !m->is_failed_to_send) {
+    update_has_outgoing_messages(dialog_id, m);
+  }
+
   if (from_update && !m->is_failed_to_send) {
     speculatively_update_active_group_call_id(d, m);
     speculatively_update_channel_participants(dialog_id, m);
@@ -31446,7 +31450,6 @@ MessagesManager::Message *MessagesManager::add_message_to_dialog(Dialog *d, uniq
     update_used_hashtags(dialog_id, m);
     update_top_dialogs(dialog_id, m);
     cancel_dialog_action(dialog_id, m);
-    update_has_outgoing_messages(dialog_id, m);
     if (message_content_type == MessageContentType::StarGiftUnique) {
       get_upgraded_gift_emoji_statuses(td_, Auto());
     }
@@ -31672,6 +31675,8 @@ MessagesManager::Message *MessagesManager::add_scheduled_message_to_dialog(Dialo
   if (from_update && !m->is_failed_to_send) {
     update_sent_message_contents(dialog_id, m);
     update_used_hashtags(dialog_id, m);
+  }
+  if (!from_database && !m->is_failed_to_send) {
     update_has_outgoing_messages(dialog_id, m);
   }
 
@@ -35744,6 +35749,10 @@ void MessagesManager::update_has_outgoing_messages(DialogId dialog_id, const Mes
 
   d->has_outgoing_messages = true;
   on_dialog_updated(dialog_id, "update_has_outgoing_messages");
+
+  if (d->dialog_id.get_type() == DialogType::User) {
+    td_->user_manager_->on_update_user_has_outgoing_messages(d->dialog_id.get_user_id());
+  }
 
   if (d->action_bar != nullptr && d->action_bar->on_outgoing_message()) {
     send_update_chat_action_bar(d);
