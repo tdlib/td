@@ -167,6 +167,40 @@ class GetBotWidgetQueryAnswerQuery final : public Td::ResultHandler {
   }
 };
 
+class GetBotProfileWidgetQueryAnswerQuery final : public Td::ResultHandler {
+  Promise<td_api::object_ptr<td_api::widgetQueryAnswer>> promise_;
+
+ public:
+  explicit GetBotProfileWidgetQueryAnswerQuery(Promise<td_api::object_ptr<td_api::widgetQueryAnswer>> &&promise)
+      : promise_(std::move(promise)) {
+  }
+
+  void send(telegram_api::object_ptr<telegram_api::InputUser> &&input_user,
+            telegram_api::object_ptr<telegram_api::WidgetQueryType> &&query_type, const string &data) {
+    auto net_query = G()->net_query_creator().create(telegram_api::bots_getProfileWidgetQueryAnswer(
+        std::move(input_user), std::move(query_type), BufferSlice(data)));
+    net_query->need_resend_on_503_ = false;
+    send_query(std::move(net_query));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::bots_getProfileWidgetQueryAnswer>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    auto answer = result_ptr.move_as_ok();
+    promise_.set_value(td_api::make_object<td_api::widgetQueryAnswer>(std::move(answer->result_)));
+  }
+
+  void on_error(Status status) final {
+    if (status.message() == "BOT_RESPONSE_TIMEOUT") {
+      status = Status::Error(502, "The bot is not responding");
+    }
+    promise_.set_error(std::move(status));
+  }
+};
+
 class SetBotWidgetQueryAnswerQuery final : public Td::ResultHandler {
   Promise<Unit> promise_;
 
@@ -349,6 +383,18 @@ void WidgetManager::send_widget_query(MessageFullId message_full_id,
 
   td_->create_handler<GetBotWidgetQueryAnswerQuery>(std::move(promise))
       ->send(dialog_id, message_id, std::move(input_query_type), data);
+}
+
+void WidgetManager::send_bot_profile_widget_query(UserId bot_user_id,
+                                                  td_api::object_ptr<td_api::WidgetQueryType> &&query_type,
+                                                  string &&data,
+                                                  Promise<td_api::object_ptr<td_api::widgetQueryAnswer>> &&promise) {
+  TRY_RESULT_PROMISE(promise, input_user, td_->user_manager_->get_input_user(bot_user_id));
+  TRY_RESULT_PROMISE(promise, bot_data, td_->user_manager_->get_bot_data(bot_user_id));
+  TRY_RESULT_PROMISE(promise, input_query_type, get_input_widget_query_type(std::move(query_type)));
+
+  td_->create_handler<GetBotProfileWidgetQueryAnswerQuery>(std::move(promise))
+      ->send(std::move(input_user), std::move(input_query_type), data);
 }
 
 void WidgetManager::on_new_widget_query(int64 widget_query_id,

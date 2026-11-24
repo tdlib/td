@@ -7391,6 +7391,30 @@ class CliClient final : public Actor {
       MessageId message_id;
       get_args(args, chat_id, message_id);
       send_request(td_api::make_object<td_api::getWidgetPublicData>(chat_id, message_id));
+    } else if (op == "gbpwqa" || op == "gbpwqaw") {
+      UserId bot_user_id;
+      string data;
+      get_args(args, bot_user_id, data);
+      send_request(td_api::make_object<td_api::getBotProfileWidgetQueryAnswer>(
+          bot_user_id, td_api::make_object<td_api::widgetQueryTypeData>(op == "gbpwqaw"), data));
+    } else if (op == "gbpwqas" || op == "gbpwqat") {
+      UserId bot_user_id;
+      string address;
+      int64 gram_amount;
+      string public_key;
+      string state_init;
+      string value;
+      string data;
+      get_args(args, bot_user_id, address, gram_amount, public_key, state_init, value, data);
+      auto wallet = td_api::make_object<td_api::widgetQueryWallet>(address, gram_amount, public_key, state_init);
+      td_api::object_ptr<td_api::WidgetQueryType> query_type;
+      if (op == "gbpwqas") {
+        query_type = td_api::make_object<td_api::widgetQueryTypeSignData>(std::move(wallet), value);
+      } else {
+        query_type = td_api::make_object<td_api::widgetQueryTypeSentTransaction>(std::move(wallet), value);
+      }
+      send_request(
+          td_api::make_object<td_api::getBotProfileWidgetQueryAnswer>(bot_user_id, std::move(query_type), data));
     } else if (op == "gcpqa") {
       ChatId chat_id;
       MessageId message_id;

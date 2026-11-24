@@ -14834,6 +14834,12 @@ getWidgetQueryAnswer chat_id:int53 message_id:int53 query_type:WidgetQueryType d
 //@message_id Identifier of the widget message. The message must not be scheduled
 getWidgetPublicData chat_id:int53 message_id:int53 = WidgetPublicData;
 
+//@description Sends a profile widget query to a bot and returns an answer. Returns an error with code 502 if the bot fails to answer the query before the query timeout expires
+//@bot_user_id Identifier of the bot
+//@query_type Type of the query
+//@data Data of the query
+getBotProfileWidgetQueryAnswer bot_user_id:int53 query_type:WidgetQueryType data:bytes = WidgetQueryAnswer;
+
 
 //@description Sets the result of a shipping query; for bots only
 //@shipping_query_id Identifier of the shipping query
