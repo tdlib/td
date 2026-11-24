@@ -5286,6 +5286,17 @@ void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateBotWidgetCopyQu
   promise.set_value(Unit());
 }
 
+void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateBotProfileWidget> update, Promise<Unit> &&promise) {
+  td_->user_manager_->on_update_bot_profile_widget(UserId(update->bot_id_), std::move(update->widget_));
+  promise.set_value(Unit());
+}
+
+void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateBotProfileWidgetData> update,
+                               Promise<Unit> &&promise) {
+  td_->user_manager_->on_update_bot_profile_widget_chat_data(UserId(update->bot_id_), std::move(update->chat_data_));
+  promise.set_value(Unit());
+}
+
 // unsupported updates
 
 void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateNewStoryReaction> update, Promise<Unit> &&promise) {
@@ -5294,15 +5305,6 @@ void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateNewStoryReactio
 
 void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateBotProfileWidgetQuery> update,
                                Promise<Unit> &&promise) {
-  promise.set_value(Unit());
-}
-
-void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateBotProfileWidgetData> update,
-                               Promise<Unit> &&promise) {
-  promise.set_value(Unit());
-}
-
-void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateBotProfileWidget> update, Promise<Unit> &&promise) {
   promise.set_value(Unit());
 }
 

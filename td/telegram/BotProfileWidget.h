@@ -36,6 +36,9 @@ class BotProfileWidget {
 
   td_api::object_ptr<td_api::botProfileWidget> get_bot_profile_widget_object(bool is_bot_started) const;
 
+  // returns true, if the chat data has changed
+  bool set_chat_data(string &&chat_data);
+
   template <class StorerT>
   void store(StorerT &storer) const;
 

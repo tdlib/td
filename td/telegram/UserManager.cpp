@@ -4703,6 +4703,49 @@ void UserManager::on_update_bot_can_manage_emoji_status(UserId bot_user_id, bool
   }
 }
 
+void UserManager::on_update_bot_profile_widget(
+    UserId bot_user_id, telegram_api::object_ptr<telegram_api::botProfileWidget> &&profile_widget) {
+  if (!bot_user_id.is_valid()) {
+    LOG(ERROR) << "Receive updateBotProfileWidget about invalid " << bot_user_id;
+    return;
+  }
+  if (!have_user_force(bot_user_id, "on_update_bot_profile_widget") || !is_user_bot(bot_user_id)) {
+    return;
+  }
+  if (td_->auth_manager_->is_bot()) {
+    return;
+  }
+
+  auto user_full = get_user_full_force(bot_user_id, "on_update_bot_profile_widget");
+  if (user_full != nullptr) {
+    on_update_user_full_profile_widget(user_full, BotProfileWidget::get_bot_profile_widget(std::move(profile_widget)));
+    update_user_full(user_full, bot_user_id, "on_update_bot_profile_widget");
+  }
+}
+
+void UserManager::on_update_bot_profile_widget_chat_data(UserId bot_user_id, string &&chat_data) {
+  if (!bot_user_id.is_valid()) {
+    LOG(ERROR) << "Receive updateBotProfileWidgetData about invalid " << bot_user_id;
+    return;
+  }
+  if (!have_user_force(bot_user_id, "on_update_bot_profile_widget_chat_data") || !is_user_bot(bot_user_id)) {
+    return;
+  }
+  if (td_->auth_manager_->is_bot()) {
+    return;
+  }
+
+  auto user_full = get_user_full_force(bot_user_id, "on_update_bot_profile_widget_chat_data");
+  if (user_full == nullptr || user_full->bot_info == nullptr || user_full->bot_info->profile_widget == nullptr) {
+    LOG(INFO) << "Ignore profile widget data of " << bot_user_id;
+    return;
+  }
+  if (user_full->bot_info->profile_widget->set_chat_data(std::move(chat_data))) {
+    user_full->is_changed = true;
+    update_user_full(user_full, bot_user_id, "on_update_bot_profile_widget_chat_data");
+  }
+}
+
 void UserManager::on_update_user_has_outgoing_messages(UserId user_id) {
   auto user_full = get_user_full(user_id);
   if (user_full != nullptr && user_full->bot_info != nullptr && user_full->bot_info->profile_widget != nullptr) {

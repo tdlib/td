@@ -41,6 +41,14 @@ td_api::object_ptr<td_api::botProfileWidget> BotProfileWidget::get_bot_profile_w
                                                        background_query_ && is_bot_started);
 }
 
+bool BotProfileWidget::set_chat_data(string &&chat_data) {
+  if (chat_data_ == chat_data) {
+    return false;
+  }
+  chat_data_ = std::move(chat_data);
+  return true;
+}
+
 bool operator==(const BotProfileWidget &lhs, const BotProfileWidget &rhs) {
   return lhs.html_ == rhs.html_ && lhs.public_data_ == rhs.public_data_ &&
          lhs.public_data_hash_ == rhs.public_data_hash_ && lhs.chat_data_ == rhs.chat_data_ &&

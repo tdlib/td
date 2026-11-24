@@ -204,6 +204,11 @@ class UserManager final : public Actor {
 
   void on_update_bot_can_manage_emoji_status(UserId bot_user_id, bool can_manage_emoji_status);
 
+  void on_update_bot_profile_widget(UserId bot_user_id,
+                                    telegram_api::object_ptr<telegram_api::botProfileWidget> &&profile_widget);
+
+  void on_update_bot_profile_widget_chat_data(UserId bot_user_id, string &&chat_data);
+
   void on_update_user_has_outgoing_messages(UserId user_id);
 
   void on_update_secret_chat(SecretChatId secret_chat_id, int64 access_hash, UserId user_id, SecretChatState state,
