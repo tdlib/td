@@ -41,6 +41,19 @@ td_api::object_ptr<td_api::botProfileWidget> BotProfileWidget::get_bot_profile_w
                                                        background_query_ && is_bot_started);
 }
 
+void BotProfileWidget::update_public_data(string &&public_data, int64 public_data_hash, bool &is_changed,
+                                          bool &need_update) {
+  if (public_data_ != public_data) {
+    public_data_ = std::move(public_data);
+    is_changed = true;
+    need_update = true;
+  }
+  if (public_data_hash_ != public_data_hash) {
+    public_data_hash_ = public_data_hash;
+    is_changed = true;
+  }
+}
+
 bool BotProfileWidget::set_chat_data(string &&chat_data) {
   if (chat_data_ == chat_data) {
     return false;

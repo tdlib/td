@@ -4746,6 +4746,35 @@ void UserManager::on_update_bot_profile_widget_chat_data(UserId bot_user_id, str
   }
 }
 
+Result<std::pair<string, int64>> UserManager::get_bot_profile_widget_public_data(UserId bot_user_id) {
+  auto user_full = get_user_full_force(bot_user_id, "get_bot_profile_widget_public_data");
+  if (user_full == nullptr || user_full->bot_info == nullptr || user_full->bot_info->profile_widget == nullptr) {
+    return Status::Error(400, "Bot has no profile widget");
+  }
+  return user_full->bot_info->profile_widget->get_public_data();
+}
+
+void UserManager::on_update_bot_profile_widget_public_data(UserId bot_user_id, string &&public_data,
+                                                           int64 public_data_hash) {
+  auto user_full = get_user_full_force(bot_user_id, "on_update_bot_profile_widget_public_data");
+  if (user_full == nullptr || user_full->bot_info == nullptr || user_full->bot_info->profile_widget == nullptr) {
+    LOG(INFO) << "Ignore profile widget public data of " << bot_user_id;
+    return;
+  }
+  bool is_changed = false;
+  bool need_update = false;
+  user_full->bot_info->profile_widget->update_public_data(std::move(public_data), public_data_hash, is_changed,
+                                                          need_update);
+  if (is_changed) {
+    if (need_update) {
+      user_full->is_changed = true;
+    } else {
+      user_full->need_save_to_database = true;
+    }
+    update_user_full(user_full, bot_user_id, "on_update_bot_profile_widget_public_data");
+  }
+}
+
 void UserManager::on_update_user_has_outgoing_messages(UserId user_id) {
   auto user_full = get_user_full(user_id);
   if (user_full != nullptr && user_full->bot_info != nullptr && user_full->bot_info->profile_widget != nullptr) {

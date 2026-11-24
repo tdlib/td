@@ -209,6 +209,10 @@ class UserManager final : public Actor {
 
   void on_update_bot_profile_widget_chat_data(UserId bot_user_id, string &&chat_data);
 
+  Result<std::pair<string, int64>> get_bot_profile_widget_public_data(UserId bot_user_id);
+
+  void on_update_bot_profile_widget_public_data(UserId bot_user_id, string &&public_data, int64 public_data_hash);
+
   void on_update_user_has_outgoing_messages(UserId user_id);
 
   void on_update_secret_chat(SecretChatId secret_chat_id, int64 access_hash, UserId user_id, SecretChatState state,

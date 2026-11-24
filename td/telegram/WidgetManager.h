@@ -73,6 +73,13 @@ class WidgetManager final : public Actor {
                                  telegram_api::object_ptr<telegram_api::messages_WidgetPublicData> &&public_data,
                                  Promise<td_api::object_ptr<td_api::widgetPublicData>> &&promise);
 
+  void get_bot_profile_widget_public_data(UserId bot_user_id,
+                                          Promise<td_api::object_ptr<td_api::widgetPublicData>> &&promise);
+
+  void on_get_bot_profile_widget_public_data(
+      UserId bot_user_id, telegram_api::object_ptr<telegram_api::messages_WidgetPublicData> &&public_data,
+      Promise<td_api::object_ptr<td_api::widgetPublicData>> &&promise);
+
  private:
   void tear_down() final;
 

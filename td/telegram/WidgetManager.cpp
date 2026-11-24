@@ -348,6 +348,37 @@ class GetWidgetPublicDataQuery final : public Td::ResultHandler {
   }
 };
 
+class GetBotProfileWidgetPublicDataQuery final : public Td::ResultHandler {
+  Promise<td_api::object_ptr<td_api::widgetPublicData>> promise_;
+  UserId bot_user_id_;
+
+ public:
+  explicit GetBotProfileWidgetPublicDataQuery(Promise<td_api::object_ptr<td_api::widgetPublicData>> &&promise)
+      : promise_(std::move(promise)) {
+  }
+
+  void send(UserId bot_user_id, telegram_api::object_ptr<telegram_api::InputUser> &&input_user, int64 hash) {
+    bot_user_id_ = bot_user_id;
+    send_query(
+        G()->net_query_creator().create(telegram_api::bots_getProfileWidgetPublicData(std::move(input_user), hash)));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::bots_getProfileWidgetPublicData>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    auto ptr = result_ptr.move_as_ok();
+    LOG(INFO) << "Receive result for GetBotProfileWidgetPublicDataQuery: " << to_string(ptr);
+    td_->widget_manager_->on_get_bot_profile_widget_public_data(bot_user_id_, std::move(ptr), std::move(promise_));
+  }
+
+  void on_error(Status status) final {
+    promise_.set_error(std::move(status));
+  }
+};
+
 WidgetManager::WidgetManager(Td *td, ActorShared<> parent) : td_(td), parent_(std::move(parent)) {
 }
 
@@ -547,6 +578,38 @@ void WidgetManager::on_get_widget_public_data(
       auto data = telegram_api::move_object_as<telegram_api::messages_widgetPublicData>(public_data);
       td_->messages_manager_->on_update_message_widget_data(message_full_id, string(data->data_), data->hash_, string(),
                                                             false);
+      return promise.set_value(
+          td_api::make_object<td_api::widgetPublicData>(std::move(data->data_), max(data->period_, 0)));
+    }
+    default:
+      UNREACHABLE();
+  }
+}
+
+void WidgetManager::get_bot_profile_widget_public_data(
+    UserId bot_user_id, Promise<td_api::object_ptr<td_api::widgetPublicData>> &&promise) {
+  TRY_RESULT_PROMISE(promise, input_user, td_->user_manager_->get_input_user(bot_user_id));
+  TRY_RESULT_PROMISE(promise, public_data, td_->user_manager_->get_bot_profile_widget_public_data(bot_user_id));
+
+  td_->create_handler<GetBotProfileWidgetPublicDataQuery>(std::move(promise))
+      ->send(bot_user_id, std::move(input_user), public_data.second);
+}
+
+void WidgetManager::on_get_bot_profile_widget_public_data(
+    UserId bot_user_id, telegram_api::object_ptr<telegram_api::messages_WidgetPublicData> &&public_data,
+    Promise<td_api::object_ptr<td_api::widgetPublicData>> &&promise) {
+  CHECK(public_data != nullptr);
+  switch (public_data->get_id()) {
+    case telegram_api::messages_widgetPublicDataNotModified::ID: {
+      auto period = static_cast<const telegram_api::messages_widgetPublicDataNotModified *>(public_data.get())->period_;
+      TRY_RESULT_PROMISE(promise, current_public_data,
+                         td_->user_manager_->get_bot_profile_widget_public_data(bot_user_id));
+      return promise.set_value(
+          td_api::make_object<td_api::widgetPublicData>(std::move(current_public_data.first), max(period, 0)));
+    }
+    case telegram_api::messages_widgetPublicData::ID: {
+      auto data = telegram_api::move_object_as<telegram_api::messages_widgetPublicData>(public_data);
+      td_->user_manager_->on_update_bot_profile_widget_public_data(bot_user_id, string(data->data_), data->hash_);
       return promise.set_value(
           td_api::make_object<td_api::widgetPublicData>(std::move(data->data_), max(data->period_, 0)));
     }

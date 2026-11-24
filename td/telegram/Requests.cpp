@@ -8951,6 +8951,12 @@ void Requests::on_request(uint64 id, td_api::getBotProfileWidgetQueryAnswer &req
                                                       std::move(request.data_), std::move(promise));
 }
 
+void Requests::on_request(uint64 id, const td_api::getBotProfileWidgetPublicData &request) {
+  CHECK_IS_USER();
+  CREATE_REQUEST_PROMISE();
+  td_->widget_manager_->get_bot_profile_widget_public_data(UserId(request.bot_user_id_), std::move(promise));
+}
+
 void Requests::on_request(uint64 id, td_api::answerCallbackQuery &request) {
   CHECK_IS_BOT();
   CLEAN_INPUT_STRING(request.text_);

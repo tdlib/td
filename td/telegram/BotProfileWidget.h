@@ -11,6 +11,8 @@
 
 #include "td/utils/common.h"
 
+#include <utility>
+
 namespace td {
 
 class BotProfileWidget {
@@ -35,6 +37,12 @@ class BotProfileWidget {
       telegram_api::object_ptr<telegram_api::botProfileWidget> &&widget);
 
   td_api::object_ptr<td_api::botProfileWidget> get_bot_profile_widget_object(bool is_bot_started) const;
+
+  std::pair<string, int64> get_public_data() const {
+    return {public_data_, public_data_hash_};
+  }
+
+  void update_public_data(string &&public_data, int64 public_data_hash, bool &is_changed, bool &need_update);
 
   // returns true, if the chat data has changed
   bool set_chat_data(string &&chat_data);

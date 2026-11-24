@@ -7415,6 +7415,10 @@ class CliClient final : public Actor {
       }
       send_request(
           td_api::make_object<td_api::getBotProfileWidgetQueryAnswer>(bot_user_id, std::move(query_type), data));
+    } else if (op == "gbpwpd") {
+      UserId bot_user_id;
+      get_args(args, bot_user_id);
+      send_request(td_api::make_object<td_api::getBotProfileWidgetPublicData>(bot_user_id));
     } else if (op == "gcpqa") {
       ChatId chat_id;
       MessageId message_id;

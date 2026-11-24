@@ -14840,6 +14840,10 @@ getWidgetPublicData chat_id:int53 message_id:int53 = WidgetPublicData;
 //@data Data of the query
 getBotProfileWidgetQueryAnswer bot_user_id:int53 query_type:WidgetQueryType data:bytes = WidgetQueryAnswer;
 
+//@description Returns the current public data of the profile widget of a bot. Must be called only if the widget is visible on the screen and asked to poll its public data
+//@bot_user_id Identifier of the bot
+getBotProfileWidgetPublicData bot_user_id:int53 = WidgetPublicData;
+
 
 //@description Sets the result of a shipping query; for bots only
 //@shipping_query_id Identifier of the shipping query
