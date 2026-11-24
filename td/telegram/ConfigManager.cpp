@@ -1506,7 +1506,6 @@ void ConfigManager::process_app_config(tl_object_ptr<telegram_api::JSONValue> &c
       {"premium_manage_subscription_url", ""},
       {"ton_blockchain_explorer_url", ""},
       {"ton_proxy_address", ""},
-      {"ton_topup_url", "gram_top_up_url"},
       {"weather_search_username", "weather_bot_username"}};
   static const FlatHashSet<Slice, SliceHash> ignored_options(
       {"channel_color_level_min", "default_emoji_statuses_stickerset_id", "dialog_filters_enabled",
@@ -1515,7 +1514,7 @@ void ConfigManager::process_app_config(tl_object_ptr<telegram_api::JSONValue> &c
        "message_animated_emoji_max", "qr_login_camera", "qr_login_code", "round_video_recorder_2_allowed",
        "stargifts_blocked", "starref_connect_allowed", "starref_program_allowed", "stars_purchase_blocked",
        "stars_rating_learnmore_url", "stickers_emoji_cache_time", "stories_export_nopublic_link", "stories_posting",
-       "stories_venue_search_username", "story_expire_period", "test", "upload_max_fileparts_default",
+       "stories_venue_search_username", "story_expire_period", "test", "ton_topup_url", "upload_max_fileparts_default",
        //
        "upload_max_fileparts_premium"});
   if (config->get_id() == telegram_api::jsonObject::ID) {
