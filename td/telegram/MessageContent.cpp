@@ -130,6 +130,7 @@
 #include "td/telegram/WebApp.hpp"
 #include "td/telegram/WebPageId.h"
 #include "td/telegram/WebPagesManager.h"
+#include "td/telegram/WidgetManager.h"
 
 #include "td/actor/actor.h"
 #include "td/actor/MultiPromise.h"
@@ -137,7 +138,6 @@
 #include "td/utils/algorithm.h"
 #include "td/utils/base64.h"
 #include "td/utils/emoji.h"
-#include "td/utils/Gzip.h"
 #include "td/utils/HttpUrl.h"
 #include "td/utils/logging.h"
 #include "td/utils/MimeType.h"
@@ -1986,15 +1986,6 @@ class MessageBotInvite final : public MessageContent {
     return MessageContentType::BotInvite;
   }
 };
-
-// returns empty string if the payload is invalid
-static string get_widget_html(Slice payload) {
-  auto html = gzdecode(payload).as_slice().str();
-  if (!check_utf8(html)) {
-    return string();
-  }
-  return html;
-}
 
 template <class StorerT>
 static void store(const MessageContent *content, StorerT &storer) {
@@ -5095,7 +5086,7 @@ InlineMessageContent create_inline_message_content(Td *td, FileId file_id,
     }
     case telegram_api::botInlineMessageWidget::ID: {
       auto inline_message = telegram_api::move_object_as<telegram_api::botInlineMessageWidget>(bot_inline_message);
-      auto html = get_widget_html(inline_message->payload_.as_slice());
+      auto html = WidgetManager::get_widget_html(inline_message->payload_.as_slice());
       if (html.empty()) {
         LOG(ERROR) << "Receive invalid inline widget payload";
       } else {
@@ -10835,7 +10826,7 @@ unique_ptr<MessageContent> get_message_content(Td *td, FormattedText message,
     }
     case telegram_api::messageMediaWidget::ID: {
       auto media = telegram_api::move_object_as<telegram_api::messageMediaWidget>(media_ptr);
-      auto html = get_widget_html(media->payload_.as_slice());
+      auto html = WidgetManager::get_widget_html(media->payload_.as_slice());
       if (html.empty()) {
         LOG(ERROR) << "Receive invalid widget payload";
         return make_unique<MessageUnsupported>();

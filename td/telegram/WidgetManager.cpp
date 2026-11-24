@@ -22,8 +22,10 @@
 #include "td/telegram/UserManager.h"
 
 #include "td/utils/buffer.h"
+#include "td/utils/Gzip.h"
 #include "td/utils/logging.h"
 #include "td/utils/Status.h"
+#include "td/utils/utf8.h"
 
 namespace td {
 
@@ -319,6 +321,14 @@ WidgetManager::~WidgetManager() = default;
 
 void WidgetManager::tear_down() {
   parent_.reset();
+}
+
+string WidgetManager::get_widget_html(Slice payload) {
+  auto html = gzdecode(payload).as_slice().str();
+  if (!check_utf8(html)) {
+    return string();
+  }
+  return html;
 }
 
 void WidgetManager::send_widget_query(MessageFullId message_full_id,

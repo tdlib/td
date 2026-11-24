@@ -371,6 +371,7 @@ set(TDLIB_SOURCE_PART1
   td/telegram/BotCommandScope.cpp
   td/telegram/BotInfoManager.cpp
   td/telegram/BotMenuButton.cpp
+  td/telegram/BotProfileWidget.cpp
   td/telegram/BotQueries.cpp
   td/telegram/BotRecommendationManager.cpp
   td/telegram/BotVerification.cpp
@@ -761,6 +762,7 @@ set(TDLIB_SOURCE_PART2
   td/telegram/BotCommandScope.h
   td/telegram/BotInfoManager.h
   td/telegram/BotMenuButton.h
+  td/telegram/BotProfileWidget.h
   td/telegram/BotQueries.h
   td/telegram/BotRecommendationManager.h
   td/telegram/BusinessAwayMessage.h
@@ -1202,6 +1204,7 @@ set(TDLIB_SOURCE_PART2
   td/telegram/BackgroundInfo.hpp
   td/telegram/BackgroundType.hpp
   td/telegram/Birthdate.hpp
+  td/telegram/BotProfileWidget.hpp
   td/telegram/BotVerification.hpp
   td/telegram/BotVerifierSettings.hpp
   td/telegram/BusinessAwayMessage.hpp

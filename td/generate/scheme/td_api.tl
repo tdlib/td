@@ -3163,6 +3163,16 @@ usernames active_usernames:vector<string> disabled_usernames:vector<string> edit
 user id:int53 first_name:string last_name:string usernames:usernames phone_number:string status:UserStatus profile_photo:profilePhoto accent_color_id:int32 background_custom_emoji_id:int64 upgraded_gift_colors:upgradedGiftColors profile_accent_color_id:int32 profile_background_custom_emoji_id:int64 emoji_status:emojiStatus is_contact:Bool is_mutual_contact:Bool is_close_friend:Bool verification_status:verificationStatus is_premium:Bool is_support:Bool restriction_info:restrictionInfo active_story_state:ActiveStoryState restricts_new_chats:Bool paid_message_star_count:int53 have_access:Bool type:UserType language_code:string added_to_attachment_menu:Bool = User;
 
 
+//@description Describes a widget that must be shown instead of the bot's profile
+//@html HTML code of the widget
+//@public_data Public data of the widget
+//@chat_data Data of the widget that is specific to the current user
+//@is_bot_started True, if the current user has started the bot. If false, then the widget must be initialized
+//-without information about the current user and their TON wallet, and can_send_queries is always false
+//@can_send_queries True, if the widget can send queries to the bot
+//@can_send_background_queries True, if the widget can send queries to the bot in the background
+botProfileWidget html:string public_data:string chat_data:string is_bot_started:Bool can_send_queries:Bool can_send_background_queries:Bool = BotProfileWidget;
+
 //@description Contains information about a bot
 //@short_description The text that is shown on the bot's profile page and is sent together with the link when users share the bot
 //@param_description The text shown in the chat with the bot if the chat is empty

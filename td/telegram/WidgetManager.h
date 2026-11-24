@@ -18,6 +18,7 @@
 #include "td/utils/buffer.h"
 #include "td/utils/common.h"
 #include "td/utils/Promise.h"
+#include "td/utils/Slice.h"
 
 namespace td {
 
@@ -31,6 +32,9 @@ class WidgetManager final : public Actor {
   WidgetManager(WidgetManager &&) = delete;
   WidgetManager &operator=(WidgetManager &&) = delete;
   ~WidgetManager() final;
+
+  // returns empty string if the payload is invalid
+  static string get_widget_html(Slice payload);
 
   void send_widget_query(MessageFullId message_full_id, td_api::object_ptr<td_api::WidgetQueryType> &&query_type,
                          string &&data, Promise<td_api::object_ptr<td_api::widgetQueryAnswer>> &&promise);
