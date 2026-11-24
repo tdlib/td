@@ -40,6 +40,30 @@ void ExportFileWriter::create_directory(string base, int32 max_attempts, Promise
   promise.set_error(400, "Failed to create export directory");
 }
 
+static string get_full_path(Slice directory, Slice relative_path) {
+  auto result = directory.str();
+  for (auto c : relative_path) {
+    result += c == '/' ? TD_DIR_SLASH : c;
+  }
+  return result;
+}
+
+void ExportFileWriter::get_free_relative_path(string directory, string relative_path, Promise<string> &&promise) {
+  if (stat(get_full_path(directory, relative_path)).is_error()) {
+    return promise.set_value(std::move(relative_path));
+  }
+  // the first dot is used, so that "file.tar.gz" keeps its extension
+  auto dot_pos = relative_path.find('.');
+  auto base = relative_path.substr(0, dot_pos);
+  auto extension = dot_pos == string::npos ? string() : relative_path.substr(dot_pos);
+  for (int32 attempt = 1;; attempt++) {
+    string path = PSTRING() << base << " (" << attempt << ')' << extension;
+    if (stat(get_full_path(directory, path)).is_error()) {
+      return promise.set_value(std::move(path));
+    }
+  }
+}
+
 void ExportFileWriter::open_file(string path) {
   if (error_.is_error()) {
     return;

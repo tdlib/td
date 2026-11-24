@@ -28,6 +28,9 @@ class ExportFileWriter final : public Actor {
   // creates the first free directory from "base", "base (1)", ..., and returns its path ending with a slash
   void create_directory(string base, int32 max_attempts, Promise<string> &&promise);
 
+  // returns the relative path or the first free one of "name (1).ext", "name (2).ext", ...; the path uses '/'
+  void get_free_relative_path(string directory, string relative_path, Promise<string> &&promise);
+
   // creates the file and the missing directories in its path; the file must not be open
   void open_file(string path);
 
