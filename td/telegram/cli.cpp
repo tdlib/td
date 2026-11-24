@@ -7046,6 +7046,11 @@ class CliClient final : public Actor {
       int32 cache_time;
       get_args(args, public_data, cache_time);
       send_request(td_api::make_object<td_api::editBotProfileWidgetData>(public_data, cache_time));
+    } else if (op == "ebpwcd") {
+      UserId user_id;
+      string chat_data;
+      get_args(args, user_id, chat_data);
+      send_request(td_api::make_object<td_api::editBotProfileWidgetChatData>(user_id, chat_data));
     } else if (op == "eqrm" || op == "eqrrm") {
       ShortcutId shortcut_id;
       MessageId message_id;

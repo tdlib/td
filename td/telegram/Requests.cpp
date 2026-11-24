@@ -4578,6 +4578,14 @@ void Requests::on_request(uint64 id, td_api::editBotProfileWidgetData &request) 
   td_->widget_manager_->edit_bot_profile_widget_data(request.public_data_, request.cache_time_, std::move(promise));
 }
 
+void Requests::on_request(uint64 id, td_api::editBotProfileWidgetChatData &request) {
+  CHECK_IS_BOT();
+  CLEAN_INPUT_STRING(request.chat_data_);
+  CREATE_OK_REQUEST_PROMISE();
+  td_->widget_manager_->edit_bot_profile_widget_chat_data(UserId(request.user_id_), request.chat_data_,
+                                                          std::move(promise));
+}
+
 void Requests::on_request(uint64 id, td_api::editEphemeralMessage &request) {
   CHECK_IS_BOT();
   CREATE_OK_REQUEST_PROMISE();

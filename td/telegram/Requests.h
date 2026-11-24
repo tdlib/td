@@ -760,6 +760,8 @@ class Requests {
 
   void on_request(uint64 id, td_api::editBotProfileWidgetData &request);
 
+  void on_request(uint64 id, td_api::editBotProfileWidgetChatData &request);
+
   void on_request(uint64 id, td_api::editEphemeralMessage &request);
 
   void on_request(uint64 id, td_api::editEphemeralMessageCaption &request);

@@ -341,6 +341,33 @@ class EditBotProfileWidgetDataQuery final : public Td::ResultHandler {
   }
 };
 
+class EditBotProfileWidgetChatDataQuery final : public Td::ResultHandler {
+  Promise<Unit> promise_;
+
+ public:
+  explicit EditBotProfileWidgetChatDataQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
+  }
+
+  void send(telegram_api::object_ptr<telegram_api::InputUser> &&input_user, const string &chat_data) {
+    send_query(G()->net_query_creator().create(
+        telegram_api::bots_editProfileWidgetChatData(std::move(input_user), chat_data)));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::bots_editProfileWidgetChatData>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    LOG_IF(ERROR, !result_ptr.ok()) << "Receive false in result of editProfileWidgetChatData";
+    promise_.set_value(Unit());
+  }
+
+  void on_error(Status status) final {
+    promise_.set_error(std::move(status));
+  }
+};
+
 class GetWidgetPublicDataQuery final : public Td::ResultHandler {
   Promise<td_api::object_ptr<td_api::widgetPublicData>> promise_;
   DialogId dialog_id_;
@@ -605,6 +632,13 @@ void WidgetManager::edit_bot_profile_widget_data(const string &public_data, int3
   }
 
   td_->create_handler<EditBotProfileWidgetDataQuery>(std::move(promise))->send(public_data, cache_time);
+}
+
+void WidgetManager::edit_bot_profile_widget_chat_data(UserId user_id, const string &chat_data,
+                                                      Promise<Unit> &&promise) {
+  TRY_RESULT_PROMISE(promise, input_user, td_->user_manager_->get_input_user(user_id));
+
+  td_->create_handler<EditBotProfileWidgetChatDataQuery>(std::move(promise))->send(std::move(input_user), chat_data);
 }
 
 void WidgetManager::get_widget_public_data(MessageFullId message_full_id,

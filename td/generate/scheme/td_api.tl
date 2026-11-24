@@ -14026,6 +14026,11 @@ editWidgetData widget_id:int64 public_data:string cache_time:int32 = Ok;
 //@cache_time Time during which the public data can be cached, in seconds; 5-3600. Pass 0 to keep the current value, which is 30 by default
 editBotProfileWidgetData public_data:string cache_time:int32 = Ok;
 
+//@description Edits data of the profile widget of the bot that is specific to a user; for bots only
+//@user_id Identifier of the user
+//@chat_data New data of the widget that is specific to the user
+editBotProfileWidgetChatData user_id:int53 chat_data:string = Ok;
+
 //@description Edits the text, media, or reply markup of an ephemeral message sent by the bot; for bots only
 //@chat_id The chat the message belongs to
 //@receiver_user_id Identifier of the user who received the message

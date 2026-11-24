@@ -73,6 +73,8 @@ class WidgetManager final : public Actor {
 
   void edit_bot_profile_widget_data(const string &public_data, int32 cache_time, Promise<Unit> &&promise);
 
+  void edit_bot_profile_widget_chat_data(UserId user_id, const string &chat_data, Promise<Unit> &&promise);
+
   void get_widget_public_data(MessageFullId message_full_id,
                               Promise<td_api::object_ptr<td_api::widgetPublicData>> &&promise);
 
