@@ -14021,6 +14021,11 @@ editInlineMessageWidgetData inline_message_id:string edit_public_data:Bool publi
 //@cache_time Time during which the public data can be cached, in seconds; 5-3600. Pass 0 to keep the current value, which is 30 by default
 editWidgetData widget_id:int64 public_data:string cache_time:int32 = Ok;
 
+//@description Edits public data of the profile widget of the bot; for bots only
+//@public_data New public data of the widget
+//@cache_time Time during which the public data can be cached, in seconds; 5-3600. Pass 0 to keep the current value, which is 30 by default
+editBotProfileWidgetData public_data:string cache_time:int32 = Ok;
+
 //@description Edits the text, media, or reply markup of an ephemeral message sent by the bot; for bots only
 //@chat_id The chat the message belongs to
 //@receiver_user_id Identifier of the user who received the message
