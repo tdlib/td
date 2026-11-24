@@ -1346,7 +1346,7 @@ giftOnChainPurchaseOfferStateExpired refund_amount:int64 = GiftOnChainPurchaseOf
 suggestedPostPriceStar star_count:int53 = SuggestedPostPrice;
 
 //@description Describes price of a suggested post in TON Grams
-//@gram_cent_count The amount of 1/100 of a Gram expected to be paid for the post; getOption("suggested_post_gram_cent_count_min")-getOption("suggested_post_gram_cent_count_max")
+//@gram_cent_count The amount of 1/100 of a Gram expected to be paid for the post
 suggestedPostPriceGram gram_cent_count:int53 = SuggestedPostPrice;
 
 
@@ -1372,8 +1372,9 @@ suggestedPostStateDeclined = SuggestedPostState;
 suggestedPostInfo price:SuggestedPostPrice send_date:int32 state:SuggestedPostState can_be_approved:Bool can_be_declined:Bool = SuggestedPostInfo;
 
 //@description Contains information about a post to suggest
-//@price Price of the suggested post; pass null to suggest a post without payment. If the current user isn't an administrator of the channel direct messages chat
-//-and doesn't have enough funds to pay for the post, then the error "BALANCE_TOO_LOW" will be returned immediately
+//@price Price of the suggested post; pass null to suggest a post without payment; suggestedPostPriceGram isn't supported.
+//-If the current user isn't an administrator of the channel direct messages chat and doesn't have enough funds to pay for the post,
+//-then the error "BALANCE_TOO_LOW" will be returned immediately
 //@send_date Point in time (Unix timestamp) when the post is expected to be published; pass 0 if the date isn't restricted. If specified,
 //-then the date must be getOption("suggested_post_send_delay_min")-getOption("suggested_post_send_delay_max") seconds in the future
 inputSuggestedPostInfo price:SuggestedPostPrice send_date:int32 = InputSuggestedPostInfo;

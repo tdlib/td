@@ -184,8 +184,6 @@ OptionManager::OptionManager(Td *td)
   set_default_integer_option("checklist_task_count_max", is_test_dc ? 10 : 30);
   set_default_integer_option("suggested_post_star_count_min", 5);
   set_default_integer_option("suggested_post_star_count_max", 100000);
-  set_default_integer_option("suggested_post_gram_cent_count_min", 1);
-  set_default_integer_option("suggested_post_gram_cent_count_max", 1000000);
   set_default_integer_option("suggested_post_star_earnings_per_mille", 850);
   set_default_integer_option("suggested_post_gram_earnings_per_mille", 850);
   set_default_integer_option("million_gram_to_usd_rate", 3000000);
@@ -262,6 +260,8 @@ OptionManager::OptionManager(Td *td)
   set_option_empty("can_buy_onchain_fixed_price_gifts");
   set_option_empty("can_buy_onchain_gifts");
   set_option_empty("gram_top_up_url");
+  set_option_empty("suggested_post_gram_cent_count_min");
+  set_option_empty("suggested_post_gram_cent_count_max");
 }
 
 OptionManager::~OptionManager() = default;

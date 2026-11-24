@@ -1514,7 +1514,8 @@ void ConfigManager::process_app_config(tl_object_ptr<telegram_api::JSONValue> &c
        "message_animated_emoji_max", "qr_login_camera", "qr_login_code", "round_video_recorder_2_allowed",
        "stargifts_blocked", "starref_connect_allowed", "starref_program_allowed", "stars_purchase_blocked",
        "stars_rating_learnmore_url", "stickers_emoji_cache_time", "stories_export_nopublic_link", "stories_posting",
-       "stories_venue_search_username", "story_expire_period", "test", "ton_topup_url", "upload_max_fileparts_default",
+       "stories_venue_search_username", "story_expire_period", "test", "ton_suggested_post_amount_max",
+       "ton_suggested_post_amount_min", "ton_topup_url", "upload_max_fileparts_default",
        //
        "upload_max_fileparts_premium"});
   if (config->get_id() == telegram_api::jsonObject::ID) {
@@ -1930,16 +1931,6 @@ void ConfigManager::process_app_config(tl_object_ptr<telegram_api::JSONValue> &c
       }
       if (key == "call_requests_disabled") {
         can_accept_calls = !get_json_value_bool(std::move(key_value->value_), key);
-        continue;
-      }
-      if (key == "ton_suggested_post_amount_min") {
-        G()->set_option_integer("suggested_post_gram_cent_count_min",
-                                get_json_value_long(std::move(key_value->value_), key) / 10000000);
-        continue;
-      }
-      if (key == "ton_suggested_post_amount_max") {
-        G()->set_option_integer("suggested_post_gram_cent_count_max",
-                                get_json_value_long(std::move(key_value->value_), key) / 10000000);
         continue;
       }
       if (key == "ton_stargift_resale_amount_min") {
