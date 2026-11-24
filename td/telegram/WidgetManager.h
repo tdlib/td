@@ -59,6 +59,11 @@ class WidgetManager final : public Actor {
                                 UserId sender_user_id, BufferSlice &&data, int64 widget_id,
                                 telegram_api::object_ptr<telegram_api::wallet_card> &&wallet_card);
 
+  void on_new_bot_profile_widget_query(int64 widget_query_id,
+                                       telegram_api::object_ptr<telegram_api::WidgetQueryType> &&query_type,
+                                       UserId sender_user_id, BufferSlice &&data,
+                                       telegram_api::object_ptr<telegram_api::wallet_card> &&wallet_card);
+
   void answer_widget_query(int64 widget_query_id, const string &data, Promise<Unit> &&promise);
 
   void edit_message_widget_data(MessageFullId message_full_id, bool edit_public_data, const string &public_data,

@@ -508,6 +508,27 @@ void WidgetManager::on_new_widget_copy_query(int64 widget_query_id,
                    get_widget_query_ton_wallet_card_object(td_, std::move(wallet_card))));
 }
 
+void WidgetManager::on_new_bot_profile_widget_query(
+    int64 widget_query_id, telegram_api::object_ptr<telegram_api::WidgetQueryType> &&query_type, UserId sender_user_id,
+    BufferSlice &&data, telegram_api::object_ptr<telegram_api::wallet_card> &&wallet_card) {
+  if (!sender_user_id.is_valid()) {
+    LOG(ERROR) << "Receive new bot profile widget query from invalid " << sender_user_id;
+    return;
+  }
+  LOG_IF(ERROR, !td_->user_manager_->have_min_user(sender_user_id)) << "Receive unknown " << sender_user_id;
+  if (!td_->auth_manager_->is_bot()) {
+    LOG(ERROR) << "Receive new bot profile widget query";
+    return;
+  }
+
+  send_closure(
+      G()->td(), &Td::send_update,
+      td_api::make_object<td_api::updateNewBotProfileWidgetQuery>(
+          widget_query_id, td_->user_manager_->get_user_id_object(sender_user_id, "updateNewBotProfileWidgetQuery"),
+          get_widget_query_type_object(std::move(query_type)), data.as_slice().str(),
+          get_widget_query_ton_wallet_card_object(td_, std::move(wallet_card))));
+}
+
 void WidgetManager::answer_widget_query(int64 widget_query_id, const string &data, Promise<Unit> &&promise) {
   td_->create_handler<SetBotWidgetQueryAnswerQuery>(std::move(promise))->send(widget_query_id, data);
 }

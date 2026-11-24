@@ -12560,6 +12560,14 @@ updateNewInlineWidgetQuery id:int64 sender_user_id:int53 inline_message_id:strin
 //@wallet_card TON wallet card of the user who sent the query; may be null if none
 updateNewWidgetCopyQuery id:int64 sender_user_id:int53 query_type:WidgetQueryType data:bytes widget_id:int64 wallet_card:tonWalletCard = Update;
 
+//@description A new incoming query from the profile widget of the bot; for bots only
+//@id Unique query identifier
+//@sender_user_id Identifier of the user who sent the query
+//@query_type Type of the query
+//@data Data of the query
+//@wallet_card TON wallet card of the user who sent the query; may be null if none
+updateNewBotProfileWidgetQuery id:int64 sender_user_id:int53 query_type:WidgetQueryType data:bytes wallet_card:tonWalletCard = Update;
+
 //@description A new incoming shipping query; for bots only. Only for invoices with a flexible price
 //@id Unique query identifier
 //@sender_user_id Identifier of the user who sent the query
