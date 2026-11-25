@@ -2946,6 +2946,7 @@ void MessagesManager::Dialog::store(StorerT &storer) const {
   bool store_has_bots = dialog_type == DialogType::Chat || dialog_type == DialogType::Channel;
   bool has_chat_theme = chat_theme != nullptr;
   bool has_flags3 = true;
+  bool has_flags4 = false;
   bool has_pending_join_requests = pending_join_request_count != 0;
   bool has_action_bar = action_bar != nullptr;
   bool has_default_send_message_as_dialog_id = default_send_message_as_dialog_id.is_valid();
@@ -3034,30 +3035,35 @@ void MessagesManager::Dialog::store(StorerT &storer) const {
     STORE_FLAG(has_action_bar);
     STORE_FLAG(has_default_send_message_as_dialog_id);
     STORE_FLAG(need_drop_default_send_message_as_dialog_id);
-    STORE_FLAG(has_legacy_available_reactions);  // 5
+    STORE_FLAG(has_legacy_available_reactions);
     STORE_FLAG(is_available_reactions_inited);
     STORE_FLAG(has_available_reactions_generation);
     STORE_FLAG(has_have_full_history_source);
     STORE_FLAG(has_available_reactions);
-    STORE_FLAG(has_history_generation);  // 10
+    STORE_FLAG(has_history_generation);
     STORE_FLAG(need_repair_unread_reaction_count);
     STORE_FLAG(is_translatable);
     STORE_FLAG(need_repair_unread_mention_count);
     STORE_FLAG(is_background_inited);
-    STORE_FLAG(has_background);  // 15
+    STORE_FLAG(has_background);
     STORE_FLAG(is_blocked_for_stories);
     STORE_FLAG(is_is_blocked_for_stories_inited);
     STORE_FLAG(view_as_messages);
     STORE_FLAG(is_view_as_messages_inited);
-    STORE_FLAG(is_forum);  // 20
+    STORE_FLAG(is_forum);
     STORE_FLAG(is_saved_messages_view_as_messages_inited);
     STORE_FLAG(has_business_bot_manage_bar);
     STORE_FLAG(is_forum_tabs);
     STORE_FLAG(need_repair_unread_poll_vote_count);
-    STORE_FLAG(has_ephemeral_message_ids);  // 25
+    STORE_FLAG(has_ephemeral_message_ids);
     STORE_FLAG(has_welcome_messages);
     STORE_FLAG(has_ai_compose_style);
     STORE_FLAG(is_marked_as_spam);
+    STORE_FLAG(has_flags4);
+    END_STORE_FLAGS();
+  }
+  if (has_flags4) {
+    BEGIN_STORE_FLAGS();
     END_STORE_FLAGS();
   }
 
@@ -3227,6 +3233,7 @@ void MessagesManager::Dialog::parse(ParserT &parser) {
   bool has_default_join_group_call_as_dialog_id = false;
   bool has_chat_theme = false;
   bool has_flags3 = false;
+  bool has_flags4 = false;
   bool has_pending_join_requests = false;
   bool action_bar_can_report_spam = false;
   bool action_bar_can_add_contact = false;
@@ -3347,6 +3354,11 @@ void MessagesManager::Dialog::parse(ParserT &parser) {
     PARSE_FLAG(has_welcome_messages);
     PARSE_FLAG(has_ai_compose_style);
     PARSE_FLAG(is_marked_as_spam);
+    PARSE_FLAG(has_flags4);
+    END_PARSE_FLAGS();
+  }
+  if (has_flags4) {
+    BEGIN_PARSE_FLAGS();
     END_PARSE_FLAGS();
   }
 
