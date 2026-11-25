@@ -3057,6 +3057,7 @@ void MessagesManager::Dialog::store(StorerT &storer) const {
     STORE_FLAG(has_ephemeral_message_ids);  // 25
     STORE_FLAG(has_welcome_messages);
     STORE_FLAG(has_ai_compose_style);
+    STORE_FLAG(is_marked_as_spam);
     END_STORE_FLAGS();
   }
 
@@ -3345,6 +3346,7 @@ void MessagesManager::Dialog::parse(ParserT &parser) {
     PARSE_FLAG(has_ephemeral_message_ids);
     PARSE_FLAG(has_welcome_messages);
     PARSE_FLAG(has_ai_compose_style);
+    PARSE_FLAG(is_marked_as_spam);
     END_PARSE_FLAGS();
   }
 
@@ -6558,6 +6560,12 @@ void MessagesManager::on_get_peer_settings(DialogId dialog_id,
   Dialog *d = get_dialog_force(dialog_id, "on_get_peer_settings");
   if (d == nullptr) {
     return;
+  }
+
+  // locally generated peer settings have no spam mark, but it must be kept
+  if (dialog_id.get_type() == DialogType::User && !ignore_privacy_exception &&
+      peer_settings->spam_ != d->is_marked_as_spam) {
+    set_dialog_is_marked_as_spam(d, peer_settings->spam_);
   }
 
   auto business_bot_manage_bar = BusinessBotManageBar::create(
@@ -12892,6 +12900,10 @@ void MessagesManager::on_get_dialogs(FolderId folder_id, vector<tl_object_ptr<te
     if (is_marked_as_unread != d->is_marked_as_unread) {
       set_dialog_is_marked_as_unread(d, is_marked_as_unread);
     }
+    bool is_marked_as_spam = dialog->spam_ && dialog_id.get_type() == DialogType::User;
+    if (is_marked_as_spam != d->is_marked_as_spam) {
+      set_dialog_is_marked_as_spam(d, is_marked_as_spam);
+    }
 
     if (need_update_dialog_pos) {
       update_dialog_pos(d, source);
@@ -17372,8 +17384,8 @@ td_api::object_ptr<td_api::chat> MessagesManager::get_chat_object(const Dialog *
       get_message_object(d, d->last_message_id, source), get_chat_positions_object(d), std::move(chat_lists),
       get_default_message_sender_object(d), block_list_id.get_block_list_object(),
       td_->dialog_manager_->get_dialog_has_protected_content(d->dialog_id), is_translatable, d->is_marked_as_unread,
-      get_dialog_view_as_topics(d), get_dialog_has_scheduled_messages(d), d->has_welcome_messages, can_delete.for_self_,
-      can_delete.for_all_users_, td_->dialog_manager_->can_report_dialog(d->dialog_id),
+      d->is_marked_as_spam, get_dialog_view_as_topics(d), get_dialog_has_scheduled_messages(d), d->has_welcome_messages,
+      can_delete.for_self_, can_delete.for_all_users_, td_->dialog_manager_->can_report_dialog(d->dialog_id),
       d->notification_settings.silent_send_message, d->server_unread_count + d->local_unread_count,
       d->last_read_inbox_message_id.get(), d->last_read_outbox_message_id.get(), d->unread_mention_count,
       d->unread_reaction_count, d->unread_poll_vote_count,
@@ -28667,6 +28679,24 @@ void MessagesManager::set_dialog_is_marked_as_unread(Dialog *d, bool is_marked_a
   }
 }
 
+void MessagesManager::set_dialog_is_marked_as_spam(Dialog *d, bool is_marked_as_spam) {
+  if (td_->auth_manager_->is_bot()) {
+    // just in case
+    return;
+  }
+
+  CHECK(d != nullptr);
+  CHECK(d->is_marked_as_spam != is_marked_as_spam);
+  d->is_marked_as_spam = is_marked_as_spam;
+  on_dialog_updated(d->dialog_id, "set_dialog_is_marked_as_spam");
+
+  LOG(INFO) << "Set " << d->dialog_id << " is marked as spam to " << is_marked_as_spam;
+  LOG_CHECK(d->is_update_new_chat_sent) << "Wrong " << d->dialog_id << " in set_dialog_is_marked_as_spam";
+  send_closure(G()->td(), &Td::send_update,
+               td_api::make_object<td_api::updateChatIsMarkedAsSpam>(
+                   get_chat_id_object(d->dialog_id, "updateChatIsMarkedAsSpam"), is_marked_as_spam));
+}
+
 void MessagesManager::on_update_dialog_is_translatable(DialogId dialog_id, bool is_translatable) {
   if (td_->auth_manager_->is_bot()) {
     // just in case
@@ -29554,6 +29584,10 @@ void MessagesManager::on_dialog_user_is_contact_updated(DialogId dialog_id, bool
   auto d = get_dialog(dialog_id);  // called from update_user, must not create the dialog
   if (d != nullptr && d->is_update_new_chat_sent) {
     on_dialog_access_updated(dialog_id);
+    if (is_contact && d->is_marked_as_spam) {
+      // contacts can't be marked as spam
+      set_dialog_is_marked_as_spam(d, false);
+    }
     if (d->know_action_bar) {
       if (is_contact) {
         if (d->action_bar != nullptr && d->action_bar->on_user_contact_added()) {

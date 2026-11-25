@@ -1427,6 +1427,7 @@ class MessagesManager final : public Actor {
     bool is_forum_tabs = false;
     bool view_as_messages = false;
     bool is_marked_as_unread = false;
+    bool is_marked_as_spam = false;
     bool is_blocked = false;
     bool is_is_blocked_inited = false;
     bool is_blocked_for_stories = false;
@@ -2658,6 +2659,8 @@ class MessagesManager final : public Actor {
   void set_dialog_view_as_messages(Dialog *d, bool view_as_messages, const char *source);
 
   void set_dialog_is_marked_as_unread(Dialog *d, bool is_marked_as_unread);
+
+  void set_dialog_is_marked_as_spam(Dialog *d, bool is_marked_as_spam);
 
   void set_dialog_is_translatable(Dialog *d, bool is_translatable);
 
