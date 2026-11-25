@@ -4377,7 +4377,7 @@ videoChat group_call_id:int32 has_participants:Bool default_participant_id:Messa
 //@has_protected_content True, if chat content can't be saved locally, forwarded, or copied
 //@is_translatable True, if translation of all messages in the chat must be suggested to the user
 //@is_marked_as_unread True, if the chat is marked as unread
-//@is_marked_as_spam True, if the chat was automatically marked as spam
+//@is_marked_as_spam True, if the chat was automatically marked as spam. The mark can be removed using markChatAsNotSpam
 //@view_as_topics True, if the chat is a forum supergroup that must be shown in the "View as topics" mode, or the Saved Messages chat that must be shown in the "View as chats" mode
 //@has_scheduled_messages True, if the chat has scheduled messages
 //@has_welcome_messages True, if the chat has welcome messages; for chat administrators with can_change_info administrator right only
@@ -17741,6 +17741,10 @@ getDefaultMessageAutoDeleteTime = MessageAutoDeleteTime;
 
 //@description Removes a chat action bar without any other action @chat_id Chat identifier
 removeChatActionBar chat_id:int53 = Ok;
+
+//@description Removes the spam mark from a chat, which was automatically marked as spam. The chat is moved to the main chat list and its notification settings are reset to default
+//@chat_id Chat identifier
+markChatAsNotSpam chat_id:int53 = Ok;
 
 //@description Reports a chat to the Telegram moderators. A chat can be reported only from the chat action bar, if chat.can_be_reported, or if messageProperties.can_report_chat
 //@chat_id Chat identifier

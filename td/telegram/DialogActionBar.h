@@ -74,6 +74,8 @@ class DialogActionBar {
 
   bool on_dialog_unarchived();
 
+  bool on_dialog_marked_as_not_spam();
+
   bool on_user_contact_added();
 
   bool on_user_deleted();

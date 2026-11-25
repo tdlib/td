@@ -6513,6 +6513,27 @@ void MessagesManager::remove_dialog_action_bar(DialogId dialog_id, Promise<Unit>
   td_->dialog_manager_->toggle_dialog_report_spam_state_on_server(dialog_id, false, 0, std::move(promise));
 }
 
+void MessagesManager::on_dialog_marked_as_not_spam(DialogId dialog_id) {
+  Dialog *d = get_dialog_force(dialog_id, "on_dialog_marked_as_not_spam");
+  if (d == nullptr) {
+    return;
+  }
+
+  // the server moves the chat to the main chat list, resets its notification settings and removes the spam mark
+  if (d->action_bar != nullptr && d->action_bar->on_dialog_marked_as_not_spam()) {
+    send_update_chat_action_bar(d);
+  }
+  set_dialog_folder_id(d, FolderId::main());
+
+  DialogNotificationSettings new_notification_settings;
+  new_notification_settings.is_synchronized = true;
+  update_dialog_notification_settings(dialog_id, &d->notification_settings, std::move(new_notification_settings));
+
+  if (d->is_marked_as_spam) {
+    set_dialog_is_marked_as_spam(d, false);
+  }
+}
+
 void MessagesManager::hide_all_business_bot_manager_bars() {
   dialogs_.foreach([&](const DialogId &dialog_id, unique_ptr<Dialog> &dialog) {
     Dialog *d = dialog.get();
@@ -20712,6 +20733,11 @@ bool MessagesManager::get_dialog_has_last_message(DialogId dialog_id) const {
 bool MessagesManager::get_dialog_has_outgoing_messages(DialogId dialog_id) const {
   const auto *d = get_dialog(dialog_id);
   return d != nullptr && d->has_outgoing_messages;
+}
+
+bool MessagesManager::get_dialog_is_marked_as_spam(DialogId dialog_id) const {
+  auto d = get_dialog(dialog_id);
+  return d != nullptr && d->is_marked_as_spam;
 }
 
 DialogId MessagesManager::get_dialog_default_send_message_as_dialog_id(DialogId dialog_id) const {

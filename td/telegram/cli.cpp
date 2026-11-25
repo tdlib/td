@@ -9207,6 +9207,10 @@ class CliClient final : public Actor {
       ChatId chat_id;
       get_args(args, chat_id);
       send_request(td_api::make_object<td_api::removeChatActionBar>(chat_id));
+    } else if (op == "mcans") {
+      ChatId chat_id;
+      get_args(args, chat_id);
+      send_request(td_api::make_object<td_api::markChatAsNotSpam>(chat_id));
     } else if (op == "rc") {
       ChatId chat_id;
       string option_id;

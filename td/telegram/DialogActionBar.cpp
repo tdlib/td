@@ -374,6 +374,16 @@ bool DialogActionBar::on_dialog_unarchived() {
   return true;
 }
 
+bool DialogActionBar::on_dialog_marked_as_not_spam() {
+  if (!can_unarchive_) {
+    return false;
+  }
+
+  // the chat is unarchived, but the ability to report spam and block the user must be kept
+  can_unarchive_ = false;
+  return true;
+}
+
 bool DialogActionBar::on_user_contact_added() {
   if (!can_block_user_ && !can_add_contact_) {
     return false;

@@ -1744,6 +1744,8 @@ class Requests {
 
   void on_request(uint64 id, const td_api::removeChatActionBar &request);
 
+  void on_request(uint64 id, const td_api::markChatAsNotSpam &request);
+
   void on_request(uint64 id, td_api::reportChat &request);
 
   void on_request(uint64 id, td_api::reportChatPhoto &request);

@@ -8088,6 +8088,12 @@ void Requests::on_request(uint64 id, const td_api::removeChatActionBar &request)
   td_->messages_manager_->remove_dialog_action_bar(DialogId(request.chat_id_), std::move(promise));
 }
 
+void Requests::on_request(uint64 id, const td_api::markChatAsNotSpam &request) {
+  CHECK_IS_USER();
+  CREATE_OK_REQUEST_PROMISE();
+  td_->dialog_manager_->mark_dialog_as_not_spam(DialogId(request.chat_id_), std::move(promise));
+}
+
 void Requests::on_request(uint64 id, td_api::reportChat &request) {
   CHECK_IS_USER();
   CLEAN_INPUT_STRING(request.text_);

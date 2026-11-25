@@ -233,6 +233,8 @@ class DialogManager final : public Actor {
 
   void report_dialog_photo(DialogId dialog_id, FileId file_id, ReportReason &&reason, Promise<Unit> &&promise);
 
+  void mark_dialog_as_not_spam(DialogId dialog_id, Promise<Unit> &&promise);
+
   Status can_delete_all_dialog_messages_by_sender(DialogId dialog_id) const;
 
   Status can_pin_messages(DialogId dialog_id) const;

@@ -459,6 +459,8 @@ class MessagesManager final : public Actor {
 
   bool get_dialog_has_outgoing_messages(DialogId dialog_id) const;
 
+  bool get_dialog_is_marked_as_spam(DialogId dialog_id) const;
+
   DialogId get_dialog_default_send_message_as_dialog_id(DialogId dialog_id) const;
 
   struct ForwardedMessageInfo {
@@ -926,6 +928,8 @@ class MessagesManager final : public Actor {
   void hide_dialog_action_bar(DialogId dialog_id);
 
   void remove_dialog_action_bar(DialogId dialog_id, Promise<Unit> &&promise);
+
+  void on_dialog_marked_as_not_spam(DialogId dialog_id);
 
   void reload_dialog_action_bar(DialogId dialog_id, const char *source, bool is_repair = true);
 

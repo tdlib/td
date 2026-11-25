@@ -746,6 +746,43 @@ class ReportEncryptedSpamQuery final : public Td::ResultHandler {
   }
 };
 
+class ReportNotSpamQuery final : public Td::ResultHandler {
+  Promise<Unit> promise_;
+  DialogId dialog_id_;
+
+ public:
+  explicit ReportNotSpamQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
+  }
+
+  void send(DialogId dialog_id) {
+    dialog_id_ = dialog_id;
+
+    auto input_peer = td_->dialog_manager_->get_input_peer(dialog_id, AccessRights::Read);
+    if (input_peer == nullptr) {
+      return on_error(Status::Error(400, "Can't access the chat"));
+    }
+
+    send_query(
+        G()->net_query_creator().create(telegram_api::messages_reportNotSpam(std::move(input_peer)), {{dialog_id}}));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::messages_reportNotSpam>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    LOG(INFO) << "Receive result for ReportNotSpamQuery: " << result_ptr.ok();
+    td_->messages_manager_->on_dialog_marked_as_not_spam(dialog_id_);
+    promise_.set_value(Unit());
+  }
+
+  void on_error(Status status) final {
+    td_->dialog_manager_->on_get_dialog_error(dialog_id_, status, "ReportNotSpamQuery");
+    promise_.set_error(std::move(status));
+  }
+};
+
 class GetBlockedDialogsQuery final : public Td::ResultHandler {
   Promise<td_api::object_ptr<td_api::messageSenders>> promise_;
   int32 offset_;
@@ -2942,6 +2979,15 @@ void DialogManager::report_dialog_photo(DialogId dialog_id, FileId file_id, Repo
 
   td_->create_handler<ReportProfilePhotoQuery>(std::move(promise))
       ->send(dialog_id, file_id, full_remote_location->as_input_photo(), std::move(reason));
+}
+
+void DialogManager::mark_dialog_as_not_spam(DialogId dialog_id, Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, check_dialog_access(dialog_id, true, AccessRights::Read, "mark_dialog_as_not_spam"));
+  if (!td_->messages_manager_->get_dialog_is_marked_as_spam(dialog_id)) {
+    return promise.set_value(Unit());
+  }
+
+  td_->create_handler<ReportNotSpamQuery>(std::move(promise))->send(dialog_id);
 }
 
 Status DialogManager::can_delete_all_dialog_messages_by_sender(DialogId dialog_id) const {
