@@ -43,6 +43,7 @@
 #include "td/telegram/MessageSender.h"
 #include "td/telegram/MessagesInfo.h"
 #include "td/telegram/MessagesManager.h"
+#include "td/telegram/NewsFeedManager.h"
 #include "td/telegram/ReplyMarkup.h"
 #include "td/telegram/RequestedDialogType.h"
 #include "td/telegram/RichMessage.h"
@@ -79,6 +80,7 @@
 #include "td/utils/Time.h"
 #include "td/utils/tl_helpers.h"
 
+#include <algorithm>
 #include <limits>
 #include <map>
 #include <type_traits>
@@ -4250,13 +4252,18 @@ void MessageQueryManager::report_music_listen(FileId file_id, int32 duration, Pr
 void MessageQueryManager::send_message_view_metrics(DialogId dialog_id, MessageId message_id, int32 time_in_view_ms,
                                                     int32 active_time_in_view_ms,
                                                     int32 height_to_viewport_ratio_per_mille,
-                                                    int32 seen_range_ratio_per_mille, Promise<Unit> &&promise) {
+                                                    int32 seen_range_ratio_per_mille, MessageSource source,
+                                                    td_api::object_ptr<td_api::newsFeedRecommendation> &&recommendation,
+                                                    Promise<Unit> &&promise) {
   TRY_STATUS_PROMISE(promise, td_->dialog_manager_->check_dialog_access(dialog_id, true, AccessRights::Read,
                                                                         "send_message_view_metrics"));
   if (time_in_view_ms < 0 || time_in_view_ms > 1000000000 || active_time_in_view_ms < 0 ||
       active_time_in_view_ms > 1000000000 || height_to_viewport_ratio_per_mille < 0 || seen_range_ratio_per_mille < 0 ||
       seen_range_ratio_per_mille > 1000) {
     return promise.set_error(400, "Invalid metrics specified");
+  }
+  if (recommendation != nullptr && (recommendation->recommendation_id_ == 0 || recommendation->rank_ < 0)) {
+    return promise.set_error(400, "Invalid recommendation specified");
   }
   if (dialog_id.get_type() == DialogType::SecretChat || !message_id.is_server() || time_in_view_ms < 300 ||
       !td_->messages_manager_->have_message_force({dialog_id, message_id}, "send_message_view_metrics")) {
@@ -4268,6 +4275,48 @@ void MessageQueryManager::send_message_view_metrics(DialogId dialog_id, MessageI
   metrics.active_time_in_view_ms_ = active_time_in_view_ms;
   metrics.height_to_viewport_ratio_per_mille_ = height_to_viewport_ratio_per_mille;
   metrics.seen_range_ratio_per_mille_ = seen_range_ratio_per_mille;
+  if (recommendation != nullptr) {
+    metrics.recommendation_id_ = recommendation->recommendation_id_;
+    metrics.recommendation_rank_ = recommendation->rank_;
+    if (source == MessageSource::NewsFeed) {
+      metrics.recommendation_role_ = "preview";
+    } else {
+      auto recommended_message_full_id = td_->news_feed_manager_->get_recommended_message_full_id(
+          metrics.recommendation_id_, metrics.recommendation_rank_);
+      if (recommended_message_full_id == MessageFullId(dialog_id, message_id)) {
+        metrics.recommendation_role_ = "opened";
+      } else if (recommended_message_full_id.get_dialog_id() == dialog_id) {
+        metrics.recommendation_role_ = "neighbour";
+      }
+    }
+  }
+  switch (source) {
+    case MessageSource::DialogHistory:
+      if (dialog_id == td_->dialog_manager_->get_my_dialog_id()) {
+        metrics.surface_ = "saved";
+      } else if (td_->dialog_manager_->is_broadcast_channel(dialog_id)) {
+        metrics.surface_ = "channel";
+      } else {
+        metrics.surface_ = "chat";
+      }
+      break;
+    case MessageSource::MessageThreadHistory:
+      metrics.surface_ = "discussion";
+      break;
+    case MessageSource::ForumTopicHistory:
+    case MessageSource::MonoforumHistory:
+      metrics.surface_ = "chat";
+      break;
+    case MessageSource::Search:
+      metrics.surface_ = "search";
+      break;
+    case MessageSource::NewsFeed:
+      metrics.surface_ = "feed";
+      break;
+    default:
+      break;
+  }
+  metrics.event_time_ = G()->unix_time();
 
   pending_message_view_metrics_[dialog_id].push_back(std::move(metrics));
   send_message_view_metrics_timeout_.add_timeout_in(dialog_id.get(), 5.0);
@@ -4295,27 +4344,43 @@ void MessageQueryManager::send_message_view_metrics_timeout(DialogId dialog_id) 
   if (it == pending_message_view_metrics_.end()) {
     return;
   }
-  FlatHashMap<MessageId, MessageViewMetrics, MessageIdHash> metrics;
-  for (const auto &input_metric : it->second) {
+  vector<MessageViewMetrics> metrics;
+  for (auto &input_metric : it->second) {
     CHECK(input_metric.message_id_.is_server());
-    auto &metric = metrics[input_metric.message_id_];
-    metric.message_id_ = input_metric.message_id_;
+    auto metric_it = std::find_if(metrics.begin(), metrics.end(), [&input_metric](const MessageViewMetrics &metric) {
+      return metric.message_id_ == input_metric.message_id_ &&
+             metric.recommendation_id_ == input_metric.recommendation_id_ &&
+             metric.recommendation_rank_ == input_metric.recommendation_rank_ &&
+             metric.recommendation_role_ == input_metric.recommendation_role_ &&
+             metric.surface_ == input_metric.surface_;
+    });
+    if (metric_it == metrics.end()) {
+      metrics.push_back(std::move(input_metric));
+      continue;
+    }
+    auto &metric = *metric_it;
     metric.time_in_view_ms_ += input_metric.time_in_view_ms_;
     metric.active_time_in_view_ms_ += input_metric.active_time_in_view_ms_;
     metric.height_to_viewport_ratio_per_mille_ =
         max(metric.height_to_viewport_ratio_per_mille_, input_metric.height_to_viewport_ratio_per_mille_);
     metric.seen_range_ratio_per_mille_ =
         max(metric.seen_range_ratio_per_mille_, input_metric.seen_range_ratio_per_mille_);
+    metric.event_time_ = max(metric.event_time_, input_metric.event_time_);
   }
   pending_message_view_metrics_.erase(it);
 
   vector<telegram_api::object_ptr<telegram_api::inputMessageReadMetric>> input_metrics;
-  for (const auto &metric_it : metrics) {
-    const auto &metric = metric_it.second;
+  for (const auto &metric : metrics) {
+    int32 flags = telegram_api::inputMessageReadMetric::EVENT_TIME_MASK;
+    if (metric.recommendation_id_ != 0) {
+      flags |= telegram_api::inputMessageReadMetric::RECOMMENDATION_ID_MASK |
+               telegram_api::inputMessageReadMetric::RECOMMENDATION_RANK_MASK;
+    }
     input_metrics.push_back(telegram_api::make_object<telegram_api::inputMessageReadMetric>(
         metric.message_id_.get_server_message_id().get(), Random::secure_int64(), metric.time_in_view_ms_,
         metric.active_time_in_view_ms_, metric.height_to_viewport_ratio_per_mille_, metric.seen_range_ratio_per_mille_,
-        0, 0, 0, string(), string(), 0));
+        flags, metric.recommendation_id_, metric.recommendation_rank_, metric.recommendation_role_, metric.surface_,
+        metric.event_time_));
   }
   td_->create_handler<ReportReadMetricsQuery>()->send(dialog_id, std::move(input_metrics));
 }

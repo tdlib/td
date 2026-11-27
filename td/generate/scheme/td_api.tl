@@ -4059,6 +4059,11 @@ newsFeedItemInterestCategories = NewsFeedItem;
 //@items The list of recommended items
 newsFeedRecommendations recommendation_id:int64 items:vector<NewsFeedItem> = NewsFeedRecommendations;
 
+//@description Describes a message recommendation from the news feed
+//@recommendation_id Identifier of the list of recommendations
+//@rank Rank of the recommended message in the list of recommendations
+newsFeedRecommendation recommendation_id:int64 rank:int32 = NewsFeedRecommendation;
+
 //@description Describes an interest category of the user, which is used to recommend messages for the news feed
 //@id Unique identifier of the category
 //@title Title of the category
@@ -15081,7 +15086,9 @@ listenToAudio audio_file_id:int32 duration:int32 = Ok;
 //@active_time_in_view_ms The amount of time the message was seen by at least 1 pixel within 15 seconds after any action from the user, in milliseconds
 //@height_to_viewport_ratio_per_mille The ratio of the post height to the viewport height in 1/1000 fractions
 //@seen_range_ratio_per_mille The ratio of the viewed post height to the full post height in 1/1000 fractions; 0-1000
-sendMessageViewMetrics chat_id:int53 message_id:int53 time_in_view_ms:int32 active_time_in_view_ms:int32 height_to_viewport_ratio_per_mille:int32 seen_range_ratio_per_mille:int32 = Ok;
+//@source Source of the message view; pass null if unknown
+//@recommendation The news feed recommendation, which led to the message view; pass null if the view isn't related to a recommendation
+sendMessageViewMetrics chat_id:int53 message_id:int53 time_in_view_ms:int32 active_time_in_view_ms:int32 height_to_viewport_ratio_per_mille:int32 seen_range_ratio_per_mille:int32 source:MessageSource recommendation:newsFeedRecommendation = Ok;
 
 //@description Returns an HTTPS or a tg: link with the given type. Can be called before authorization
 //@type Expected type of the link

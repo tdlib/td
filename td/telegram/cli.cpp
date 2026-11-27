@@ -9088,7 +9088,7 @@ class CliClient final : public Actor {
                seen_range_ratio_per_mille);
       send_request(td_api::make_object<td_api::sendMessageViewMetrics>(
           chat_id, message_id, time_in_view_ms, active_time_in_view_ms, height_to_viewport_ratio_per_mille,
-          seen_range_ratio_per_mille));
+          seen_range_ratio_per_mille, nullptr, nullptr));
     } else if (op == "gilt") {
       const string &link = args;
       send_request(td_api::make_object<td_api::getInternalLinkType>(link));

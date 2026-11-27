@@ -25,6 +25,7 @@
 #include "td/telegram/MessageId.h"
 #include "td/telegram/MessageSearchFilter.h"
 #include "td/telegram/MessageSelfDestructType.h"
+#include "td/telegram/MessageSource.h"
 #include "td/telegram/MessageThreadInfo.h"
 #include "td/telegram/MessageTopic.h"
 #include "td/telegram/MessageViewer.h"
@@ -217,7 +218,9 @@ class MessageQueryManager final : public Actor {
 
   void send_message_view_metrics(DialogId dialog_id, MessageId message_id, int32 time_in_view_ms,
                                  int32 active_time_in_view_ms, int32 height_to_viewport_ratio_per_mille,
-                                 int32 seen_range_ratio_per_mille, Promise<Unit> &&promise);
+                                 int32 seen_range_ratio_per_mille, MessageSource source,
+                                 td_api::object_ptr<td_api::newsFeedRecommendation> &&recommendation,
+                                 Promise<Unit> &&promise);
 
   void get_message_read_date_from_server(MessageFullId message_full_id,
                                          Promise<td_api::object_ptr<td_api::MessageReadDate>> &&promise);
@@ -570,6 +573,11 @@ class MessageQueryManager final : public Actor {
     int32 active_time_in_view_ms_ = 0;
     int32 height_to_viewport_ratio_per_mille_ = 0;
     int32 seen_range_ratio_per_mille_ = 0;
+    int64 recommendation_id_ = 0;
+    int32 recommendation_rank_ = 0;
+    string recommendation_role_;
+    string surface_;
+    int32 event_time_ = 0;
   };
   FlatHashMap<DialogId, vector<MessageViewMetrics>, DialogIdHash> pending_message_view_metrics_;
 

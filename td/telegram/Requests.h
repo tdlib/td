@@ -546,7 +546,7 @@ class Requests {
 
   void on_request(uint64 id, const td_api::listenToAudio &request);
 
-  void on_request(uint64 id, const td_api::sendMessageViewMetrics &request);
+  void on_request(uint64 id, td_api::sendMessageViewMetrics &request);
 
   void on_request(uint64 id, const td_api::getInternalLink &request);
 
