@@ -13413,6 +13413,11 @@ getChatHistory chat_id:int53 from_message_id:int53 offset:int32 limit:int32 only
 //-For optimal performance, the number of returned posts is chosen by the server and can be smaller than the specified limit
 getNewsFeed chat_folder_id:int32 from_position:newsFeedPosition from_read_position:Bool offset:int32 limit:int32 = NewsFeed;
 
+//@description Marks posts in the news feed as read up to the specified position
+//@chat_folder_id Identifier of the chat folder, posts from channels in which are read; pass 0 to read posts from all joined channels
+//@position Position of the last read post in the news feed
+readNewsFeed chat_folder_id:int32 position:newsFeedPosition = Ok;
+
 //@description Returns messages in a message thread of a message. Can be used only if messageProperties.can_get_message_thread == true.
 //-The message thread of a channel message is in the channel's linked supergroup.
 //-The messages are returned in reverse chronological order (i.e., in order of decreasing message.id). For optimal performance, the number of returned messages is chosen by TDLib

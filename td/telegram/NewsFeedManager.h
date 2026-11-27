@@ -30,6 +30,9 @@ class NewsFeedManager final : public Actor {
   void get_channel_differences_if_needed(telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,
                                          Promise<td_api::object_ptr<td_api::newsFeed>> &&promise);
 
+  void read_news_feed(int32 chat_folder_id, td_api::object_ptr<td_api::newsFeedPosition> &&position,
+                      Promise<Unit> &&promise);
+
  private:
   static constexpr int32 MAX_GET_NEWS_FEED = 100;
 

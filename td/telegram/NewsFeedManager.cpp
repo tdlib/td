@@ -17,6 +17,7 @@
 #include "td/telegram/MessagesManager.h"
 #include "td/telegram/ServerMessageId.h"
 #include "td/telegram/Td.h"
+#include "td/telegram/UpdatesManager.h"
 #include "td/telegram/UserManager.h"
 
 #include "td/utils/buffer.h"
@@ -54,6 +55,33 @@ class GetFeedQuery final : public Td::ResultHandler {
       default:
         UNREACHABLE();
     }
+  }
+
+  void on_error(Status status) final {
+    promise_.set_error(std::move(status));
+  }
+};
+
+class ReadFeedQuery final : public Td::ResultHandler {
+  Promise<Unit> promise_;
+
+ public:
+  explicit ReadFeedQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
+  }
+
+  void send(int32 filter_id, telegram_api::object_ptr<telegram_api::feedPosition> &&max_position) {
+    send_query(G()->net_query_creator().create(telegram_api::feed_readFeed(filter_id, std::move(max_position))));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::feed_readFeed>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    auto ptr = result_ptr.move_as_ok();
+    LOG(INFO) << "Receive result for ReadFeedQuery: " << to_string(ptr);
+    td_->updates_manager_->on_get_updates(std::move(ptr), std::move(promise_));
   }
 
   void on_error(Status status) final {
@@ -158,6 +186,13 @@ void NewsFeedManager::get_channel_differences_if_needed(
         }
       }),
       "get_news_feed");
+}
+
+void NewsFeedManager::read_news_feed(int32 chat_folder_id, td_api::object_ptr<td_api::newsFeedPosition> &&position,
+                                     Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, check_chat_folder_id(chat_folder_id));
+  TRY_RESULT_PROMISE(promise, max_position, get_input_feed_position(position));
+  td_->create_handler<ReadFeedQuery>(std::move(promise))->send(chat_folder_id, std::move(max_position));
 }
 
 void NewsFeedManager::on_get_feed_messages(telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,
