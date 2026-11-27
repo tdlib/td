@@ -41,6 +41,9 @@ class NewsFeedManager final : public Actor {
   void get_recommended_news_feed(int32 limit, bool refresh,
                                  Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> &&promise);
 
+  void search_recommended_news_feed(const string &query, int32 limit,
+                                    Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> &&promise);
+
   void get_channel_differences_if_needed(telegram_api::object_ptr<telegram_api::feed_forYouFeed> &&for_you_feed,
                                          Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> &&promise);
 

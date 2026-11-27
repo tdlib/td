@@ -4123,6 +4123,11 @@ class CliClient final : public Actor {
       bool refresh;
       get_args(args, limit, refresh);
       send_request(td_api::make_object<td_api::getRecommendedNewsFeed>(as_limit(limit, 200), refresh));
+    } else if (op == "srnf") {
+      string limit;
+      string query;
+      get_args(args, limit, query);
+      send_request(td_api::make_object<td_api::searchRecommendedNewsFeed>(query, as_limit(limit, 200)));
     } else if (op == "rnf") {
       int32 chat_folder_id;
       int32 date;

@@ -236,6 +236,20 @@ void NewsFeedManager::get_recommended_news_feed(
   td_->create_handler<GetForYouQuery>(std::move(promise))->send(refresh, string(), limit);
 }
 
+void NewsFeedManager::search_recommended_news_feed(
+    const string &query, int32 limit, Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> &&promise) {
+  if (query.empty()) {
+    return promise.set_error(400, "Query must be non-empty");
+  }
+  if (limit <= 0) {
+    return promise.set_error(400, "Parameter limit must be positive");
+  }
+  if (limit > MAX_GET_RECOMMENDED_NEWS_FEED) {
+    limit = MAX_GET_RECOMMENDED_NEWS_FEED;
+  }
+  td_->create_handler<GetForYouQuery>(std::move(promise))->send(false, query, limit);
+}
+
 void NewsFeedManager::get_channel_differences_if_needed(
     telegram_api::object_ptr<telegram_api::feed_forYouFeed> &&for_you_feed,
     Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> &&promise) {
