@@ -568,6 +568,7 @@ set(TDLIB_SOURCE_PART2
   td/telegram/net/SessionProxy.cpp
   td/telegram/net/WebProxyManager.cpp
   td/telegram/NewPasswordState.cpp
+  td/telegram/NewsFeedManager.cpp
   td/telegram/NotificationGroupInfo.cpp
   td/telegram/NotificationGroupType.cpp
   td/telegram/NotificationManager.cpp
@@ -1000,6 +1001,7 @@ set(TDLIB_SOURCE_PART2
   td/telegram/net/TempAuthKeyWatchdog.h
   td/telegram/net/WebProxyManager.h
   td/telegram/NewPasswordState.h
+  td/telegram/NewsFeedManager.h
   td/telegram/Notification.h
   td/telegram/NotificationGroupFromDatabase.h
   td/telegram/NotificationGroupId.h
