@@ -4118,6 +4118,11 @@ class CliClient final : public Actor {
       }
       send_request(td_api::make_object<td_api::getNewsFeed>(chat_folder_id, std::move(from_position), op == "gnfr",
                                                             offset, as_limit(limit)));
+    } else if (op == "grnf") {
+      string limit;
+      bool refresh;
+      get_args(args, limit, refresh);
+      send_request(td_api::make_object<td_api::getRecommendedNewsFeed>(as_limit(limit, 200), refresh));
     } else if (op == "rnf") {
       int32 chat_folder_id;
       int32 date;

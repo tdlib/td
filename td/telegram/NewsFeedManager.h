@@ -38,12 +38,19 @@ class NewsFeedManager final : public Actor {
   void read_news_feed(int32 chat_folder_id, td_api::object_ptr<td_api::newsFeedPosition> &&position,
                       Promise<Unit> &&promise);
 
+  void get_recommended_news_feed(int32 limit, bool refresh,
+                                 Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> &&promise);
+
+  void get_channel_differences_if_needed(telegram_api::object_ptr<telegram_api::feed_forYouFeed> &&for_you_feed,
+                                         Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> &&promise);
+
   void on_update_read_feed(telegram_api::object_ptr<telegram_api::updateReadFeed> &&update);
 
   void get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const;
 
  private:
   static constexpr int32 MAX_GET_NEWS_FEED = 100;
+  static constexpr int32 MAX_GET_RECOMMENDED_NEWS_FEED = 200;
 
   void tear_down() final;
 

@@ -91,6 +91,34 @@ class ReadFeedQuery final : public Td::ResultHandler {
   }
 };
 
+class GetForYouQuery final : public Td::ResultHandler {
+  Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> promise_;
+
+ public:
+  explicit GetForYouQuery(Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> &&promise)
+      : promise_(std::move(promise)) {
+  }
+
+  void send(bool refresh, const string &query, int32 limit) {
+    send_query(G()->net_query_creator().create(telegram_api::feed_getForYou(0, refresh, query, limit)));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::feed_getForYou>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    auto ptr = result_ptr.move_as_ok();
+    LOG(INFO) << "Receive result for GetForYouQuery: " << to_string(ptr);
+    td_->news_feed_manager_->get_channel_differences_if_needed(std::move(ptr), std::move(promise_));
+  }
+
+  void on_error(Status status) final {
+    promise_.set_error(std::move(status));
+  }
+};
+
 NewsFeedManager::NewsFeedManager(Td *td, ActorShared<> parent) : td_(td), parent_(std::move(parent)) {
 }
 
@@ -195,6 +223,54 @@ void NewsFeedManager::read_news_feed(int32 chat_folder_id, td_api::object_ptr<td
   TRY_STATUS_PROMISE(promise, check_chat_folder_id(chat_folder_id));
   TRY_RESULT_PROMISE(promise, max_position, get_input_feed_position(position));
   td_->create_handler<ReadFeedQuery>(std::move(promise))->send(chat_folder_id, std::move(max_position));
+}
+
+void NewsFeedManager::get_recommended_news_feed(
+    int32 limit, bool refresh, Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> &&promise) {
+  if (limit <= 0) {
+    return promise.set_error(400, "Parameter limit must be positive");
+  }
+  if (limit > MAX_GET_RECOMMENDED_NEWS_FEED) {
+    limit = MAX_GET_RECOMMENDED_NEWS_FEED;
+  }
+  td_->create_handler<GetForYouQuery>(std::move(promise))->send(refresh, string(), limit);
+}
+
+void NewsFeedManager::get_channel_differences_if_needed(
+    telegram_api::object_ptr<telegram_api::feed_forYouFeed> &&for_you_feed,
+    Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> &&promise) {
+  td_->user_manager_->on_get_users(std::move(for_you_feed->users_), "feed_forYouFeed");
+  td_->chat_manager_->on_get_chats(std::move(for_you_feed->chats_), "feed_forYouFeed");
+
+  vector<const telegram_api::object_ptr<telegram_api::Message> *> messages;
+  for (const auto &item : for_you_feed->items_) {
+    CHECK(item != nullptr);
+    switch (item->get_id()) {
+      case telegram_api::feedItemMessage::ID:
+        messages.push_back(&static_cast<const telegram_api::feedItemMessage *>(item.get())->message_);
+        break;
+      case telegram_api::feedItemMessageGroup::ID:
+        for (const auto &message : static_cast<const telegram_api::feedItemMessageGroup *>(item.get())->messages_) {
+          messages.push_back(&message);
+        }
+        break;
+      case telegram_api::feedItemInterestCategories::ID:
+        break;
+      default:
+        UNREACHABLE();
+    }
+  }
+  td_->messages_manager_->get_channel_differences_if_needed(
+      messages,
+      PromiseCreator::lambda([actor_id = actor_id(this), for_you_feed = std::move(for_you_feed),
+                              promise = std::move(promise)](Result<Unit> &&result) mutable {
+        if (result.is_error()) {
+          promise.set_error(result.move_as_error());
+        } else {
+          send_closure(actor_id, &NewsFeedManager::on_get_for_you_feed, std::move(for_you_feed), std::move(promise));
+        }
+      }),
+      "get_recommended_news_feed");
 }
 
 void NewsFeedManager::on_update_read_feed(telegram_api::object_ptr<telegram_api::updateReadFeed> &&update) {

@@ -572,6 +572,8 @@ class Requests {
 
   void on_request(uint64 id, td_api::readNewsFeed &request);
 
+  void on_request(uint64 id, const td_api::getRecommendedNewsFeed &request);
+
   void on_request(uint64 id, const td_api::deleteChatHistory &request);
 
   void on_request(uint64 id, const td_api::deleteChat &request);

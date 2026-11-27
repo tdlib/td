@@ -13447,6 +13447,11 @@ getNewsFeed chat_folder_id:int32 from_position:newsFeedPosition from_read_positi
 //@position Position of the last read message in the news feed
 readNewsFeed chat_folder_id:int32 position:newsFeedPosition = Ok;
 
+//@description Returns recommended messages from channels for the news feed. Each call returns new messages, which weren't returned before
+//@limit The maximum number of messages to be returned; 1-200
+//@refresh Pass true if the user explicitly requested to refresh the recommendations
+getRecommendedNewsFeed limit:int32 refresh:Bool = NewsFeedRecommendations;
+
 //@description Returns messages in a message thread of a message. Can be used only if messageProperties.can_get_message_thread == true.
 //-The message thread of a channel message is in the channel's linked supergroup.
 //-The messages are returned in reverse chronological order (i.e., in order of decreasing message.id). For optimal performance, the number of returned messages is chosen by TDLib
