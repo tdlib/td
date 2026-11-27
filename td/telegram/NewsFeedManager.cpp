@@ -21,6 +21,7 @@
 #include "td/telegram/UpdatesManager.h"
 #include "td/telegram/UserManager.h"
 
+#include "td/utils/algorithm.h"
 #include "td/utils/buffer.h"
 #include "td/utils/logging.h"
 
@@ -243,19 +244,77 @@ void NewsFeedManager::on_get_feed_messages(telegram_api::object_ptr<telegram_api
 
   vector<td_api::object_ptr<td_api::message>> messages;
   for (auto &message : feed_messages->messages_) {
-    auto dialog_id = DialogId::get_message_dialog_id(message);
-    auto message_full_id =
-        td_->messages_manager_->on_get_message(dialog_id, std::move(message), false, false, "on_get_feed_messages");
-    if (message_full_id == MessageFullId()) {
-      continue;
-    }
-    auto message_object = td_->messages_manager_->get_message_object(message_full_id, "on_get_feed_messages");
+    auto message_object = get_feed_message_object(std::move(message), "on_get_feed_messages");
     if (message_object != nullptr) {
       messages.push_back(std::move(message_object));
     }
   }
   promise.set_value(td_api::make_object<td_api::newsFeed>(
       std::move(messages), get_news_feed_position_object(feed_messages->read_max_position_)));
+}
+
+td_api::object_ptr<td_api::message> NewsFeedManager::get_feed_message_object(
+    telegram_api::object_ptr<telegram_api::Message> &&message, const char *source) {
+  auto dialog_id = DialogId::get_message_dialog_id(message);
+  auto message_full_id = td_->messages_manager_->on_get_message(dialog_id, std::move(message), false, false, source);
+  if (message_full_id == MessageFullId()) {
+    return nullptr;
+  }
+  return td_->messages_manager_->get_message_object(message_full_id, source);
+}
+
+void NewsFeedManager::on_get_for_you_feed(telegram_api::object_ptr<telegram_api::feed_forYouFeed> &&for_you_feed,
+                                          Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
+
+  vector<td_api::object_ptr<td_api::NewsFeedItem>> items;
+  int32 rank = 0;
+  for (auto &item_ptr : for_you_feed->items_) {
+    CHECK(item_ptr != nullptr);
+    switch (item_ptr->get_id()) {
+      case telegram_api::feedItemMessage::ID: {
+        auto item = telegram_api::move_object_as<telegram_api::feedItemMessage>(item_ptr);
+        rank++;
+        auto post = get_feed_message_object(std::move(item->message_), "on_get_for_you_feed");
+        if (post != nullptr) {
+          items.push_back(td_api::make_object<td_api::newsFeedItemMessage>(std::move(post), rank));
+        }
+        break;
+      }
+      case telegram_api::feedItemMessageGroup::ID: {
+        auto item = telegram_api::move_object_as<telegram_api::feedItemMessageGroup>(item_ptr);
+        auto first_rank = rank + 1;
+        vector<std::pair<int32, td_api::object_ptr<td_api::message>>> posts;
+        for (auto &message : item->messages_) {
+          rank++;
+          auto post = get_feed_message_object(std::move(message), "on_get_for_you_feed");
+          if (post != nullptr) {
+            posts.emplace_back(rank, std::move(post));
+          }
+        }
+        if (posts.empty()) {
+          break;
+        }
+        if (static_cast<int32>(posts.size()) == rank - first_rank + 1) {
+          items.push_back(td_api::make_object<td_api::newsFeedItemMessageAlbum>(
+              transform(std::move(posts), [](auto &&post) { return std::move(post.second); }), first_rank));
+        } else {
+          // some posts of the album are unavailable; return the remaining posts separately to keep their ranks
+          for (auto &post : posts) {
+            items.push_back(td_api::make_object<td_api::newsFeedItemMessage>(std::move(post.second), post.first));
+          }
+        }
+        break;
+      }
+      case telegram_api::feedItemInterestCategories::ID:
+        items.push_back(td_api::make_object<td_api::newsFeedItemInterestCategories>());
+        break;
+      default:
+        UNREACHABLE();
+    }
+  }
+  promise.set_value(
+      td_api::make_object<td_api::newsFeedRecommendations>(for_you_feed->recommendation_id_, std::move(items)));
 }
 
 }  // namespace td

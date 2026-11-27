@@ -3519,7 +3519,7 @@ basicGroupFullInfo photo:chatPhoto description:string creator_user_id:int53 memb
 //@has_location True, if the supergroup is connected to a location, i.e., the supergroup is a location-based supergroup
 //@sign_messages True, if messages sent to the channel contain the name of the sender. This field is only applicable to channels
 //@show_message_sender True, if messages sent to the channel have information about the sender user. This field is only applicable to channels
-//@is_hidden_from_chat_lists True, if the channel isn't shown in chat lists, because the current user joined it only to see its posts in the news feed. This field is only applicable to channels
+//@is_hidden_from_chat_lists True, if the channel isn't shown in chat lists, because the current user joined it only for the news feed. This field is only applicable to channels
 //@join_to_send_messages True, if users need to join the supergroup before they can send messages. May be false only for discussion supergroups and channel direct messages groups
 //@join_by_request True, if all users directly joining the supergroup need to be approved by supergroup administrators
 //@is_slow_mode_enabled True, if the slow mode is enabled in the supergroup
@@ -4027,15 +4027,37 @@ messageCalendar total_count:int32 days:vector<messageCalendarDay> = MessageCalen
 chatMessageCounts counts:vector<int32> = ChatMessageCounts;
 
 //@description Describes a position in the news feed
-//@date Point in time (Unix timestamp) when the post was sent
-//@chat_id Identifier of the channel chat, which sent the post
-//@message_id Identifier of the post message
+//@date Point in time (Unix timestamp) when the message was sent
+//@chat_id Identifier of the channel chat, which sent the message
+//@message_id Identifier of the message
 newsFeedPosition date:int32 chat_id:int53 message_id:int53 = NewsFeedPosition;
 
 //@description Contains a part of the news feed
-//@messages List of posts in the news feed
-//@read_position Position of the last read post in the news feed; may be null if unknown
+//@messages List of messages in the news feed
+//@read_position Position of the last read message in the news feed; may be null if unknown
 newsFeed messages:vector<message> read_position:newsFeedPosition = NewsFeed;
+
+
+//@class NewsFeedItem @description Describes an item in the list of recommended messages from the news feed
+
+//@description A message
+//@message The message
+//@recommendation_rank 1-based rank of the message in the list of recommended messages
+newsFeedItemMessage message:message recommendation_rank:int32 = NewsFeedItem;
+
+//@description An album of messages
+//@messages The messages in the album in the order of increasing message identifiers
+//@first_recommendation_rank 1-based rank of the first message of the album in the list of recommended messages; the other messages of the album have consecutive ranks
+newsFeedItemMessageAlbum messages:vector<message> first_recommendation_rank:int32 = NewsFeedItem;
+
+//@description A block for choosing interest categories of the user. Use getNewsFeedInterestCategories to get the list of available interest categories
+newsFeedItemInterestCategories = NewsFeedItem;
+
+
+//@description Contains a list of recommended messages from the news feed
+//@recommendation_id Unique identifier of the list of recommendations
+//@items The list of recommended items
+newsFeedRecommendations recommendation_id:int64 items:vector<NewsFeedItem> = NewsFeedRecommendations;
 
 
 //@description Describes a message from a business account as received by a bot
@@ -11932,11 +11954,11 @@ updateChatHasWelcomeMessages chat_id:int53 has_welcome_messages:Bool = Update;
 //@are_tags_enabled True, if folder tags are enabled
 updateChatFolders chat_folders:vector<chatFolderInfo> main_chat_list_position:int32 are_tags_enabled:Bool = Update;
 
-//@description The position of the last read post or the number of unread posts in the news feed has changed
+//@description The position of the last read message or the number of unread messages in the news feed has changed
 //@chat_folder_id Identifier of the chat folder, to which the news feed belongs; 0 for the news feed of all joined channels
-//@read_position The new position of the last read post
-//@unread_count The number of unread posts in the news feed; -1 if unknown
-//@unread_muted_count The number of unread posts from muted channels in the news feed; -1 if unknown
+//@read_position The new position of the last read message
+//@unread_count The number of unread messages in the news feed; -1 if unknown
+//@unread_muted_count The number of unread messages from muted channels in the news feed; -1 if unknown
 updateNewsFeedReadPosition chat_folder_id:int32 read_position:newsFeedPosition unread_count:int32 unread_muted_count:int32 = Update;
 
 //@description The number of online group members has changed. This update with a non-zero number of online group members is sent only for currently opened chats.
@@ -13410,19 +13432,19 @@ getGroupsInCommon user_id:int53 offset_chat_id:int53 limit:int32 = Chats;
 //@only_local Pass true to get only messages that are available without sending network requests
 getChatHistory chat_id:int53 from_message_id:int53 offset:int32 limit:int32 only_local:Bool = Messages;
 
-//@description Returns posts from the news feed in reverse chronological order. The news feed contains posts from all channels joined by the current user,
+//@description Returns messages from the news feed in reverse chronological order. The news feed contains messages from all channels joined by the current user,
 //-including the channels hidden from chat lists, or only from the channels in a chat folder
-//@chat_folder_id Identifier of the chat folder, posts from channels in which must be returned; pass 0 to get posts from all joined channels
-//@from_position Position of the post starting from which posts must be returned; pass null to get results from the newest post. Ignored if from_read_position is true
-//@from_read_position Pass true to get results starting from the position of the last read post
-//@offset Specify 0 to get results from exactly the specified position or a negative number from -99 to -1 to get additionally -offset newer posts
-//@limit The maximum number of posts to be returned; must be positive and can't be greater than 100. If the offset is negative, then the limit must be greater than or equal to -offset.
-//-For optimal performance, the number of returned posts is chosen by the server and can be smaller than the specified limit
+//@chat_folder_id Identifier of the chat folder, messages from channels in which must be returned; pass 0 to get messages from all joined channels
+//@from_position Position of the message starting from which messages must be returned; pass null to get results from the newest message. Ignored if from_read_position is true
+//@from_read_position Pass true to get results starting from the position of the last read message
+//@offset Specify 0 to get results from exactly the specified position or a negative number from -99 to -1 to get additionally -offset newer messages
+//@limit The maximum number of messages to be returned; must be positive and can't be greater than 100. If the offset is negative, then the limit must be greater than or equal to -offset.
+//-For optimal performance, the number of returned messages is chosen by the server and can be smaller than the specified limit
 getNewsFeed chat_folder_id:int32 from_position:newsFeedPosition from_read_position:Bool offset:int32 limit:int32 = NewsFeed;
 
-//@description Marks posts in the news feed as read up to the specified position
-//@chat_folder_id Identifier of the chat folder, posts from channels in which are read; pass 0 to read posts from all joined channels
-//@position Position of the last read post in the news feed
+//@description Marks messages in the news feed as read up to the specified position
+//@chat_folder_id Identifier of the chat folder, messages from channels in which are read; pass 0 to read messages from all joined channels
+//@position Position of the last read message in the news feed
 readNewsFeed chat_folder_id:int32 position:newsFeedPosition = Ok;
 
 //@description Returns messages in a message thread of a message. Can be used only if messageProperties.can_get_message_thread == true.
@@ -15394,7 +15416,7 @@ joinChat chat_id:int53 = ChatJoinResult;
 //@description Removes the current user from chat members. Private and secret chats can't be left using this method @chat_id Chat identifier
 leaveChat chat_id:int53 = Ok;
 
-//@description Changes whether a channel chat is hidden from chat lists, so that only its posts are shown in the news feed.
+//@description Changes whether a channel chat is hidden from chat lists, so that only its messages are shown in the news feed.
 //-If the current user isn't a member of the channel, then the channel can only be hidden, and the user joins it
 //@chat_id Chat identifier of the channel
 //@is_hidden_from_chat_lists Pass true to hide the channel from chat lists; pass false to show it in chat lists

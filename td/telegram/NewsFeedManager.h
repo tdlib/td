@@ -52,6 +52,12 @@ class NewsFeedManager final : public Actor {
   void on_get_feed_messages(telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,
                             Promise<td_api::object_ptr<td_api::newsFeed>> &&promise);
 
+  td_api::object_ptr<td_api::message> get_feed_message_object(telegram_api::object_ptr<telegram_api::Message> &&message,
+                                                              const char *source);
+
+  void on_get_for_you_feed(telegram_api::object_ptr<telegram_api::feed_forYouFeed> &&for_you_feed,
+                           Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> &&promise);
+
   static Result<telegram_api::object_ptr<telegram_api::feedPosition>> get_input_feed_position(
       const td_api::object_ptr<td_api::newsFeedPosition> &position);
 
