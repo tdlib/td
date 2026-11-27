@@ -205,19 +205,36 @@ void NewsFeedManager::on_update_read_feed(telegram_api::object_ptr<telegram_api:
     LOG(ERROR) << "Receive " << to_string(update);
     return;
   }
-  auto read_position = get_news_feed_position_object(update->max_position_);
-  if (read_position == nullptr) {
+  if (get_news_feed_position_object(update->max_position_) == nullptr) {
     return;
   }
-  auto &unread_counts = unread_counts_[chat_folder_id];
+  DialogFilterId dialog_filter_id(chat_folder_id);
+  auto &read_state = read_states_[dialog_filter_id];
+  read_state.date_ = update->max_position_->date_;
+  read_state.dialog_id_ = DialogId(update->max_position_->peer_);
+  read_state.message_id_ = MessageId(ServerMessageId(update->max_position_->id_));
   if ((update->flags_ & telegram_api::updateReadFeed::UNREAD_COUNT_MASK) != 0) {
-    unread_counts.unread_count_ = max(update->unread_count_, 0);
-    unread_counts.unread_muted_count_ = max(update->unread_muted_count_, 0);
+    read_state.unread_count_ = max(update->unread_count_, 0);
+    read_state.unread_muted_count_ = max(update->unread_muted_count_, 0);
   }
-  send_closure(
-      G()->td(), &Td::send_update,
-      td_api::make_object<td_api::updateNewsFeedReadPosition>(
-          chat_folder_id, std::move(read_position), unread_counts.unread_count_, unread_counts.unread_muted_count_));
+  send_closure(G()->td(), &Td::send_update, get_update_news_feed_read_position_object(dialog_filter_id, read_state));
+}
+
+td_api::object_ptr<td_api::updateNewsFeedReadPosition> NewsFeedManager::get_update_news_feed_read_position_object(
+    DialogFilterId dialog_filter_id, const ReadState &read_state) const {
+  return td_api::make_object<td_api::updateNewsFeedReadPosition>(
+      dialog_filter_id.get(),
+      td_api::make_object<td_api::newsFeedPosition>(
+          read_state.date_,
+          td_->dialog_manager_->get_chat_id_object(read_state.dialog_id_, "updateNewsFeedReadPosition"),
+          read_state.message_id_.get()),
+      read_state.unread_count_, read_state.unread_muted_count_);
+}
+
+void NewsFeedManager::get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const {
+  for (const auto &it : read_states_) {
+    updates.push_back(get_update_news_feed_read_position_object(it.first, it.second));
+  }
 }
 
 void NewsFeedManager::on_get_feed_messages(telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,

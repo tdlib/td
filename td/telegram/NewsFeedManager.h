@@ -6,15 +6,19 @@
 //
 #pragma once
 
+#include "td/telegram/DialogFilterId.h"
+#include "td/telegram/DialogId.h"
+#include "td/telegram/MessageId.h"
 #include "td/telegram/td_api.h"
 #include "td/telegram/telegram_api.h"
 
 #include "td/actor/actor.h"
 
 #include "td/utils/common.h"
-#include "td/utils/FlatHashMap.h"
 #include "td/utils/Promise.h"
 #include "td/utils/Status.h"
+
+#include <unordered_map>
 
 namespace td {
 
@@ -36,6 +40,8 @@ class NewsFeedManager final : public Actor {
 
   void on_update_read_feed(telegram_api::object_ptr<telegram_api::updateReadFeed> &&update);
 
+  void get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const;
+
  private:
   static constexpr int32 MAX_GET_NEWS_FEED = 100;
 
@@ -52,15 +58,21 @@ class NewsFeedManager final : public Actor {
   td_api::object_ptr<td_api::newsFeedPosition> get_news_feed_position_object(
       const telegram_api::object_ptr<telegram_api::feedPosition> &position) const;
 
-  struct UnreadCounts {
+  struct ReadState {
+    int32 date_ = 0;
+    DialogId dialog_id_;
+    MessageId message_id_;
     int32 unread_count_ = -1;
     int32 unread_muted_count_ = -1;
   };
 
+  td_api::object_ptr<td_api::updateNewsFeedReadPosition> get_update_news_feed_read_position_object(
+      DialogFilterId dialog_filter_id, const ReadState &read_state) const;
+
   Td *td_;
   ActorShared<> parent_;
 
-  FlatHashMap<int32, UnreadCounts> unread_counts_;
+  std::unordered_map<DialogFilterId, ReadState, DialogFilterIdHash> read_states_;
 };
 
 }  // namespace td

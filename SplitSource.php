@@ -405,6 +405,7 @@ function split_file($file, $chunks, $undo) {
             'MessageTopic' => 'MessageTopic',
             'MessageTtl' => 'MessageTtl',
             'MissingInvitee' => 'MissingInvitee',
+            'news_feed_manager[_(-](?![.]get[(][)])|NewsFeedManager' => 'NewsFeedManager',
             'notification_manager[_(-](?![.]get[(][)])|NotificationManager|notifications[)]' => 'NotificationManager',
             'notification_settings_manager[_(-](?![.]get[(][)])|NotificationSettingsManager' => 'NotificationSettingsManager',
             'online_manager[_(-](?![.]get[(][)])|OnlineManager' => 'OnlineManager',
