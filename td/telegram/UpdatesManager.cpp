@@ -52,6 +52,7 @@
 #include "td/telegram/MessageTtl.h"
 #include "td/telegram/misc.h"
 #include "td/telegram/net/DcOptions.h"
+#include "td/telegram/NewsFeedManager.h"
 #include "td/telegram/NotificationManager.h"
 #include "td/telegram/NotificationSettingsManager.h"
 #include "td/telegram/NotificationSettingsScope.h"
@@ -5305,13 +5306,14 @@ void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateBotProfileWidge
   promise.set_value(Unit());
 }
 
-// unsupported updates
-
-void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateNewStoryReaction> update, Promise<Unit> &&promise) {
+void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateReadFeed> update, Promise<Unit> &&promise) {
+  td_->news_feed_manager_->on_update_read_feed(std::move(update));
   promise.set_value(Unit());
 }
 
-void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateReadFeed> update, Promise<Unit> &&promise) {
+// unsupported updates
+
+void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateNewStoryReaction> update, Promise<Unit> &&promise) {
   promise.set_value(Unit());
 }
 

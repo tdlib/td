@@ -11932,6 +11932,13 @@ updateChatHasWelcomeMessages chat_id:int53 has_welcome_messages:Bool = Update;
 //@are_tags_enabled True, if folder tags are enabled
 updateChatFolders chat_folders:vector<chatFolderInfo> main_chat_list_position:int32 are_tags_enabled:Bool = Update;
 
+//@description The position of the last read post or the number of unread posts in the news feed has changed
+//@chat_folder_id Identifier of the chat folder, to which the news feed belongs; 0 for the news feed of all joined channels
+//@read_position The new position of the last read post
+//@unread_count The number of unread posts in the news feed; -1 if unknown
+//@unread_muted_count The number of unread posts from muted channels in the news feed; -1 if unknown
+updateNewsFeedReadPosition chat_folder_id:int32 read_position:newsFeedPosition unread_count:int32 unread_muted_count:int32 = Update;
+
 //@description The number of online group members has changed. This update with a non-zero number of online group members is sent only for currently opened chats.
 //-There is no guarantee that it is sent just after the number of online users has changed
 //@chat_id Identifier of the chat

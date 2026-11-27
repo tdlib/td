@@ -6,6 +6,7 @@
 //
 #include "td/telegram/NewsFeedManager.h"
 
+#include "td/telegram/AuthManager.h"
 #include "td/telegram/ChannelId.h"
 #include "td/telegram/ChatManager.h"
 #include "td/telegram/DialogFilterId.h"
@@ -193,6 +194,30 @@ void NewsFeedManager::read_news_feed(int32 chat_folder_id, td_api::object_ptr<td
   TRY_STATUS_PROMISE(promise, check_chat_folder_id(chat_folder_id));
   TRY_RESULT_PROMISE(promise, max_position, get_input_feed_position(position));
   td_->create_handler<ReadFeedQuery>(std::move(promise))->send(chat_folder_id, std::move(max_position));
+}
+
+void NewsFeedManager::on_update_read_feed(telegram_api::object_ptr<telegram_api::updateReadFeed> &&update) {
+  if (td_->auth_manager_->is_bot()) {
+    return;
+  }
+  auto chat_folder_id = update->filter_id_;
+  if (check_chat_folder_id(chat_folder_id).is_error()) {
+    LOG(ERROR) << "Receive " << to_string(update);
+    return;
+  }
+  auto read_position = get_news_feed_position_object(update->max_position_);
+  if (read_position == nullptr) {
+    return;
+  }
+  auto &unread_counts = unread_counts_[chat_folder_id];
+  if ((update->flags_ & telegram_api::updateReadFeed::UNREAD_COUNT_MASK) != 0) {
+    unread_counts.unread_count_ = max(update->unread_count_, 0);
+    unread_counts.unread_muted_count_ = max(update->unread_muted_count_, 0);
+  }
+  send_closure(
+      G()->td(), &Td::send_update,
+      td_api::make_object<td_api::updateNewsFeedReadPosition>(
+          chat_folder_id, std::move(read_position), unread_counts.unread_count_, unread_counts.unread_muted_count_));
 }
 
 void NewsFeedManager::on_get_feed_messages(telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,

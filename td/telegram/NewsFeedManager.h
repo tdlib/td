@@ -12,6 +12,7 @@
 #include "td/actor/actor.h"
 
 #include "td/utils/common.h"
+#include "td/utils/FlatHashMap.h"
 #include "td/utils/Promise.h"
 #include "td/utils/Status.h"
 
@@ -33,6 +34,8 @@ class NewsFeedManager final : public Actor {
   void read_news_feed(int32 chat_folder_id, td_api::object_ptr<td_api::newsFeedPosition> &&position,
                       Promise<Unit> &&promise);
 
+  void on_update_read_feed(telegram_api::object_ptr<telegram_api::updateReadFeed> &&update);
+
  private:
   static constexpr int32 MAX_GET_NEWS_FEED = 100;
 
@@ -49,8 +52,15 @@ class NewsFeedManager final : public Actor {
   td_api::object_ptr<td_api::newsFeedPosition> get_news_feed_position_object(
       const telegram_api::object_ptr<telegram_api::feedPosition> &position) const;
 
+  struct UnreadCounts {
+    int32 unread_count_ = -1;
+    int32 unread_muted_count_ = -1;
+  };
+
   Td *td_;
   ActorShared<> parent_;
+
+  FlatHashMap<int32, UnreadCounts> unread_counts_;
 };
 
 }  // namespace td
