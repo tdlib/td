@@ -4077,6 +4077,35 @@ newsFeedInterestCategory id:int32 title:string emoji:string custom_emoji_id:int6
 newsFeedInterestCategories categories:vector<newsFeedInterestCategory> selected_category_ids:vector<int32> = NewsFeedInterestCategories;
 
 
+//@class NewsFeedAction @description Describes an action with a message or a chat from the news feed, which can't be observed by the server
+
+//@description The message was shared outside of the app
+newsFeedActionShareMessage = NewsFeedAction;
+
+//@description A link to the message was copied
+newsFeedActionCopyMessageLink = NewsFeedAction;
+
+//@description A link from the message was opened
+//@is_in_app Pass true if the link was opened in the in-app browser; pass false if the link was opened in an external browser
+newsFeedActionOpenLink is_in_app:Bool = NewsFeedAction;
+
+//@description A media from the message was opened
+//@file_type Type of the opened file; must be one of fileTypeAnimation, fileTypeAudio, fileTypeDocument, fileTypePhoto, fileTypeVideo, fileTypeVideoNote, or fileTypeVoiceNote
+newsFeedActionOpenMedia file_type:FileType = NewsFeedAction;
+
+//@description The chat was hidden in the news feed
+newsFeedActionHideChat = NewsFeedAction;
+
+//@description The chat was opened from the news feed
+newsFeedActionOpenChat = NewsFeedAction;
+
+//@description The message was opened in the chat
+newsFeedActionOpenMessage = NewsFeedAction;
+
+//@description An Instant View of a link from the message was opened
+newsFeedActionOpenInstantView = NewsFeedAction;
+
+
 //@description Describes a message from a business account as received by a bot
 //@message The message
 //@reply_to_message Message that is replied to by the message in the same chat; may be null if none
