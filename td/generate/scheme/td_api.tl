@@ -13476,6 +13476,12 @@ getNewsFeedInterestCategories = NewsFeedInterestCategories;
 //@category_ids Identifiers of the chosen interest categories; replaces the previously chosen categories
 setNewsFeedInterestCategories category_ids:vector<int32> = Ok;
 
+//@description Informs the server whether a recommended message from the news feed is interesting for the current user. The information is used to improve recommendations
+//@chat_id Identifier of the channel chat, which sent the message
+//@message_id Identifier of the message
+//@is_interesting Pass true if the message is interesting for the user; pass false if the message isn't interesting for the user
+setNewsFeedMessageInterest chat_id:int53 message_id:int53 is_interesting:Bool = Ok;
+
 //@description Returns messages in a message thread of a message. Can be used only if messageProperties.can_get_message_thread == true.
 //-The message thread of a channel message is in the channel's linked supergroup.
 //-The messages are returned in reverse chronological order (i.e., in order of decreasing message.id). For optimal performance, the number of returned messages is chosen by TDLib

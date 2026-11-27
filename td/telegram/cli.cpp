@@ -4125,6 +4125,12 @@ class CliClient final : public Actor {
       send_request(td_api::make_object<td_api::getRecommendedNewsFeed>(as_limit(limit, 200), refresh));
     } else if (op == "gnfic") {
       send_request(td_api::make_object<td_api::getNewsFeedInterestCategories>());
+    } else if (op == "snfmi") {
+      ChatId chat_id;
+      MessageId message_id;
+      bool is_interesting;
+      get_args(args, chat_id, message_id, is_interesting);
+      send_request(td_api::make_object<td_api::setNewsFeedMessageInterest>(chat_id, message_id, is_interesting));
     } else if (op == "snfic") {
       string category_ids;
       get_args(args, category_ids);

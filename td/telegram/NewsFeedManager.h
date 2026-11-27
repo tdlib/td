@@ -52,6 +52,8 @@ class NewsFeedManager final : public Actor {
 
   void set_news_feed_interest_categories(vector<int32> &&category_ids, Promise<Unit> &&promise);
 
+  void set_news_feed_message_interest(MessageFullId message_full_id, bool is_interesting, Promise<Unit> &&promise);
+
   void on_update_read_feed(telegram_api::object_ptr<telegram_api::updateReadFeed> &&update);
 
   void get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const;

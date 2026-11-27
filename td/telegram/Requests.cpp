@@ -3834,6 +3834,13 @@ void Requests::on_request(uint64 id, td_api::setNewsFeedInterestCategories &requ
   td_->news_feed_manager_->set_news_feed_interest_categories(std::move(request.category_ids_), std::move(promise));
 }
 
+void Requests::on_request(uint64 id, const td_api::setNewsFeedMessageInterest &request) {
+  CHECK_IS_USER();
+  CREATE_OK_REQUEST_PROMISE();
+  td_->news_feed_manager_->set_news_feed_message_interest({DialogId(request.chat_id_), MessageId(request.message_id_)},
+                                                          request.is_interesting_, std::move(promise));
+}
+
 void Requests::on_request(uint64 id, const td_api::deleteChatHistory &request) {
   CHECK_IS_USER();
   CREATE_OK_REQUEST_PROMISE();

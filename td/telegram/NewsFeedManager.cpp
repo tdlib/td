@@ -6,6 +6,7 @@
 //
 #include "td/telegram/NewsFeedManager.h"
 
+#include "td/telegram/AccessRights.h"
 #include "td/telegram/AuthManager.h"
 #include "td/telegram/ChannelId.h"
 #include "td/telegram/ChatManager.h"
@@ -187,6 +188,45 @@ class SetInterestCategoriesQuery final : public Td::ResultHandler {
   }
 };
 
+class SetPostInterestQuery final : public Td::ResultHandler {
+  Promise<Unit> promise_;
+  DialogId dialog_id_;
+  bool is_interesting_ = false;
+
+ public:
+  explicit SetPostInterestQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
+  }
+
+  void send(MessageFullId message_full_id, bool is_interesting) {
+    dialog_id_ = message_full_id.get_dialog_id();
+    is_interesting_ = is_interesting;
+    auto input_peer = td_->dialog_manager_->get_input_peer(dialog_id_, AccessRights::Read);
+    CHECK(input_peer != nullptr);
+    auto message_id = message_full_id.get_message_id().get_server_message_id().get();
+    if (is_interesting) {
+      send_query(G()->net_query_creator().create(telegram_api::feed_likePost(std::move(input_peer), message_id)));
+    } else {
+      send_query(G()->net_query_creator().create(telegram_api::feed_dislikePost(std::move(input_peer), message_id)));
+    }
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = is_interesting_ ? fetch_result<telegram_api::feed_likePost>(packet)
+                                      : fetch_result<telegram_api::feed_dislikePost>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    LOG(INFO) << "Receive result for SetPostInterestQuery: " << result_ptr.ok();
+    promise_.set_value(Unit());
+  }
+
+  void on_error(Status status) final {
+    td_->dialog_manager_->on_get_dialog_error(dialog_id_, status, "SetPostInterestQuery");
+    promise_.set_error(std::move(status));
+  }
+};
+
 NewsFeedManager::NewsFeedManager(Td *td, ActorShared<> parent) : td_(td), parent_(std::move(parent)) {
 }
 
@@ -362,6 +402,20 @@ void NewsFeedManager::get_news_feed_interest_categories(
 
 void NewsFeedManager::set_news_feed_interest_categories(vector<int32> &&category_ids, Promise<Unit> &&promise) {
   td_->create_handler<SetInterestCategoriesQuery>(std::move(promise))->send(std::move(category_ids));
+}
+
+void NewsFeedManager::set_news_feed_message_interest(MessageFullId message_full_id, bool is_interesting,
+                                                     Promise<Unit> &&promise) {
+  auto dialog_id = message_full_id.get_dialog_id();
+  TRY_STATUS_PROMISE(promise, td_->dialog_manager_->check_dialog_access(dialog_id, false, AccessRights::Read,
+                                                                        "set_news_feed_message_interest"));
+  if (!td_->dialog_manager_->is_broadcast_channel(dialog_id)) {
+    return promise.set_error(400, "The chat must be a channel");
+  }
+  if (!message_full_id.get_message_id().is_server()) {
+    return promise.set_error(400, "Invalid message identifier specified");
+  }
+  td_->create_handler<SetPostInterestQuery>(std::move(promise))->send(message_full_id, is_interesting);
 }
 
 void NewsFeedManager::on_update_read_feed(telegram_api::object_ptr<telegram_api::updateReadFeed> &&update) {
