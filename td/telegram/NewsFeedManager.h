@@ -8,6 +8,7 @@
 
 #include "td/telegram/DialogFilterId.h"
 #include "td/telegram/DialogId.h"
+#include "td/telegram/MessageFullId.h"
 #include "td/telegram/MessageId.h"
 #include "td/telegram/td_api.h"
 #include "td/telegram/telegram_api.h"
@@ -51,9 +52,12 @@ class NewsFeedManager final : public Actor {
 
   void get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const;
 
+  MessageFullId get_recommended_message_full_id(int64 recommendation_id, int32 rank) const;
+
  private:
   static constexpr int32 MAX_GET_NEWS_FEED = 100;
   static constexpr int32 MAX_GET_RECOMMENDED_NEWS_FEED = 200;
+  static constexpr size_t MAX_SAVED_RECOMMENDATIONS = 100;
 
   void tear_down() final;
 
@@ -85,10 +89,19 @@ class NewsFeedManager final : public Actor {
   td_api::object_ptr<td_api::updateNewsFeedReadPosition> get_update_news_feed_read_position_object(
       DialogFilterId dialog_filter_id, const ReadState &read_state) const;
 
+  struct Recommendation {
+    int64 recommendation_id_ = 0;
+    vector<MessageFullId> message_full_ids_;  // by rank - 1; empty if the message is unavailable
+  };
+
+  void add_recommendation(int64 recommendation_id, vector<MessageFullId> &&message_full_ids);
+
   Td *td_;
   ActorShared<> parent_;
 
   std::unordered_map<DialogFilterId, ReadState, DialogFilterIdHash> read_states_;
+
+  vector<Recommendation> recommendations_;  // the most recent recommendations are at the end
 };
 
 }  // namespace td

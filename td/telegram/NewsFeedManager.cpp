@@ -358,7 +358,14 @@ void NewsFeedManager::on_get_for_you_feed(telegram_api::object_ptr<telegram_api:
   TRY_STATUS_PROMISE(promise, G()->close_status());
 
   vector<td_api::object_ptr<td_api::NewsFeedItem>> items;
+  vector<MessageFullId> message_full_ids;
   int32 rank = 0;
+  auto get_message_full_id = [](const td_api::object_ptr<td_api::message> &message) {
+    if (message == nullptr) {
+      return MessageFullId();
+    }
+    return MessageFullId(DialogId(message->chat_id_), MessageId(message->id_));
+  };
   for (auto &item_ptr : for_you_feed->items_) {
     CHECK(item_ptr != nullptr);
     switch (item_ptr->get_id()) {
@@ -366,6 +373,7 @@ void NewsFeedManager::on_get_for_you_feed(telegram_api::object_ptr<telegram_api:
         auto item = telegram_api::move_object_as<telegram_api::feedItemMessage>(item_ptr);
         rank++;
         auto post = get_feed_message_object(std::move(item->message_), "on_get_for_you_feed");
+        message_full_ids.push_back(get_message_full_id(post));
         if (post != nullptr) {
           items.push_back(td_api::make_object<td_api::newsFeedItemMessage>(std::move(post), rank));
         }
@@ -378,6 +386,7 @@ void NewsFeedManager::on_get_for_you_feed(telegram_api::object_ptr<telegram_api:
         for (auto &message : item->messages_) {
           rank++;
           auto post = get_feed_message_object(std::move(message), "on_get_for_you_feed");
+          message_full_ids.push_back(get_message_full_id(post));
           if (post != nullptr) {
             posts.emplace_back(rank, std::move(post));
           }
@@ -403,8 +412,38 @@ void NewsFeedManager::on_get_for_you_feed(telegram_api::object_ptr<telegram_api:
         UNREACHABLE();
     }
   }
+  CHECK(static_cast<int32>(message_full_ids.size()) == rank);
+  add_recommendation(for_you_feed->recommendation_id_, std::move(message_full_ids));
   promise.set_value(
       td_api::make_object<td_api::newsFeedRecommendations>(for_you_feed->recommendation_id_, std::move(items)));
+}
+
+void NewsFeedManager::add_recommendation(int64 recommendation_id, vector<MessageFullId> &&message_full_ids) {
+  if (recommendation_id == 0) {
+    return;
+  }
+  td::remove_if(recommendations_, [recommendation_id](const Recommendation &recommendation) {
+    return recommendation.recommendation_id_ == recommendation_id;
+  });
+  if (recommendations_.size() >= MAX_SAVED_RECOMMENDATIONS) {
+    recommendations_.erase(recommendations_.begin());
+  }
+  Recommendation recommendation;
+  recommendation.recommendation_id_ = recommendation_id;
+  recommendation.message_full_ids_ = std::move(message_full_ids);
+  recommendations_.push_back(std::move(recommendation));
+}
+
+MessageFullId NewsFeedManager::get_recommended_message_full_id(int64 recommendation_id, int32 rank) const {
+  for (const auto &recommendation : recommendations_) {
+    if (recommendation.recommendation_id_ == recommendation_id) {
+      if (rank <= 0 || static_cast<size_t>(rank) > recommendation.message_full_ids_.size()) {
+        return MessageFullId();
+      }
+      return recommendation.message_full_ids_[rank - 1];
+    }
+  }
+  return MessageFullId();
 }
 
 }  // namespace td
