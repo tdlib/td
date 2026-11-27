@@ -4123,6 +4123,8 @@ class CliClient final : public Actor {
       bool refresh;
       get_args(args, limit, refresh);
       send_request(td_api::make_object<td_api::getRecommendedNewsFeed>(as_limit(limit, 200), refresh));
+    } else if (op == "gnfic") {
+      send_request(td_api::make_object<td_api::getNewsFeedInterestCategories>());
     } else if (op == "srnf") {
       string limit;
       string query;

@@ -119,6 +119,48 @@ class GetForYouQuery final : public Td::ResultHandler {
   }
 };
 
+class GetInterestCategoriesQuery final : public Td::ResultHandler {
+  Promise<td_api::object_ptr<td_api::newsFeedInterestCategories>> promise_;
+
+ public:
+  explicit GetInterestCategoriesQuery(Promise<td_api::object_ptr<td_api::newsFeedInterestCategories>> &&promise)
+      : promise_(std::move(promise)) {
+  }
+
+  void send() {
+    send_query(G()->net_query_creator().create(telegram_api::feed_getInterestCategories(0)));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::feed_getInterestCategories>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    auto ptr = result_ptr.move_as_ok();
+    LOG(INFO) << "Receive result for GetInterestCategoriesQuery: " << to_string(ptr);
+    switch (ptr->get_id()) {
+      case telegram_api::feed_interestCategoriesNotModified::ID:
+        return on_error(Status::Error(500, "Receive unexpected response"));
+      case telegram_api::feed_interestCategories::ID: {
+        auto interest_categories = telegram_api::move_object_as<telegram_api::feed_interestCategories>(ptr);
+        auto categories = transform(std::move(interest_categories->categories_), [](auto &&category) {
+          return td_api::make_object<td_api::newsFeedInterestCategory>(
+              category->id_, std::move(category->title_), std::move(category->emoji_), category->emoji_document_id_);
+        });
+        return promise_.set_value(td_api::make_object<td_api::newsFeedInterestCategories>(
+            std::move(categories), std::move(interest_categories->selected_)));
+      }
+      default:
+        UNREACHABLE();
+    }
+  }
+
+  void on_error(Status status) final {
+    promise_.set_error(std::move(status));
+  }
+};
+
 NewsFeedManager::NewsFeedManager(Td *td, ActorShared<> parent) : td_(td), parent_(std::move(parent)) {
 }
 
@@ -285,6 +327,11 @@ void NewsFeedManager::get_channel_differences_if_needed(
         }
       }),
       "get_recommended_news_feed");
+}
+
+void NewsFeedManager::get_news_feed_interest_categories(
+    Promise<td_api::object_ptr<td_api::newsFeedInterestCategories>> &&promise) {
+  td_->create_handler<GetInterestCategoriesQuery>(std::move(promise))->send();
 }
 
 void NewsFeedManager::on_update_read_feed(telegram_api::object_ptr<telegram_api::updateReadFeed> &&update) {

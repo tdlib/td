@@ -48,6 +48,8 @@ class NewsFeedManager final : public Actor {
   void get_channel_differences_if_needed(telegram_api::object_ptr<telegram_api::feed_forYouFeed> &&for_you_feed,
                                          Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> &&promise);
 
+  void get_news_feed_interest_categories(Promise<td_api::object_ptr<td_api::newsFeedInterestCategories>> &&promise);
+
   void on_update_read_feed(telegram_api::object_ptr<telegram_api::updateReadFeed> &&update);
 
   void get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const;

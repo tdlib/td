@@ -4059,6 +4059,18 @@ newsFeedItemInterestCategories = NewsFeedItem;
 //@items The list of recommended items
 newsFeedRecommendations recommendation_id:int64 items:vector<NewsFeedItem> = NewsFeedRecommendations;
 
+//@description Describes an interest category of the user, which is used to recommend messages for the news feed
+//@id Unique identifier of the category
+//@title Title of the category
+//@emoji Emoji corresponding to the category; may be empty
+//@custom_emoji_id Identifier of the custom emoji corresponding to the category; 0 if none
+newsFeedInterestCategory id:int32 title:string emoji:string custom_emoji_id:int64 = NewsFeedInterestCategory;
+
+//@description Contains a list of interest categories
+//@categories List of available interest categories
+//@selected_category_ids Identifiers of the interest categories chosen by the current user
+newsFeedInterestCategories categories:vector<newsFeedInterestCategory> selected_category_ids:vector<int32> = NewsFeedInterestCategories;
+
 
 //@description Describes a message from a business account as received by a bot
 //@message The message
@@ -13456,6 +13468,9 @@ getRecommendedNewsFeed limit:int32 refresh:Bool = NewsFeedRecommendations;
 //@query Query to search for; must be non-empty
 //@limit The maximum number of messages to be returned; 1-200
 searchRecommendedNewsFeed query:string limit:int32 = NewsFeedRecommendations;
+
+//@description Returns the list of interest categories, which are used to recommend messages for the news feed, and the categories chosen by the current user
+getNewsFeedInterestCategories = NewsFeedInterestCategories;
 
 //@description Returns messages in a message thread of a message. Can be used only if messageProperties.can_get_message_thread == true.
 //-The message thread of a channel message is in the channel's linked supergroup.
