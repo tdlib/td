@@ -114,6 +114,7 @@
 #include "td/telegram/net/Proxy.h"
 #include "td/telegram/net/ProxyChecker.h"
 #include "td/telegram/net/WebProxyManager.h"
+#include "td/telegram/NewsFeedManager.h"
 #include "td/telegram/NotificationGroupId.h"
 #include "td/telegram/NotificationId.h"
 #include "td/telegram/NotificationManager.h"
@@ -3790,6 +3791,14 @@ void Requests::on_request(uint64 id, const td_api::getChatHistory &request) {
   CHECK_IS_USER();
   CREATE_REQUEST(GetChatHistoryRequest, request.chat_id_, request.from_message_id_, request.offset_, request.limit_,
                  request.only_local_);
+}
+
+void Requests::on_request(uint64 id, td_api::getNewsFeed &request) {
+  CHECK_IS_USER();
+  CREATE_REQUEST_PROMISE();
+  td_->news_feed_manager_->get_news_feed(request.chat_folder_id_, std::move(request.from_position_),
+                                         request.from_read_position_, request.offset_, request.limit_,
+                                         std::move(promise));
 }
 
 void Requests::on_request(uint64 id, const td_api::deleteChatHistory &request) {

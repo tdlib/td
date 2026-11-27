@@ -12,6 +12,7 @@
 #include "td/actor/actor.h"
 
 #include "td/utils/common.h"
+#include "td/utils/Promise.h"
 #include "td/utils/Status.h"
 
 namespace td {
@@ -22,8 +23,22 @@ class NewsFeedManager final : public Actor {
  public:
   NewsFeedManager(Td *td, ActorShared<> parent);
 
+  void get_news_feed(int32 chat_folder_id, td_api::object_ptr<td_api::newsFeedPosition> &&from_position,
+                     bool from_read_position, int32 offset, int32 limit,
+                     Promise<td_api::object_ptr<td_api::newsFeed>> &&promise);
+
+  void get_channel_differences_if_needed(telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,
+                                         Promise<td_api::object_ptr<td_api::newsFeed>> &&promise);
+
  private:
+  static constexpr int32 MAX_GET_NEWS_FEED = 100;
+
   void tear_down() final;
+
+  static Status check_chat_folder_id(int32 chat_folder_id);
+
+  void on_get_feed_messages(telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,
+                            Promise<td_api::object_ptr<td_api::newsFeed>> &&promise);
 
   static Result<telegram_api::object_ptr<telegram_api::feedPosition>> get_input_feed_position(
       const td_api::object_ptr<td_api::newsFeedPosition> &position);

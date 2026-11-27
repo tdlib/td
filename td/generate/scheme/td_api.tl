@@ -4032,6 +4032,11 @@ chatMessageCounts counts:vector<int32> = ChatMessageCounts;
 //@message_id Identifier of the post message
 newsFeedPosition date:int32 chat_id:int53 message_id:int53 = NewsFeedPosition;
 
+//@description Contains a part of the news feed
+//@messages List of posts in the news feed
+//@read_position Position of the last read post in the news feed; may be null if unknown
+newsFeed messages:vector<message> read_position:newsFeedPosition = NewsFeed;
+
 
 //@description Describes a message from a business account as received by a bot
 //@message The message
@@ -13397,6 +13402,16 @@ getGroupsInCommon user_id:int53 offset_chat_id:int53 limit:int32 = Chats;
 //-For optimal performance, the number of returned messages is chosen by TDLib and can be smaller than the specified limit
 //@only_local Pass true to get only messages that are available without sending network requests
 getChatHistory chat_id:int53 from_message_id:int53 offset:int32 limit:int32 only_local:Bool = Messages;
+
+//@description Returns posts from the news feed in reverse chronological order. The news feed contains posts from all channels joined by the current user,
+//-including the channels hidden from chat lists, or only from the channels in a chat folder
+//@chat_folder_id Identifier of the chat folder, posts from channels in which must be returned; pass 0 to get posts from all joined channels
+//@from_position Position of the post starting from which posts must be returned; pass null to get results from the newest post. Ignored if from_read_position is true
+//@from_read_position Pass true to get results starting from the position of the last read post
+//@offset Specify 0 to get results from exactly the specified position or a negative number from -99 to -1 to get additionally -offset newer posts
+//@limit The maximum number of posts to be returned; must be positive and can't be greater than 100. If the offset is negative, then the limit must be greater than or equal to -offset.
+//-For optimal performance, the number of returned posts is chosen by the server and can be smaller than the specified limit
+getNewsFeed chat_folder_id:int32 from_position:newsFeedPosition from_read_position:Bool offset:int32 limit:int32 = NewsFeed;
 
 //@description Returns messages in a message thread of a message. Can be used only if messageProperties.can_get_message_thread == true.
 //-The message thread of a channel message is in the channel's linked supergroup.
