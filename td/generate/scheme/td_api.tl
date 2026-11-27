@@ -13472,6 +13472,10 @@ searchRecommendedNewsFeed query:string limit:int32 = NewsFeedRecommendations;
 //@description Returns the list of interest categories, which are used to recommend messages for the news feed, and the categories chosen by the current user
 getNewsFeedInterestCategories = NewsFeedInterestCategories;
 
+//@description Changes the list of interest categories chosen by the current user, which are used to recommend messages for the news feed
+//@category_ids Identifiers of the chosen interest categories; replaces the previously chosen categories
+setNewsFeedInterestCategories category_ids:vector<int32> = Ok;
+
 //@description Returns messages in a message thread of a message. Can be used only if messageProperties.can_get_message_thread == true.
 //-The message thread of a channel message is in the channel's linked supergroup.
 //-The messages are returned in reverse chronological order (i.e., in order of decreasing message.id). For optimal performance, the number of returned messages is chosen by TDLib
