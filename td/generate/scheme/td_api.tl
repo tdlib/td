@@ -13519,6 +13519,15 @@ setNewsFeedInterestCategories category_ids:vector<int32> = Ok;
 //@is_interesting Pass true if the message is interesting for the user; pass false if the message isn't interesting for the user
 setNewsFeedMessageInterest chat_id:int53 message_id:int53 is_interesting:Bool = Ok;
 
+//@description Informs TDLib about an action with a message or a chat from the news feed, which can't be observed by the server
+//@chat_id Identifier of the channel chat
+//@message_id Identifier of the message; pass 0 for newsFeedActionHideChat and newsFeedActionOpenChat if the action isn't related to a message
+//@action The action
+//@duration_ms Duration of the action, in milliseconds; for example, time before returning to the app after a link was opened, or duration of media viewing; 0 if unknown
+//@source Source of the action; pass null if unknown
+//@recommendation The news feed recommendation, which led to the action; pass null if the action isn't related to a recommendation
+sendNewsFeedEvent chat_id:int53 message_id:int53 action:NewsFeedAction duration_ms:int32 source:MessageSource recommendation:newsFeedRecommendation = Ok;
+
 //@description Returns messages in a message thread of a message. Can be used only if messageProperties.can_get_message_thread == true.
 //-The message thread of a channel message is in the channel's linked supergroup.
 //-The messages are returned in reverse chronological order (i.e., in order of decreasing message.id). For optimal performance, the number of returned messages is chosen by TDLib

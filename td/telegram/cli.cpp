@@ -4131,6 +4131,36 @@ class CliClient final : public Actor {
       bool is_interesting;
       get_args(args, chat_id, message_id, is_interesting);
       send_request(td_api::make_object<td_api::setNewsFeedMessageInterest>(chat_id, message_id, is_interesting));
+    } else if (op == "snfe") {
+      ChatId chat_id;
+      MessageId message_id;
+      string action_type;
+      int32 duration_ms;
+      get_args(args, chat_id, message_id, action_type, duration_ms);
+      td_api::object_ptr<td_api::NewsFeedAction> action;
+      if (action_type == "s") {
+        action = td_api::make_object<td_api::newsFeedActionShareMessage>();
+      } else if (action_type == "c") {
+        action = td_api::make_object<td_api::newsFeedActionCopyMessageLink>();
+      } else if (action_type == "l" || action_type == "li") {
+        action = td_api::make_object<td_api::newsFeedActionOpenLink>(action_type == "li");
+      } else if (action_type == "mp") {
+        action = td_api::make_object<td_api::newsFeedActionOpenMedia>(td_api::make_object<td_api::fileTypePhoto>());
+      } else if (action_type == "mv") {
+        action = td_api::make_object<td_api::newsFeedActionOpenMedia>(td_api::make_object<td_api::fileTypeVideo>());
+      } else if (action_type == "md") {
+        action = td_api::make_object<td_api::newsFeedActionOpenMedia>(td_api::make_object<td_api::fileTypeDocument>());
+      } else if (action_type == "h") {
+        action = td_api::make_object<td_api::newsFeedActionHideChat>();
+      } else if (action_type == "oc") {
+        action = td_api::make_object<td_api::newsFeedActionOpenChat>();
+      } else if (action_type == "iv") {
+        action = td_api::make_object<td_api::newsFeedActionOpenInstantView>();
+      } else {
+        action = td_api::make_object<td_api::newsFeedActionOpenMessage>();
+      }
+      send_request(td_api::make_object<td_api::sendNewsFeedEvent>(chat_id, message_id, std::move(action), duration_ms,
+                                                                  nullptr, nullptr));
     } else if (op == "snfic") {
       string category_ids;
       get_args(args, category_ids);

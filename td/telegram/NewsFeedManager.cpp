@@ -17,6 +17,7 @@
 #include "td/telegram/MessageFullId.h"
 #include "td/telegram/MessageId.h"
 #include "td/telegram/MessagesManager.h"
+#include "td/telegram/NewsFeedAction.h"
 #include "td/telegram/ServerMessageId.h"
 #include "td/telegram/Td.h"
 #include "td/telegram/UpdatesManager.h"
@@ -25,6 +26,7 @@
 #include "td/utils/algorithm.h"
 #include "td/utils/buffer.h"
 #include "td/utils/logging.h"
+#include "td/utils/Random.h"
 
 namespace td {
 
@@ -227,6 +229,24 @@ class SetPostInterestQuery final : public Td::ResultHandler {
   }
 };
 
+class ReportFeedEventsQuery final : public Td::ResultHandler {
+ public:
+  void send(vector<telegram_api::object_ptr<telegram_api::inputFeedEvent>> &&input_events) {
+    send_query(G()->net_query_creator().create(telegram_api::messages_reportFeedEvents(std::move(input_events))));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::messages_reportFeedEvents>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+  }
+
+  void on_error(Status status) final {
+    LOG(INFO) << "Failed to report feed events: " << status;
+  }
+};
+
 NewsFeedManager::NewsFeedManager(Td *td, ActorShared<> parent) : td_(td), parent_(std::move(parent)) {
 }
 
@@ -418,6 +438,90 @@ void NewsFeedManager::set_news_feed_message_interest(MessageFullId message_full_
   td_->create_handler<SetPostInterestQuery>(std::move(promise))->send(message_full_id, is_interesting);
 }
 
+void NewsFeedManager::send_news_feed_event(MessageFullId message_full_id,
+                                           const td_api::object_ptr<td_api::NewsFeedAction> &action, int32 duration_ms,
+                                           MessageSource source,
+                                           td_api::object_ptr<td_api::newsFeedRecommendation> &&recommendation,
+                                           Promise<Unit> &&promise) {
+  TRY_RESULT_PROMISE(promise, news_feed_action, NewsFeedAction::get_news_feed_action(action));
+  TRY_STATUS_PROMISE(promise, check_news_feed_recommendation(recommendation));
+  auto dialog_id = message_full_id.get_dialog_id();
+  TRY_STATUS_PROMISE(
+      promise, td_->dialog_manager_->check_dialog_access(dialog_id, false, AccessRights::Read, "send_news_feed_event"));
+  if (!td_->dialog_manager_->is_broadcast_channel(dialog_id)) {
+    return promise.set_error(400, "The chat must be a channel");
+  }
+  auto message_id = message_full_id.get_message_id();
+  if (!message_id.is_server() && !(message_id == MessageId() && news_feed_action.is_chat_action())) {
+    return promise.set_error(400, "Invalid message identifier specified");
+  }
+  if (duration_ms < 0) {
+    return promise.set_error(400, "Invalid duration specified");
+  }
+
+  FeedEvent event;
+  event.dialog_id_ = dialog_id;
+  event.message_id_ = message_id;
+  event.action_ = news_feed_action.get_action();
+  event.kind_ = news_feed_action.get_kind();
+  event.surface_ = get_surface(dialog_id, source);
+  if (recommendation != nullptr) {
+    event.recommendation_id_ = recommendation->recommendation_id_;
+    event.recommendation_rank_ = recommendation->rank_;
+    event.recommendation_role_ =
+        get_recommendation_role(message_full_id, source, event.recommendation_id_, event.recommendation_rank_);
+  }
+  event.duration_ms_ = duration_ms;
+  event.event_time_ = G()->unix_time();
+  do {
+    event.random_id_ = Random::secure_int64();
+  } while (event.random_id_ == 0);
+  pending_feed_events_.push_back(std::move(event));
+
+  if (pending_feed_events_.size() >= MAX_PENDING_FEED_EVENTS) {
+    cancel_timeout();
+    send_pending_feed_events();
+  } else if (!has_timeout()) {
+    set_timeout_in(FEED_EVENTS_SEND_DELAY);
+  }
+  promise.set_value(Unit());
+}
+
+void NewsFeedManager::timeout_expired() {
+  send_pending_feed_events();
+}
+
+void NewsFeedManager::send_pending_feed_events() {
+  if (G()->close_flag() || pending_feed_events_.empty()) {
+    return;
+  }
+
+  vector<telegram_api::object_ptr<telegram_api::inputFeedEvent>> input_events;
+  for (const auto &event : pending_feed_events_) {
+    auto input_peer = td_->dialog_manager_->get_input_peer(event.dialog_id_, AccessRights::Read);
+    if (input_peer == nullptr) {
+      continue;
+    }
+    int32 flags = telegram_api::inputFeedEvent::EVENT_TIME_MASK | telegram_api::inputFeedEvent::RANDOM_ID_MASK;
+    if (event.recommendation_id_ != 0) {
+      flags |=
+          telegram_api::inputFeedEvent::RECOMMENDATION_ID_MASK | telegram_api::inputFeedEvent::RECOMMENDATION_RANK_MASK;
+    }
+    if (event.duration_ms_ > 0) {
+      flags |= telegram_api::inputFeedEvent::DURATION_MS_MASK;
+    }
+    input_events.push_back(telegram_api::make_object<telegram_api::inputFeedEvent>(
+        std::move(input_peer), event.message_id_.get_server_message_id().get(), event.action_.str(), event.surface_,
+        flags, event.recommendation_id_, event.recommendation_rank_, event.recommendation_role_, event.kind_.str(),
+        event.duration_ms_, event.event_time_, event.random_id_));
+  }
+  pending_feed_events_.clear();
+
+  if (!input_events.empty()) {
+    td_->create_handler<ReportFeedEventsQuery>()->send(std::move(input_events));
+  }
+}
+
 void NewsFeedManager::on_update_read_feed(telegram_api::object_ptr<telegram_api::updateReadFeed> &&update) {
   if (td_->auth_manager_->is_bot()) {
     return;
@@ -563,6 +667,53 @@ void NewsFeedManager::add_recommendation(int64 recommendation_id, vector<Message
   recommendation.recommendation_id_ = recommendation_id;
   recommendation.message_full_ids_ = std::move(message_full_ids);
   recommendations_.push_back(std::move(recommendation));
+}
+
+Status NewsFeedManager::check_news_feed_recommendation(
+    const td_api::object_ptr<td_api::newsFeedRecommendation> &recommendation) {
+  if (recommendation != nullptr && (recommendation->recommendation_id_ == 0 || recommendation->rank_ < 0)) {
+    return Status::Error(400, "Invalid recommendation specified");
+  }
+  return Status::OK();
+}
+
+string NewsFeedManager::get_recommendation_role(MessageFullId message_full_id, MessageSource source,
+                                                int64 recommendation_id, int32 rank) const {
+  if (source == MessageSource::NewsFeed) {
+    return "preview";
+  }
+  auto recommended_message_full_id = get_recommended_message_full_id(recommendation_id, rank);
+  if (recommended_message_full_id == message_full_id) {
+    return "opened";
+  }
+  if (recommended_message_full_id.get_dialog_id() == message_full_id.get_dialog_id()) {
+    return "neighbour";
+  }
+  return string();
+}
+
+string NewsFeedManager::get_surface(DialogId dialog_id, MessageSource source) const {
+  switch (source) {
+    case MessageSource::DialogHistory:
+      if (dialog_id == td_->dialog_manager_->get_my_dialog_id()) {
+        return "saved";
+      }
+      if (td_->dialog_manager_->is_broadcast_channel(dialog_id)) {
+        return "channel";
+      }
+      return "chat";
+    case MessageSource::MessageThreadHistory:
+      return "discussion";
+    case MessageSource::ForumTopicHistory:
+    case MessageSource::MonoforumHistory:
+      return "chat";
+    case MessageSource::Search:
+      return "search";
+    case MessageSource::NewsFeed:
+      return "feed";
+    default:
+      return string();
+  }
 }
 
 MessageFullId NewsFeedManager::get_recommended_message_full_id(int64 recommendation_id, int32 rank) const {

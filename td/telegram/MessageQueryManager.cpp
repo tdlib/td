@@ -4262,9 +4262,7 @@ void MessageQueryManager::send_message_view_metrics(DialogId dialog_id, MessageI
       seen_range_ratio_per_mille > 1000) {
     return promise.set_error(400, "Invalid metrics specified");
   }
-  if (recommendation != nullptr && (recommendation->recommendation_id_ == 0 || recommendation->rank_ < 0)) {
-    return promise.set_error(400, "Invalid recommendation specified");
-  }
+  TRY_STATUS_PROMISE(promise, NewsFeedManager::check_news_feed_recommendation(recommendation));
   if (dialog_id.get_type() == DialogType::SecretChat || !message_id.is_server() || time_in_view_ms < 300 ||
       !td_->messages_manager_->have_message_force({dialog_id, message_id}, "send_message_view_metrics")) {
     return promise.set_value(Unit());
@@ -4278,44 +4276,10 @@ void MessageQueryManager::send_message_view_metrics(DialogId dialog_id, MessageI
   if (recommendation != nullptr) {
     metrics.recommendation_id_ = recommendation->recommendation_id_;
     metrics.recommendation_rank_ = recommendation->rank_;
-    if (source == MessageSource::NewsFeed) {
-      metrics.recommendation_role_ = "preview";
-    } else {
-      auto recommended_message_full_id = td_->news_feed_manager_->get_recommended_message_full_id(
-          metrics.recommendation_id_, metrics.recommendation_rank_);
-      if (recommended_message_full_id == MessageFullId(dialog_id, message_id)) {
-        metrics.recommendation_role_ = "opened";
-      } else if (recommended_message_full_id.get_dialog_id() == dialog_id) {
-        metrics.recommendation_role_ = "neighbour";
-      }
-    }
+    metrics.recommendation_role_ = td_->news_feed_manager_->get_recommendation_role(
+        {dialog_id, message_id}, source, metrics.recommendation_id_, metrics.recommendation_rank_);
   }
-  switch (source) {
-    case MessageSource::DialogHistory:
-      if (dialog_id == td_->dialog_manager_->get_my_dialog_id()) {
-        metrics.surface_ = "saved";
-      } else if (td_->dialog_manager_->is_broadcast_channel(dialog_id)) {
-        metrics.surface_ = "channel";
-      } else {
-        metrics.surface_ = "chat";
-      }
-      break;
-    case MessageSource::MessageThreadHistory:
-      metrics.surface_ = "discussion";
-      break;
-    case MessageSource::ForumTopicHistory:
-    case MessageSource::MonoforumHistory:
-      metrics.surface_ = "chat";
-      break;
-    case MessageSource::Search:
-      metrics.surface_ = "search";
-      break;
-    case MessageSource::NewsFeed:
-      metrics.surface_ = "feed";
-      break;
-    default:
-      break;
-  }
+  metrics.surface_ = td_->news_feed_manager_->get_surface(dialog_id, source);
   metrics.event_time_ = G()->unix_time();
 
   pending_message_view_metrics_[dialog_id].push_back(std::move(metrics));

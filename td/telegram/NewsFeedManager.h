@@ -10,6 +10,7 @@
 #include "td/telegram/DialogId.h"
 #include "td/telegram/MessageFullId.h"
 #include "td/telegram/MessageId.h"
+#include "td/telegram/MessageSource.h"
 #include "td/telegram/td_api.h"
 #include "td/telegram/telegram_api.h"
 
@@ -17,6 +18,7 @@
 
 #include "td/utils/common.h"
 #include "td/utils/Promise.h"
+#include "td/utils/Slice.h"
 #include "td/utils/Status.h"
 
 #include <unordered_map>
@@ -54,18 +56,37 @@ class NewsFeedManager final : public Actor {
 
   void set_news_feed_message_interest(MessageFullId message_full_id, bool is_interesting, Promise<Unit> &&promise);
 
+  void send_news_feed_event(MessageFullId message_full_id, const td_api::object_ptr<td_api::NewsFeedAction> &action,
+                            int32 duration_ms, MessageSource source,
+                            td_api::object_ptr<td_api::newsFeedRecommendation> &&recommendation,
+                            Promise<Unit> &&promise);
+
   void on_update_read_feed(telegram_api::object_ptr<telegram_api::updateReadFeed> &&update);
 
   void get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const;
 
   MessageFullId get_recommended_message_full_id(int64 recommendation_id, int32 rank) const;
 
+  static Status check_news_feed_recommendation(
+      const td_api::object_ptr<td_api::newsFeedRecommendation> &recommendation);
+
+  string get_recommendation_role(MessageFullId message_full_id, MessageSource source, int64 recommendation_id,
+                                 int32 rank) const;
+
+  string get_surface(DialogId dialog_id, MessageSource source) const;
+
  private:
   static constexpr int32 MAX_GET_NEWS_FEED = 100;
   static constexpr int32 MAX_GET_RECOMMENDED_NEWS_FEED = 200;
   static constexpr size_t MAX_SAVED_RECOMMENDATIONS = 100;
+  static constexpr size_t MAX_PENDING_FEED_EVENTS = 100;
+  static constexpr double FEED_EVENTS_SEND_DELAY = 5.0;
 
   void tear_down() final;
+
+  void timeout_expired() final;
+
+  void send_pending_feed_events();
 
   static Status check_chat_folder_id(int32 chat_folder_id);
 
@@ -102,12 +123,28 @@ class NewsFeedManager final : public Actor {
 
   void add_recommendation(int64 recommendation_id, vector<MessageFullId> &&message_full_ids);
 
+  struct FeedEvent {
+    DialogId dialog_id_;
+    MessageId message_id_;
+    Slice action_;
+    Slice kind_;
+    string surface_;
+    int64 recommendation_id_ = 0;
+    int32 recommendation_rank_ = 0;
+    string recommendation_role_;
+    int32 duration_ms_ = 0;
+    int32 event_time_ = 0;
+    int64 random_id_ = 0;
+  };
+
   Td *td_;
   ActorShared<> parent_;
 
   std::unordered_map<DialogFilterId, ReadState, DialogFilterIdHash> read_states_;
 
   vector<Recommendation> recommendations_;  // the most recent recommendations are at the end
+
+  vector<FeedEvent> pending_feed_events_;
 };
 
 }  // namespace td
