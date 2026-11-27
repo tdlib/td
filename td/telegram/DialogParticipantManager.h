@@ -139,6 +139,9 @@ class DialogParticipantManager final : public Actor {
 
   void leave_dialog(DialogId dialog_id, Promise<Unit> &&promise);
 
+  void toggle_dialog_is_hidden_from_chat_lists(DialogId dialog_id, bool is_hidden_from_chat_lists,
+                                               Promise<Unit> &&promise);
+
   void on_set_channel_participant_status(ChannelId channel_id, DialogId participant_dialog_id,
                                          DialogParticipantStatus status);
 

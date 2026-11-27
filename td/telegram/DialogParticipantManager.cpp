@@ -613,12 +613,12 @@ class JoinChannelQuery final : public Td::ResultHandler {
       : promise_(std::move(promise)) {
   }
 
-  void send(ChannelId channel_id) {
+  void send(ChannelId channel_id, bool for_news) {
     channel_id_ = channel_id;
     auto input_channel = td_->chat_manager_->get_input_channel(channel_id);
     CHECK(input_channel != nullptr);
-    send_query(G()->net_query_creator().create(telegram_api::channels_joinChannel(0, false, std::move(input_channel)),
-                                               {{channel_id}}));
+    send_query(G()->net_query_creator().create(
+        telegram_api::channels_joinChannel(0, for_news, std::move(input_channel)), {{channel_id}}));
   }
 
   void on_result(BufferSlice packet) final {
@@ -814,6 +814,39 @@ class LeaveChannelQuery final : public Td::ResultHandler {
     }
     td_->chat_manager_->on_get_channel_error(channel_id_, status, "LeaveChannelQuery");
     td_->chat_manager_->reload_channel_full(channel_id_, Promise<Unit>(), "LeaveChannelQuery");
+    promise_.set_error(std::move(status));
+  }
+};
+
+class EditChannelNewsQuery final : public Td::ResultHandler {
+  Promise<Unit> promise_;
+  ChannelId channel_id_;
+
+ public:
+  explicit EditChannelNewsQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
+  }
+
+  void send(ChannelId channel_id, bool is_in_news) {
+    channel_id_ = channel_id;
+    auto input_channel = td_->chat_manager_->get_input_channel(channel_id);
+    CHECK(input_channel != nullptr);
+    send_query(G()->net_query_creator().create(
+        telegram_api::channels_editChannelNews(std::move(input_channel), is_in_news), {{channel_id}}));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::channels_editChannelNews>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    auto ptr = result_ptr.move_as_ok();
+    LOG(INFO) << "Receive result for EditChannelNewsQuery: " << to_string(ptr);
+    td_->updates_manager_->on_get_updates(std::move(ptr), std::move(promise_));
+  }
+
+  void on_error(Status status) final {
+    td_->chat_manager_->on_get_channel_error(channel_id_, status, "EditChannelNewsQuery");
     promise_.set_error(std::move(status));
   }
 };
@@ -2631,7 +2664,7 @@ void DialogParticipantManager::join_channel(ChannelId channel_id,
   if (my_status.is_banned()) {
     return promise.set_error(400, "Can't return to kicked from chat");
   }
-  if (my_status.is_member()) {
+  if (my_status.is_member() && !td_->chat_manager_->get_channel_is_in_news(channel_id)) {
     return on_join_dialog(DialogId(channel_id), std::move(promise));
   }
 
@@ -2640,7 +2673,7 @@ void DialogParticipantManager::join_channel(ChannelId channel_id,
   if (queries.size() == 1u) {
     auto new_status = my_status;
     bool was_speculatively_updated = false;
-    if (!td_->chat_manager_->get_channel_join_request(channel_id)) {
+    if (!my_status.is_member() && !td_->chat_manager_->get_channel_join_request(channel_id)) {
       new_status.set_is_member(true);
       was_speculatively_updated = true;
       speculative_add_channel_user(channel_id, td_->user_manager_->get_my_id(), new_status, my_status);
@@ -2652,7 +2685,54 @@ void DialogParticipantManager::join_channel(ChannelId channel_id,
           send_closure(actor_id, &DialogParticipantManager::on_join_channel, channel_id, was_speculatively_updated,
                        std::move(old_status), std::move(new_status), std::move(result));
         });
-    td_->create_handler<JoinChannelQuery>(std::move(query_promise))->send(channel_id);
+    td_->create_handler<JoinChannelQuery>(std::move(query_promise))->send(channel_id, false);
+  }
+}
+
+void DialogParticipantManager::toggle_dialog_is_hidden_from_chat_lists(DialogId dialog_id,
+                                                                       bool is_hidden_from_chat_lists,
+                                                                       Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, td_->dialog_manager_->check_dialog_access(dialog_id, false, AccessRights::Read,
+                                                                        "toggle_dialog_is_hidden_from_chat_lists"));
+  if (!td_->dialog_manager_->is_broadcast_channel(dialog_id)) {
+    return promise.set_error(400, "The chat must be a channel");
+  }
+  auto channel_id = dialog_id.get_channel_id();
+  auto my_status = td_->chat_manager_->get_channel_status(channel_id);
+  if (my_status.is_banned()) {
+    return promise.set_error(400, "Can't return to kicked from chat");
+  }
+  if (my_status.is_member()) {
+    if (td_->chat_manager_->get_channel_is_in_news(channel_id) == is_hidden_from_chat_lists) {
+      return promise.set_value(Unit());
+    }
+  } else if (!is_hidden_from_chat_lists) {
+    return promise.set_error(400, "The chat must be joined first");
+  }
+
+  auto reload_promise = PromiseCreator::lambda([actor_id = td_->chat_manager_actor_.get(), channel_id,
+                                                promise = std::move(promise)](Result<Unit> result) mutable {
+    if (result.is_error()) {
+      return promise.set_error(result.move_as_error());
+    }
+    send_closure(actor_id, &ChatManager::reload_channel, channel_id, std::move(promise),
+                 "toggle_dialog_is_hidden_from_chat_lists");
+  });
+  if (my_status.is_member()) {
+    td_->create_handler<EditChannelNewsQuery>(std::move(reload_promise))->send(channel_id, is_hidden_from_chat_lists);
+  } else {
+    auto query_promise = PromiseCreator::lambda(
+        [promise = std::move(reload_promise)](
+            Result<telegram_api::object_ptr<telegram_api::messages_ChatInviteJoinResult>> result) mutable {
+          if (result.is_error()) {
+            return promise.set_error(result.move_as_error());
+          }
+          if (result.ok()->get_id() != telegram_api::messages_chatInviteJoinResultOk::ID) {
+            return promise.set_error(400, "The chat can't be joined");
+          }
+          promise.set_value(Unit());
+        });
+    td_->create_handler<JoinChannelQuery>(std::move(query_promise))->send(channel_id, true);
   }
 }
 

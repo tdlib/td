@@ -15361,6 +15361,12 @@ joinChat chat_id:int53 = ChatJoinResult;
 //@description Removes the current user from chat members. Private and secret chats can't be left using this method @chat_id Chat identifier
 leaveChat chat_id:int53 = Ok;
 
+//@description Changes whether a channel chat is hidden from chat lists, so that only its posts are shown in the news feed.
+//-If the current user isn't a member of the channel, then the channel can only be hidden, and the user joins it
+//@chat_id Chat identifier of the channel
+//@is_hidden_from_chat_lists Pass true to hide the channel from chat lists; pass false to show it in chat lists
+toggleChatIsHiddenFromChatLists chat_id:int53 is_hidden_from_chat_lists:Bool = Ok;
+
 //@description Adds a new member to a chat; requires can_invite_users member right. Members can't be added to private or secret chats. Returns information about members who weren't added
 //@chat_id Chat identifier
 //@user_id Identifier of the user

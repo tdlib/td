@@ -6402,6 +6402,13 @@ void Requests::on_request(uint64 id, const td_api::leaveChat &request) {
                                                                   std::move(new_status), std::move(promise));
 }
 
+void Requests::on_request(uint64 id, const td_api::toggleChatIsHiddenFromChatLists &request) {
+  CHECK_IS_USER();
+  CREATE_OK_REQUEST_PROMISE();
+  td_->dialog_participant_manager_->toggle_dialog_is_hidden_from_chat_lists(
+      DialogId(request.chat_id_), request.is_hidden_from_chat_lists_, std::move(promise));
+}
+
 void Requests::on_request(uint64 id, const td_api::addChatMember &request) {
   CHECK_IS_USER();
   CREATE_REQUEST_PROMISE();

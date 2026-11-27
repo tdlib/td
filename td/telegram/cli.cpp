@@ -8219,6 +8219,11 @@ class CliClient final : public Actor {
       ChatId chat_id;
       get_args(args, chat_id);
       send_request(td_api::make_object<td_api::leaveChat>(chat_id));
+    } else if (op == "tchhfcl") {
+      ChatId chat_id;
+      bool is_hidden_from_chat_lists;
+      get_args(args, chat_id, is_hidden_from_chat_lists);
+      send_request(td_api::make_object<td_api::toggleChatIsHiddenFromChatLists>(chat_id, is_hidden_from_chat_lists));
     } else if (op == "dcm") {
       ChatId chat_id;
       string member_id;

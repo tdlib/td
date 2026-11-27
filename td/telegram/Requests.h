@@ -1246,6 +1246,8 @@ class Requests {
 
   void on_request(uint64 id, const td_api::leaveChat &request);
 
+  void on_request(uint64 id, const td_api::toggleChatIsHiddenFromChatLists &request);
+
   void on_request(uint64 id, const td_api::addChatMember &request);
 
   void on_request(uint64 id, const td_api::addChatMembers &request);
