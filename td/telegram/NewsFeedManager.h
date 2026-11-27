@@ -6,9 +6,13 @@
 //
 #pragma once
 
+#include "td/telegram/td_api.h"
+#include "td/telegram/telegram_api.h"
+
 #include "td/actor/actor.h"
 
 #include "td/utils/common.h"
+#include "td/utils/Status.h"
 
 namespace td {
 
@@ -20,6 +24,12 @@ class NewsFeedManager final : public Actor {
 
  private:
   void tear_down() final;
+
+  static Result<telegram_api::object_ptr<telegram_api::feedPosition>> get_input_feed_position(
+      const td_api::object_ptr<td_api::newsFeedPosition> &position);
+
+  td_api::object_ptr<td_api::newsFeedPosition> get_news_feed_position_object(
+      const telegram_api::object_ptr<telegram_api::feedPosition> &position) const;
 
   Td *td_;
   ActorShared<> parent_;

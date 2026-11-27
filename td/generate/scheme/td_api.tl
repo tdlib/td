@@ -4026,6 +4026,12 @@ messageCalendar total_count:int32 days:vector<messageCalendarDay> = MessageCalen
 //@counts Approximate number of messages for each of the requested filters in the same order; -1 for the numbers of messages, which are unknown locally, if only local data was requested
 chatMessageCounts counts:vector<int32> = ChatMessageCounts;
 
+//@description Describes a position in the news feed
+//@date Point in time (Unix timestamp) when the post was sent
+//@chat_id Identifier of the channel chat, which sent the post
+//@message_id Identifier of the post message
+newsFeedPosition date:int32 chat_id:int53 message_id:int53 = NewsFeedPosition;
+
 
 //@description Describes a message from a business account as received by a bot
 //@message The message
