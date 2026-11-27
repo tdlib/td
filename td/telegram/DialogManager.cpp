@@ -3073,8 +3073,11 @@ bool DialogManager::is_dialog_removed_from_dialog_list(DialogId dialog_id) const
       break;
     case DialogType::Chat:
       return !td_->chat_manager_->get_chat_is_active(dialog_id.get_chat_id());
-    case DialogType::Channel:
-      return !td_->chat_manager_->get_channel_status(dialog_id.get_channel_id()).is_member();
+    case DialogType::Channel: {
+      auto channel_id = dialog_id.get_channel_id();
+      return !td_->chat_manager_->get_channel_status(channel_id).is_member() ||
+             td_->chat_manager_->get_channel_is_in_news(channel_id);
+    }
     case DialogType::SecretChat:
       break;
     case DialogType::None:

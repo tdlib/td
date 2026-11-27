@@ -2106,6 +2106,7 @@ void ChatManager::Channel::store(StorerT &storer) const {
     STORE_FLAG(has_live_story);
     STORE_FLAG(has_linked_community_id);
     STORE_FLAG(is_forum_sidebar);
+    STORE_FLAG(is_in_news);
     END_STORE_FLAGS();
   }
 
@@ -2262,6 +2263,7 @@ void ChatManager::Channel::parse(ParserT &parser) {
     PARSE_FLAG(has_live_story);
     PARSE_FLAG(has_linked_community_id);
     PARSE_FLAG(is_forum_sidebar);
+    PARSE_FLAG(is_in_news);
     END_PARSE_FLAGS();
   }
 
@@ -5513,6 +5515,11 @@ void ChatManager::update_channel(Channel *c, ChannelId channel_id, bool from_bin
                        DialogId(channel_id), "update_channel stories_hidden", false);
     c->is_stories_hidden_changed = false;
   }
+  if (c->is_is_in_news_changed) {
+    send_closure_later(G()->messages_manager(), &MessagesManager::force_create_dialog, DialogId(channel_id),
+                       "update_channel is_in_news", true, true);
+    c->is_is_in_news_changed = false;
+  }
   auto unix_time = G()->unix_time();
   auto effective_emoji_status = EmojiStatus::get_effective_emoji_status(c->emoji_status, true, unix_time);
   if (effective_emoji_status != c->last_sent_emoji_status) {
@@ -7889,6 +7896,15 @@ void ChatManager::on_update_channel_is_forum(Channel *c, ChannelId channel_id, b
   }
 }
 
+void ChatManager::on_update_channel_is_in_news(Channel *c, ChannelId channel_id, bool is_in_news) {
+  if (c->is_in_news != is_in_news) {
+    LOG(INFO) << "Update " << channel_id << " is_in_news to " << is_in_news;
+    c->is_in_news = is_in_news;
+    c->is_is_in_news_changed = true;
+    c->is_changed = true;
+  }
+}
+
 void ChatManager::on_update_channel_story_ids(ChannelId channel_id,
                                               telegram_api::object_ptr<telegram_api::recentStory> &&recent_story,
                                               StoryId max_read_story_id) {
@@ -8859,6 +8875,14 @@ bool ChatManager::get_channel_join_request(ChannelId channel_id) const {
   return get_channel_join_request(c);
 }
 
+bool ChatManager::get_channel_is_in_news(ChannelId channel_id) const {
+  auto c = get_channel(channel_id);
+  if (c == nullptr) {
+    return false;
+  }
+  return c->is_in_news;
+}
+
 bool ChatManager::get_channel_join_request(const Channel *c) {
   return c->join_request && c->is_megagroup && !c->is_monoforum && !c->is_gigagroup;
 }
@@ -9380,6 +9404,7 @@ void ChatManager::on_get_channel(telegram_api::channel &channel, const char *sou
   auto paid_message_star_count = channel.send_paid_messages_stars_;
   bool autotranslation = channel.autotranslation_;
   bool broadcast_messages_allowed = channel.broadcast_messages_allowed_;
+  bool is_in_news = channel.in_news_;
   auto monoforum_channel_id = ChannelId(channel.linked_monoforum_id_);
   if ((monoforum_channel_id != ChannelId() && !monoforum_channel_id.is_valid()) || monoforum_channel_id == channel_id) {
     LOG(ERROR) << "Receive channel direct messages " << monoforum_channel_id << " for " << channel_id;
@@ -9415,9 +9440,11 @@ void ChatManager::on_get_channel(telegram_api::channel &channel, const char *sou
     LOG_IF(ERROR, sign_messages) << "Need to sign messages in the " << channel_id << " from " << source;
     LOG_IF(ERROR, broadcast_messages_allowed)
         << "Receive supergroup with channel direct messages group as " << channel_id << " from " << source;
+    LOG_IF(ERROR, is_in_news) << "Receive supergroup in news as " << channel_id << " from " << source;
     sign_messages = true;
     show_message_sender = true;
     broadcast_messages_allowed = false;
+    is_in_news = false;
   } else {
     LOG_IF(ERROR, is_slow_mode_enabled && channel_id.get() >= 8000000000)
         << "Slow mode enabled in the " << channel_id << " from " << source;
@@ -9658,6 +9685,7 @@ void ChatManager::on_get_channel(telegram_api::channel &channel, const char *sou
   on_update_channel_has_location(c, channel_id, channel.has_geo_);
   on_update_channel_noforwards(c, channel_id, channel.noforwards_);
   on_update_channel_is_forum(c, channel_id, is_forum, is_forum_tabs, is_forum_sidebar);
+  on_update_channel_is_in_news(c, channel_id, is_in_news);
   on_update_channel_emoji_status(c, channel_id, EmojiStatus::get_emoji_status(std::move(channel.emoji_status_)));
   if (!td_->auth_manager_->is_bot() && !channel.stories_hidden_min_) {
     on_update_channel_stories_hidden(c, channel_id, channel.stories_hidden_);
@@ -9807,6 +9835,7 @@ void ChatManager::on_get_channel_forbidden(telegram_api::channelForbidden &chann
   // on_update_channel_usernames(c, channel_id, Usernames());  // don't know if channel usernames are empty, so don't update it
   // on_update_channel_has_location(c, channel_id, false);
   on_update_channel_noforwards(c, channel_id, false);
+  on_update_channel_is_in_news(c, channel_id, false);
   on_update_channel_emoji_status(c, channel_id, nullptr);
   on_update_channel_bot_verification_icon(c, channel_id, CustomEmojiId());
   td_->messages_manager_->on_update_dialog_group_call(DialogId(channel_id), false, false, "on_get_channel_forbidden");
@@ -9916,8 +9945,8 @@ td_api::object_ptr<td_api::updateSupergroup> ChatManager::get_update_unknown_sup
   bool is_megagroup = min_channel == nullptr ? false : min_channel->is_megagroup_;
   return td_api::make_object<td_api::updateSupergroup>(td_api::make_object<td_api::supergroup>(
       channel_id.get(), nullptr, 0, DialogParticipantStatus::Banned(0, string()).get_chat_member_status_object(nullptr),
-      0, 0, false, false, false, false, false, !is_megagroup, false, false, !is_megagroup, false, false, false, false,
-      nullptr, false, false, false, nullptr, 0, nullptr));
+      0, 0, false, false, false, false, false, false, !is_megagroup, false, false, !is_megagroup, false, false, false,
+      false, nullptr, false, false, false, nullptr, 0, nullptr));
 }
 
 int64 ChatManager::get_supergroup_id_object(ChannelId channel_id, const char *source) const {
@@ -9956,9 +9985,10 @@ td_api::object_ptr<td_api::supergroup> ChatManager::get_supergroup_object(Channe
       channel_id.get(), c->usernames.get_usernames_object(), c->date,
       get_channel_status(c).get_chat_member_status_object(nullptr), c->participant_count, c->boost_level,
       c->autotranslation, c->has_linked_channel, c->has_location, c->sign_messages, c->show_message_sender,
-      get_channel_join_to_send(c), get_channel_join_request(c), c->is_slow_mode_enabled, !c->is_megagroup,
-      c->is_gigagroup, c->is_forum, c->is_monoforum, c->is_admined_monoforum, get_channel_verification_status_object(c),
-      c->broadcast_messages_allowed, c->is_forum_tabs && !c->is_forum_sidebar, c->is_forum_sidebar,
+      c->is_in_news, get_channel_join_to_send(c), get_channel_join_request(c), c->is_slow_mode_enabled,
+      !c->is_megagroup, c->is_gigagroup, c->is_forum, c->is_monoforum, c->is_admined_monoforum,
+      get_channel_verification_status_object(c), c->broadcast_messages_allowed,
+      c->is_forum_tabs && !c->is_forum_sidebar, c->is_forum_sidebar,
       get_restriction_info_object(c->restriction_reasons), c->paid_message_star_count,
       get_channel_active_story_state(c).get_active_story_state_object());
 }
