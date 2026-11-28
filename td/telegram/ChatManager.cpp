@@ -9555,6 +9555,9 @@ void ChatManager::on_get_channel(telegram_api::channel &channel, const char *sou
     return;
   }
 
+  if (is_in_news) {
+    channel.left_ = false;
+  }
   DialogParticipantStatus status = [&] {
     if (channel.creator_) {
       bool is_anonymous = channel.admin_rights_ != nullptr && channel.admin_rights_->anonymous_;
