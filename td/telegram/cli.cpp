@@ -3756,13 +3756,15 @@ class CliClient final : public Actor {
     } else if (op == "gugpa") {
       send_request(td_api::make_object<td_api::getUpgradedGiftsPromotionalAnimation>());
     } else if (op == "sgfr" || op == "sgfrd" || op == "sgfrn" || op == "spfrc") {
-      int64 gift_id;
+      string gift_ids;
       string limit;
       string offset;
       bool for_stars;
       bool for_grams;
       bool for_fragment;
-      get_args(args, gift_id, limit, offset, for_stars, for_grams, for_fragment);
+      bool reverse_order;
+      string query;
+      get_args(args, gift_ids, limit, offset, for_stars, for_grams, for_fragment, reverse_order, query);
       td_api::object_ptr<td_api::GiftForResaleOrder> order;
       if (op == "sgfrd") {
         order = td_api::make_object<td_api::giftForResaleOrderPriceChangeDate>();
@@ -3772,8 +3774,8 @@ class CliClient final : public Actor {
         order = td_api::make_object<td_api::giftForResaleOrderPrice>();
       }
       send_request(td_api::make_object<td_api::searchGiftsForResale>(
-          gift_id, std::move(order), op == "spfrc", for_stars, for_grams, for_fragment,
-          get_upgraded_gift_attribute_ids(), offset, as_limit(limit)));
+          to_integers<int64>(gift_ids), query, std::move(order), reverse_order, op == "spfrc", for_stars, for_grams,
+          for_fragment, get_upgraded_gift_attribute_ids(), offset, as_limit(limit)));
     } else if (op == "ggic") {
       string owner_id;
       get_args(args, owner_id);

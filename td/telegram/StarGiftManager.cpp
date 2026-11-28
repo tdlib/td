@@ -46,6 +46,7 @@
 #include "td/utils/Status.h"
 
 #include <algorithm>
+#include <type_traits>
 
 namespace td {
 
@@ -2318,21 +2319,39 @@ class GetResaleStarGiftsQuery final : public Td::ResultHandler {
       : promise_(std::move(promise)) {
   }
 
-  void send(int64 gift_id, const td_api::object_ptr<td_api::GiftForResaleOrder> &order, bool for_craft, bool for_stars,
-            bool for_ton, bool for_fragment, const vector<StarGiftAttributeId> &attribute_ids, const string &offset,
-            int32 limit) {
+  void send(const vector<int64> &gift_ids, const string &query,
+            const td_api::object_ptr<td_api::GiftForResaleOrder> &order, bool reverse_order, bool for_craft,
+            bool for_stars, bool for_ton, bool for_fragment, const vector<StarGiftAttributeId> &attribute_ids,
+            const string &offset, int32 limit) {
     int32 flags = 0;
     auto order_id = order->get_id();
+    auto sort_by_price = order_id == td_api::giftForResaleOrderPrice::ID;
+    auto sort_by_num = order_id == td_api::giftForResaleOrderNumber::ID;
     auto attributes = StarGiftAttributeId::get_input_star_gift_attribute_ids_object(attribute_ids);
-    if (offset.empty() && attributes.empty()) {
-      flags |= telegram_api::payments_getResaleStarGifts::ATTRIBUTES_HASH_MASK;
+    if (gift_ids.size() != 1u || !query.empty() || reverse_order) {
+      if (for_craft || for_fragment) {
+        return on_error(Status::Error(
+            400, "Can't search for gifts for crafting or sold on Fragment with the specified parameters"));
+      }
+      if (offset.empty() && attributes.empty()) {
+        flags |= telegram_api::payments_getResaleStarGiftsMerged::ATTRIBUTES_HASH_MASK;
+      }
+      send_query(G()->net_query_creator().create(telegram_api::payments_getResaleStarGiftsMerged(
+          flags, sort_by_price, sort_by_num, reverse_order, for_stars, for_ton, 0, vector<int64>(gift_ids),
+          std::move(attributes), query, offset, limit)));
+    } else {
+      if (offset.empty() && attributes.empty()) {
+        flags |= telegram_api::payments_getResaleStarGifts::ATTRIBUTES_HASH_MASK;
+      }
+      send_query(G()->net_query_creator().create(telegram_api::payments_getResaleStarGifts(
+          flags, sort_by_price, sort_by_num, for_craft, for_stars, for_ton, for_fragment, 0, gift_ids[0],
+          std::move(attributes), offset, limit)));
     }
-    send_query(G()->net_query_creator().create(telegram_api::payments_getResaleStarGifts(
-        flags, order_id == td_api::giftForResaleOrderPrice::ID, order_id == td_api::giftForResaleOrderNumber::ID,
-        for_craft, for_stars, for_ton, for_fragment, 0, gift_id, std::move(attributes), offset, limit)));
   }
 
   void on_result(BufferSlice packet) final {
+    static_assert(std::is_same<telegram_api::payments_getResaleStarGifts::ReturnType,
+                               telegram_api::payments_getResaleStarGiftsMerged::ReturnType>::value);
     auto result_ptr = fetch_result<telegram_api::payments_getResaleStarGifts>(packet);
     if (result_ptr.is_error()) {
       return on_error(result_ptr.move_as_error());
@@ -3687,19 +3706,29 @@ void StarGiftManager::set_star_gift_price(StarGiftId star_gift_id, StarGiftResal
 }
 
 void StarGiftManager::get_resale_star_gifts(
-    int64 gift_id, const td_api::object_ptr<td_api::GiftForResaleOrder> &order, bool for_craft, bool for_stars,
-    bool for_ton, bool for_fragment, const vector<td_api::object_ptr<td_api::UpgradedGiftAttributeId>> &attributes,
-    const string &offset, int32 limit, Promise<td_api::object_ptr<td_api::giftsForResale>> &&promise) {
+    vector<int64> gift_ids, const string &query, const td_api::object_ptr<td_api::GiftForResaleOrder> &order,
+    bool reverse_order, bool for_craft, bool for_stars, bool for_ton, bool for_fragment,
+    const vector<td_api::object_ptr<td_api::UpgradedGiftAttributeId>> &attributes, const string &offset, int32 limit,
+    Promise<td_api::object_ptr<td_api::giftsForResale>> &&promise) {
   if (limit < 0) {
     return promise.set_error(400, "Limit must be non-negative");
   }
   if (order == nullptr) {
     return promise.set_error(400, "Gift sort order must be non-empty");
   }
+  td::unique(gift_ids);
+  if (gift_ids.empty()) {
+    return promise.set_error(400, "Gift identifiers must be non-empty");
+  }
+  auto max_gift_count = td_->option_manager_->get_option_integer("gift_resale_search_gift_count_max", 5);
+  if (static_cast<int64>(gift_ids.size()) > max_gift_count) {
+    return promise.set_error(400, "Too many gift identifiers specified");
+  }
   TRY_RESULT_PROMISE(promise, attribute_ids, StarGiftAttributeId::get_star_gift_attribute_ids(attributes));
 
   td_->create_handler<GetResaleStarGiftsQuery>(std::move(promise))
-      ->send(gift_id, order, for_craft, for_stars, for_ton, for_fragment, attribute_ids, offset, limit);
+      ->send(gift_ids, query, order, reverse_order, for_craft, for_stars, for_ton, for_fragment, attribute_ids, offset,
+             limit);
 }
 
 void StarGiftManager::get_gift_collections(DialogId dialog_id,

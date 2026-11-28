@@ -17630,22 +17630,27 @@ getUpgradedGiftsPromotionalAnimation = Animation;
 //-getOption("gift_resale_gram_earnings_per_mille") TON Grams for each 1000 Grams paid for the gift if the gift price is in Grams
 setGiftResalePrice received_gift_id:string price:GiftResalePrice = Ok;
 
-//@description Returns upgraded gifts that can be bought from other owners using sendResoldGift or getGiftOnChainPurchaseTransaction
-//@gift_id Identifier of the regular gift that was upgraded to a unique gift
+//@description Returns upgraded gifts that can be bought from other owners using sendResoldGift or getGiftOnChainPurchaseTransaction.
+//-If more than one gift identifier is specified, then rarity of the returned attributes is upgradedGiftAttributeRarityPerMille with per_mille == 0 and must not be shown
+//@gift_ids Identifiers of the regular gifts that were upgraded to unique gifts; 1-getOption("gift_resale_search_gift_count_max") identifiers
+//@query Query to search for in names of the gifts and their attributes; may be empty to return all gifts
 //@order Order in which the results will be sorted
-//@for_crafting Pass true to get only gifts suitable for crafting
+//@reverse_order Pass true to sort the results in the reverse order
+//@for_crafting Pass true to get only gifts suitable for crafting; must be false if more than one gift identifier is specified, query is non-empty, or reverse_order is true
 //@for_stars Pass true to get gifts that can be bought using Telegram Stars.
 //-If none of for_stars, for_grams, and for_fragment is true, then gifts that can be bought using Telegram Stars or TON Grams are returned, except gifts sold on-chain.
 //-The filter must be shown only if getOption("show_gift_resale_star_filter") is true and must be selected by default if getOption("select_gift_resale_star_filter_by_default") is true
 //@for_grams Pass true to get gifts that can be bought using TON Grams, including gifts sold on-chain using a fixed-price sale contract if getOption("can_buy_on_chain_fixed_price_gifts") is true.
 //-The filter must be shown only if getOption("show_gift_resale_gram_filter") is true and must be selected by default if getOption("select_gift_resale_gram_filter_by_default") is true
 //@for_fragment Pass true to get gifts sold on-chain on Fragment; may be true only if getOption("can_buy_on_chain_gifts") is true.
-//-Must be false if for_crafting is true or if the gift will be bought for another user or a channel chat
+//-Must be false if for_crafting is true or if the gift will be bought for another user or a channel chat.
+//-Must be false if more than one gift identifier is specified, query is non-empty, or reverse_order is true
 //@attributes Attributes used to filter gifts. If multiple attributes of the same type are specified, then all of them are allowed.
-//-If no attributes of a specific type are specified, then all values for this attribute type are allowed
+//-If no attributes of a specific type are specified, then all values for this attribute type are allowed.
+//-Model attributes are ignored if more than one gift identifier is specified
 //@offset Offset of the first entry to return as received from the previous request with the same order and attributes; use an empty string to get the first chunk of results
 //@limit The maximum number of gifts to return
-searchGiftsForResale gift_id:int64 order:GiftForResaleOrder for_crafting:Bool for_stars:Bool for_grams:Bool for_fragment:Bool attributes:vector<UpgradedGiftAttributeId> offset:string limit:int32 = GiftsForResale;
+searchGiftsForResale gift_ids:vector<int64> query:string order:GiftForResaleOrder reverse_order:Bool for_crafting:Bool for_stars:Bool for_grams:Bool for_fragment:Bool attributes:vector<UpgradedGiftAttributeId> offset:string limit:int32 = GiftsForResale;
 
 
 //@description Returns collections of gifts owned by the given user or chat
