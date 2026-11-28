@@ -679,6 +679,10 @@ Status NewsFeedManager::check_news_feed_recommendation(
 
 string NewsFeedManager::get_recommendation_role(MessageFullId message_full_id, MessageSource source,
                                                 int64 recommendation_id, int32 rank) const {
+  if (rank == 0) {
+    // the message isn't from the list of recommendations
+    return string();
+  }
   if (source == MessageSource::NewsFeed) {
     return "preview";
   }

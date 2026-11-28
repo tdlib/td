@@ -15123,8 +15123,8 @@ listenToAudio audio_file_id:int32 duration:int32 = Ok;
 //@message_id The identifier of the message being viewed
 //@time_in_view_ms The amount of time the message was seen by at least 1 pixel, in milliseconds
 //@active_time_in_view_ms The amount of time the message was seen by at least 1 pixel within 15 seconds after any action from the user, in milliseconds
-//@height_to_viewport_ratio_per_mille The ratio of the post height to the viewport height in 1/1000 fractions
-//@seen_range_ratio_per_mille The ratio of the viewed post height to the full post height in 1/1000 fractions; 0-1000
+//@height_to_viewport_ratio_per_mille The ratio of the full post height to the viewport height in 1/1000 fractions, even for post previews; 0 if the full post height is unknown
+//@seen_range_ratio_per_mille The ratio of the viewed post height to the full post height in 1/1000 fractions; 0-1000; 0 if the full post height is unknown
 //@source Source of the message view; pass null if unknown
 //@recommendation The news feed recommendation, which led to the message view; pass null if the view isn't related to a recommendation
 sendMessageViewMetrics chat_id:int53 message_id:int53 time_in_view_ms:int32 active_time_in_view_ms:int32 height_to_viewport_ratio_per_mille:int32 seen_range_ratio_per_mille:int32 source:MessageSource recommendation:newsFeedRecommendation = Ok;
