@@ -715,6 +715,8 @@ string NewsFeedManager::get_surface(DialogId dialog_id, MessageSource source) co
       return "search";
     case MessageSource::NewsFeed:
       return "feed";
+    case MessageSource::Story:
+      return "story";
     default:
       return string();
   }

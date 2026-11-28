@@ -9096,7 +9096,8 @@ class CliClient final : public Actor {
     } else if (op == "rrh") {
       const string &hashtag = args;
       send_request(td_api::make_object<td_api::removeRecentHashtag>(hashtag));
-    } else if (op == "view" || op == "viewh" || op == "viewft" || op == "viewt" || op == "views" || op == "viewf") {
+    } else if (op == "view" || op == "viewh" || op == "viewft" || op == "viewt" || op == "views" || op == "viewf" ||
+               op == "viewst") {
       ChatId chat_id;
       string message_ids;
       get_args(args, chat_id, message_ids);
@@ -9111,6 +9112,8 @@ class CliClient final : public Actor {
         source = td_api::make_object<td_api::messageSourceDirectMessagesChatTopicHistory>();
       } else if (op == "views") {
         source = td_api::make_object<td_api::messageSourceScreenshot>();
+      } else if (op == "viewst") {
+        source = td_api::make_object<td_api::messageSourceStory>();
       }
       send_request(
           td_api::make_object<td_api::viewMessages>(chat_id, as_message_ids(message_ids), std::move(source), true));

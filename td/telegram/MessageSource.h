@@ -26,6 +26,7 @@ enum class MessageSource : int32 {
   Notification,
   Screenshot,
   NewsFeed,
+  Story,
   Other
 };
 

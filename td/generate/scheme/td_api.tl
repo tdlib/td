@@ -4151,6 +4151,9 @@ messageSourceScreenshot = MessageSource;
 //@description The message is from the news feed, including recommended messages
 messageSourceNewsFeed = MessageSource;
 
+//@description The message is from a story, for example, the message was reposted to a story
+messageSourceStory = MessageSource;
+
 //@description The message is from some other source
 messageSourceOther = MessageSource;
 

@@ -16647,10 +16647,10 @@ Status MessagesManager::view_messages(DialogId dialog_id, vector<MessageId> mess
   bool need_read = force_read || is_dialog_history;
   bool need_update_view_count = is_dialog_history || source == MessageSource::HistoryPreview ||
                                 source == MessageSource::DialogList || source == MessageSource::NewsFeed ||
-                                source == MessageSource::Other;
+                                source == MessageSource::Story || source == MessageSource::Other;
   bool need_mark_download_as_viewed = is_dialog_history || source == MessageSource::HistoryPreview ||
                                       source == MessageSource::Search || source == MessageSource::NewsFeed ||
-                                      source == MessageSource::Other;
+                                      source == MessageSource::Story || source == MessageSource::Other;
   bool need_invalidate_authentication_code =
       dialog_id == DialogId(UserManager::get_service_notifications_user_id()) && source == MessageSource::Screenshot;
   auto dialog_type = dialog_id.get_type();
