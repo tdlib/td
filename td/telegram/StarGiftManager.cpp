@@ -2376,6 +2376,9 @@ class GetResaleStarGiftsQuery final : public Td::ResultHandler {
       }
       gifts.push_back(star_gift.get_gift_for_resale_object(td_));
     }
+    if (ptr->attributes_.empty()) {
+      ptr->counters_.clear();
+    }
     FlatHashMap<StarGiftAttributeId, int32, StarGiftAttributeIdHash> counters;
     for (auto &counter : ptr->counters_) {
       if (counter->count_ <= 0) {
