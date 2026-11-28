@@ -200,6 +200,7 @@ StarGift::StarGift(Td *td, telegram_api::object_ptr<telegram_api::StarGift> star
   }
   is_premium_ = star_gift->require_premium_;
   is_auction_ = star_gift->auction_;
+  is_new_ = star_gift->new_;
   auction_slug_ = std::move(star_gift->auction_slug_);
   gifts_per_round_ = max(0, star_gift->gifts_per_round_);
   auction_start_date_ = max(0, star_gift->auction_start_date_);
@@ -239,8 +240,8 @@ td_api::object_ptr<td_api::gift> StarGift::get_gift_object(const Td *td,
   return td_api::make_object<td_api::gift>(
       id_, td->dialog_manager_->get_chat_id_object(released_by_dialog_id_, "gift"),
       td->stickers_manager_->get_sticker_object(sticker_file_id_), star_count_, default_sell_star_count_,
-      upgrade_star_count_, upgrade_variants_, has_colors_, is_for_birthday_, is_premium_, std::move(gift_auction),
-      locked_until_date_, get_gift_purchase_limits_object(per_user_total_, per_user_remains_),
+      upgrade_star_count_, upgrade_variants_, has_colors_, is_for_birthday_, is_premium_, is_new_,
+      std::move(gift_auction), locked_until_date_, get_gift_purchase_limits_object(per_user_total_, per_user_remains_),
       get_gift_purchase_limits_object(availability_total_, availability_remains_), std::move(background),
       first_sale_date_, last_sale_date_);
 }
@@ -330,7 +331,8 @@ bool operator==(const StarGift &lhs, const StarGift &rhs) {
          lhs.gifts_per_round_ == rhs.gifts_per_round_ && lhs.auction_start_date_ == rhs.auction_start_date_ &&
          lhs.craft_chance_permille_ == rhs.craft_chance_permille_ && lhs.value_currency_ == rhs.value_currency_ &&
          lhs.value_amount_ == rhs.value_amount_ && lhs.value_usd_amount_ == rhs.value_usd_amount_ &&
-         lhs.theme_dialog_id_ == rhs.theme_dialog_id_ && lhs.peer_color_ == rhs.peer_color_;
+         lhs.theme_dialog_id_ == rhs.theme_dialog_id_ && lhs.peer_color_ == rhs.peer_color_ &&
+         lhs.is_new_ == rhs.is_new_;
 }
 
 StringBuilder &operator<<(StringBuilder &string_builder, const StarGift &star_gift) {

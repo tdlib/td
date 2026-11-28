@@ -45,6 +45,7 @@ class StarGift {
   bool has_colors_ = false;
   bool is_for_birthday_ = false;
   bool is_auction_ = false;
+  bool is_new_ = false;
 
   bool is_unique_ = false;
   bool resale_ton_only_ = false;
