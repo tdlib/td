@@ -3202,7 +3202,7 @@ class CliClient final : public Actor {
     string args;
     std::tie(op, args) = split(cmd);
 
-    const int32 OP_BLOCK_COUNT = 19;
+    const int32 OP_BLOCK_COUNT = 25;
     int32 op_not_found_count = 0;
 
     if (op == "gas") {
@@ -3690,7 +3690,11 @@ class CliClient final : public Actor {
       string gift_name;
       get_args(args, gift_name);
       send_request(td_api::make_object<td_api::getGiftOnChainDelistingTransaction>(gift_name));
-    } else if (op == "grgs" || op == "grgsp") {
+    } else {
+      op_not_found_count++;
+    }
+
+    if (op == "grgs" || op == "grgsp") {
       string owner_id;
       int32 limit;
       string offset;
@@ -4333,7 +4337,11 @@ class CliClient final : public Actor {
       get_args(args, chat_id, message_id, reaction, offset, limit);
       send_request(td_api::make_object<td_api::getMessageAddedReactions>(
           chat_id, message_id, as_reaction_type(reaction), offset, as_limit(limit)));
-    } else if (op == "gsmts") {
+    } else {
+      op_not_found_count++;
+    }
+
+    if (op == "gsmts") {
       send_request(td_api::make_object<td_api::getSavedMessagesTags>(get_saved_messages_topic_id()));
     } else if (op == "ssmtl") {
       string reaction;
@@ -4993,7 +5001,11 @@ class CliClient final : public Actor {
       string subscription_id;
       get_args(args, subscription_id);
       send_request(td_api::make_object<td_api::reuseStarSubscription>(subscription_id));
-    } else if (op == "scap" || op == "scapd") {
+    } else {
+      op_not_found_count++;
+    }
+
+    if (op == "scap" || op == "scapd") {
       ChatId chat_id;
       int32 commission;
       int32 month_count;
@@ -5620,7 +5632,11 @@ class CliClient final : public Actor {
       string name;
       get_args(args, name);
       send_request(td_api::make_object<td_api::searchTextCompositionStyle>(name));
-    } else if (op == "gtcse") {
+    } else {
+      op_not_found_count++;
+    }
+
+    if (op == "gtcse") {
       string name;
       int32 example_number;
       get_args(args, name, example_number);
@@ -6947,7 +6963,11 @@ class CliClient final : public Actor {
       get_args(args, send_welcome_message_);
     } else if (op == "ewm") {
       get_args(args, edit_welcome_message_id_);
-    } else if (op == "smas") {
+    } else {
+      op_not_found_count++;
+    }
+
+    if (op == "smas") {
       added_sticker_file_ids_ = as_file_ids(args);
     } else if (op == "smc") {
       caption_ = args;
@@ -9201,7 +9221,11 @@ class CliClient final : public Actor {
       get_args(args, profile_accent_color_id, profile_background_custom_emoji_id);
       send_request(td_api::make_object<td_api::setProfileAccentColor>(profile_accent_color_id,
                                                                       profile_background_custom_emoji_id));
-    } else if (op == "gns") {
+    } else {
+      op_not_found_count++;
+    }
+
+    if (op == "gns") {
       int64 notification_sound_id;
       get_args(args, notification_sound_id);
       send_request(td_api::make_object<td_api::getSavedNotificationSound>(notification_sound_id));
