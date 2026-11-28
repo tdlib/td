@@ -1972,7 +1972,7 @@ giftForResaleOrderNumber = GiftForResaleOrder;
 giftForResale gift:upgradedGift received_gift_id:string = GiftForResale;
 
 //@description Describes gifts available for resale
-//@total_count Total number of gifts found
+//@total_count Approximate total number of gifts found
 //@gifts The gifts
 //@models Available models; for searchGiftsForResale requests without offset and attributes only
 //@symbols Available symbols; for searchGiftsForResale requests without offset and attributes only
@@ -17631,9 +17631,10 @@ getUpgradedGiftsPromotionalAnimation = Animation;
 setGiftResalePrice received_gift_id:string price:GiftResalePrice = Ok;
 
 //@description Returns upgraded gifts that can be bought from other owners using sendResoldGift or getGiftOnChainPurchaseTransaction.
-//-If more than one gift identifier is specified, then rarity of the returned attributes is upgradedGiftAttributeRarityPerMille with per_mille == 0 and must not be shown
+//-If more than one gift identifier is specified, then rarity of the attributes in giftsForResale.models, giftsForResale.symbols, and giftsForResale.backdrops
+//-is upgradedGiftAttributeRarityPerMille with per_mille == 0 and must not be shown
 //@gift_ids Identifiers of the regular gifts that were upgraded to unique gifts; 1-getOption("gift_resale_search_gift_count_max") identifiers
-//@query Query to search for in names of the gifts and their attributes; may be empty to return all gifts
+//@query Query to search for in names of models, symbols, and backdrops of the gifts; may be empty to return all gifts
 //@order Order in which the results will be sorted
 //@reverse_order Pass true to sort the results in the reverse order
 //@for_crafting Pass true to get only gifts suitable for crafting; must be false if more than one gift identifier is specified, query is non-empty, or reverse_order is true
@@ -17647,7 +17648,7 @@ setGiftResalePrice received_gift_id:string price:GiftResalePrice = Ok;
 //-Must be false if more than one gift identifier is specified, query is non-empty, or reverse_order is true
 //@attributes Attributes used to filter gifts. If multiple attributes of the same type are specified, then all of them are allowed.
 //-If no attributes of a specific type are specified, then all values for this attribute type are allowed.
-//-Model attributes are ignored if more than one gift identifier is specified
+//-Model attributes must not be specified if more than one gift identifier is specified
 //@offset Offset of the first entry to return as received from the previous request with the same order and attributes; use an empty string to get the first chunk of results
 //@limit The maximum number of gifts to return
 searchGiftsForResale gift_ids:vector<int64> query:string order:GiftForResaleOrder reverse_order:Bool for_crafting:Bool for_stars:Bool for_grams:Bool for_fragment:Bool attributes:vector<UpgradedGiftAttributeId> offset:string limit:int32 = GiftsForResale;
