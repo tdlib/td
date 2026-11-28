@@ -1450,6 +1450,7 @@ void ConfigManager::process_app_config(tl_object_ptr<telegram_api::JSONValue> &c
       {"stargifts_collection_gifts_limit", "gift_collection_size_max"},
       {"stargifts_collections_limit", "gift_collection_count_max"},
       {"stargifts_convert_period_max", "gift_sell_period"},
+      {"stargifts_merged_resale_collections_limit", "gift_resale_search_gift_count_max"},
       {"stargifts_message_length_max", "gift_text_length_max"},
       {"stargifts_pinned_to_top_limit", "pinned_gift_count_max"},
       {"starref_max_commission_permille", "affiliate_program_commission_per_mille_max"},
