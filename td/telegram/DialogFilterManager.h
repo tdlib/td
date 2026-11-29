@@ -52,6 +52,8 @@ class DialogFilterManager final : public Actor {
 
   bool need_dialog_in_filter(DialogFilterId dialog_filter_id, const DialogFilterDialogInfo &dialog_info) const;
 
+  bool need_dialog_in_news_feed(DialogFilterId dialog_filter_id, const DialogFilterDialogInfo &dialog_info) const;
+
   bool is_dialog_pinned(DialogFilterId dialog_filter_id, DialogId dialog_id) const;
 
   vector<InputDialogId> get_pinned_input_dialog_ids(DialogFilterId dialog_filter_id) const;

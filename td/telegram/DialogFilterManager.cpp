@@ -763,6 +763,12 @@ bool DialogFilterManager::need_dialog_in_filter(DialogFilterId dialog_filter_id,
   return dialog_filter->need_dialog(td_, dialog_info);
 }
 
+bool DialogFilterManager::need_dialog_in_news_feed(DialogFilterId dialog_filter_id,
+                                                   const DialogFilterDialogInfo &dialog_info) const {
+  const auto *dialog_filter = get_dialog_filter(dialog_filter_id);
+  return dialog_filter != nullptr && dialog_filter->need_news_feed_dialog(dialog_info);
+}
+
 bool DialogFilterManager::is_dialog_pinned(DialogFilterId dialog_filter_id, DialogId dialog_id) const {
   const auto *dialog_filter = get_dialog_filter(dialog_filter_id);
   return dialog_filter != nullptr && dialog_filter->is_dialog_pinned(dialog_id);

@@ -777,6 +777,23 @@ vector<FolderId> DialogFilter::get_folder_ids() const {
   return {FolderId::main(), FolderId::archive()};
 }
 
+bool DialogFilter::need_news_feed_dialog(const DialogFilterDialogInfo &dialog_info) const {
+  auto dialog_id = dialog_info.dialog_id_;
+  if (is_dialog_included(dialog_id)) {
+    return true;
+  }
+  if (!include_channels_ || InputDialogId::contains(excluded_dialog_ids_, dialog_id)) {
+    return false;
+  }
+  if (exclude_muted_ && dialog_info.is_muted_) {
+    return false;
+  }
+  if (exclude_archived_ && dialog_info.folder_id_ == FolderId::archive()) {
+    return false;
+  }
+  return true;
+}
+
 bool DialogFilter::need_dialog(const Td *td, const DialogFilterDialogInfo &dialog_info) const {
   auto dialog_id = dialog_info.dialog_id_;
   if (is_dialog_included(dialog_id)) {
