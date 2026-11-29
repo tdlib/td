@@ -25,7 +25,9 @@ void TranscriptionInfo::parse(ParserT &parser) {
   is_transcribed_ = true;
   td::parse(transcription_id_, parser);
   td::parse(text_, parser);
-  CHECK(transcription_id_ != 0);
+  if (transcription_id_ == 0) {
+    parser.set_error("Invalid transcription identifier");
+  }
 }
 
 }  // namespace td

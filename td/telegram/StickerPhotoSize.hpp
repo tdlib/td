@@ -45,7 +45,7 @@ void StickerPhotoSize::parse(ParserT &parser) {
     td::parse(sticker_set_id_, parser);
     td::parse(sticker_id_, parser);
   } else {
-    UNREACHABLE();
+    return parser.set_error("Invalid sticker photo size");
   }
   td::parse(background_colors_, parser);
 }
