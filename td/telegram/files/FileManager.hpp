@@ -181,6 +181,9 @@ FileId FileManager::parse_file(ParserT &parser) {
         if (parser.version() >= static_cast<int32>(Version::StoreFileOwnerId)) {
           parse(owner_dialog_id, parser);
         }
+        if (parser.get_error() != nullptr) {
+          return FileId();
+        }
         return register_remote(full_remote_location, FileLocationSource::FromBinlog, owner_dialog_id, size,
                                expected_size, name);
       }
@@ -203,6 +206,9 @@ FileId FileManager::parse_file(ParserT &parser) {
         DialogId owner_dialog_id;
         if (parser.version() >= static_cast<int32>(Version::StoreFileOwnerId)) {
           parse(owner_dialog_id, parser);
+        }
+        if (parser.get_error() != nullptr) {
+          return FileId();
         }
         auto r_file_id = register_local(full_local_location, owner_dialog_id, size, get_by_hash != 0);
         if (r_file_id.is_ok()) {
@@ -232,6 +238,9 @@ FileId FileManager::parse_file(ParserT &parser) {
         if (parser.version() >= static_cast<int32>(Version::StoreFileOwnerId)) {
           parse(owner_dialog_id, parser);
         }
+        if (parser.get_error() != nullptr) {
+          return FileId();
+        }
         if (begins_with(full_generated_location.conversion_, "#file_id#")) {
           LOG(ERROR) << "Can't resend message with '#file_id#...' location";
           return register_empty(full_generated_location.file_type_);
@@ -255,6 +264,9 @@ FileId FileManager::parse_file(ParserT &parser) {
         DialogId owner_dialog_id;
         if (parser.version() >= static_cast<int32>(Version::StoreFileOwnerId)) {
           parse(owner_dialog_id, parser);
+        }
+        if (parser.get_error() != nullptr) {
+          return FileId();
         }
         return register_url(url, type, owner_dialog_id);
       }
