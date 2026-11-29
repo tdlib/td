@@ -1404,7 +1404,7 @@ starSubscriptionTypeChannel can_reuse:Bool invite_link:string = StarSubscription
 //@description Describes a subscription in a bot or a business account
 //@is_canceled_by_bot True, if the subscription was canceled by the bot and can't be extended
 //@title Subscription invoice title
-//@photo Subscription invoice photo
+//@photo Subscription invoice photo; may be null
 //@invoice_link The link to the subscription invoice
 starSubscriptionTypeBot is_canceled_by_bot:Bool title:string photo:photo invoice_link:string = StarSubscriptionType;
 
@@ -3045,7 +3045,7 @@ community id:int53 have_access:Bool name:string photo:chatPhotoInfo date:int32 s
 communityChat chat_id:int53 can_view_history:Bool is_hidden:Bool = CommunityChat;
 
 //@description Contains full information about a community
-//@photo Photo of the community
+//@photo Photo of the community; may be null
 //@chats Chats belonging to the community
 //@administrator_count Number of privileged users in the community; 0 if the current user isn't an administrator of the community
 //@banned_count Number of users banned from the community; 0 if the current user isn't an administrator of the community
@@ -5242,7 +5242,8 @@ linkPreviewTypeAlbum media:vector<LinkPreviewAlbumMedia> caption:string = LinkPr
 //@description The link is a link to an animation @animation The animation
 linkPreviewTypeAnimation animation:animation = LinkPreviewType;
 
-//@description The link is a link to an app in the App Store or on Google Play @photo Photo for the app
+//@description The link is a link to an app in the App Store or on Google Play
+//@photo Photo for the app; may be null
 linkPreviewTypeApp photo:photo = LinkPreviewType;
 
 //@description The link is a link to a website @photo Article's main photo; may be null
