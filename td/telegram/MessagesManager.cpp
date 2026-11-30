@@ -26098,8 +26098,10 @@ vector<NotificationGroupKey> MessagesManager::get_message_notification_group_key
   auto group_keys = dialog_db->get_notification_groups_by_last_notification_date(from_group_key, limit);
   vector<NotificationGroupKey> result;
   for (auto &group_key : group_keys) {
-    CHECK(group_key.group_id.is_valid());
-    CHECK(group_key.dialog_id.is_valid());
+    if (!group_key.group_id.is_valid() || !group_key.dialog_id.is_valid()) {
+      LOG(ERROR) << "Receive invalid " << group_key << " from database";
+      continue;
+    }
     const Dialog *d = get_dialog_force(group_key.dialog_id, "get_message_notification_group_keys_from_database");
     if (!is_dialog_notification_group_id(d, group_key.group_id)) {
       continue;
