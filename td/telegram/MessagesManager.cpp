@@ -18484,7 +18484,11 @@ void MessagesManager::on_load_active_live_location_message_full_ids_from_databas
 
   const auto new_message_full_ids = std::move(active_live_location_message_full_ids_);
   vector<MessageFullId> old_message_full_ids;
-  log_event_parse(old_message_full_ids, value).ensure();
+  auto status = log_event_parse(old_message_full_ids, value);
+  if (status.is_error()) {
+    LOG(ERROR) << "Failed to parse active live location messages: " << status;
+    old_message_full_ids.clear();
+  }
 
   // TODO asynchronously load messages from database
   active_live_location_message_full_ids_.clear();
@@ -18503,7 +18507,8 @@ void MessagesManager::on_load_active_live_location_message_full_ids_from_databas
   if (new_message_full_ids.size() != active_live_location_message_full_ids_.size()) {
     send_update_active_live_location_messages();
   }
-  if (!new_message_full_ids.empty() || old_message_full_ids.size() != active_live_location_message_full_ids_.size()) {
+  if (!new_message_full_ids.empty() || old_message_full_ids.size() != active_live_location_message_full_ids_.size() ||
+      status.is_error()) {
     save_active_live_locations();
   }
   set_promises(load_active_live_location_messages_queries_);

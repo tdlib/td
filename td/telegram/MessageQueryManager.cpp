@@ -3648,7 +3648,12 @@ void MessageQueryManager::load_calls_db_state() {
   if (value.empty()) {
     return;
   }
-  log_event_parse(calls_db_state_, value).ensure();
+  auto status = log_event_parse(calls_db_state_, value);
+  if (status.is_error()) {
+    LOG(ERROR) << "Failed to parse calls database state: " << status;
+    calls_db_state_ = CallsDbState();
+    return;
+  }
   LOG(INFO) << "Save calls database state " << calls_db_state_.first_calls_database_message_id_by_index[0] << " ("
             << calls_db_state_.message_count_by_index[0] << ") "
             << calls_db_state_.first_calls_database_message_id_by_index[1] << " ("
