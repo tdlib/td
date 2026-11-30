@@ -2129,16 +2129,12 @@ static void store(const MessageContent *content, StorerT &storer) {
       END_STORE_FLAGS();
       store(m->caption, storer);
       if (has_alternative_videos) {
-        store(static_cast<int32>(m->alternative_file_ids.size()), storer);
-        for (auto file_id : m->alternative_file_ids) {
-          td->videos_manager_->store_video(file_id, storer);
-        }
+        store(m->alternative_file_ids, storer,
+              [&](FileId file_id) { td->videos_manager_->store_video(file_id, storer); });
       }
       if (has_hls_files) {
-        store(static_cast<int32>(m->hls_file_ids.size()), storer);
-        for (auto file_id : m->hls_file_ids) {
-          td->documents_manager_->store_document(file_id, storer);
-        }
+        store(m->hls_file_ids, storer,
+              [&](FileId file_id) { td->documents_manager_->store_document(file_id, storer); });
       }
       if (has_cover) {
         store(m->cover, storer);
@@ -2147,16 +2143,12 @@ static void store(const MessageContent *content, StorerT &storer) {
         store(m->start_timestamp, storer);
       }
       if (has_storyboard_files) {
-        store(static_cast<int32>(m->storyboard_file_ids.size()), storer);
-        for (auto file_id : m->storyboard_file_ids) {
-          td->documents_manager_->store_document(file_id, storer);
-        }
+        store(m->storyboard_file_ids, storer,
+              [&](FileId file_id) { td->documents_manager_->store_document(file_id, storer); });
       }
       if (has_storyboard_map_files) {
-        store(static_cast<int32>(m->storyboard_map_file_ids.size()), storer);
-        for (auto file_id : m->storyboard_map_file_ids) {
-          td->documents_manager_->store_document(file_id, storer);
-        }
+        store(m->storyboard_map_file_ids, storer,
+              [&](FileId file_id) { td->documents_manager_->store_document(file_id, storer); });
       }
       break;
     }

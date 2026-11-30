@@ -367,10 +367,8 @@ class WebPagesManager::WebPage {
     }
     if (has_sticker_ids) {
       Td *td = storer.context()->td().get_actor_unsafe();
-      store(static_cast<uint32>(sticker_ids_.size()), storer);
-      for (auto &sticker_id : sticker_ids_) {
-        td->stickers_manager_->store_sticker(sticker_id, false, storer, "WebPage");
-      }
+      store(sticker_ids_, storer,
+            [&](FileId sticker_id) { td->stickers_manager_->store_sticker(sticker_id, false, storer, "WebPage"); });
     }
     if (has_theme_settings) {
       store(theme_settings_, storer);

@@ -1582,10 +1582,8 @@ class SendAnimatedEmojiClicksQuery final : public Td::ResultHandler {
 template <class StorerT>
 void StickersManager::FoundStickers::store(StorerT &storer) const {
   StickersManager *stickers_manager = storer.context()->td().get_actor_unsafe()->stickers_manager_.get();
-  td::store(narrow_cast<int32>(sticker_ids_.size()), storer);
-  for (auto sticker_id : sticker_ids_) {
-    stickers_manager->store_sticker(sticker_id, false, storer, "FoundStickers");
-  }
+  td::store(sticker_ids_, storer,
+            [&](FileId sticker_id) { stickers_manager->store_sticker(sticker_id, false, storer, "FoundStickers"); });
   td::store(cache_time_, storer);
   store_time(next_reload_time_, storer);
 }
@@ -1610,10 +1608,9 @@ class StickersManager::StickerListLogEvent {
   template <class StorerT>
   void store(StorerT &storer) const {
     StickersManager *stickers_manager = storer.context()->td().get_actor_unsafe()->stickers_manager_.get();
-    td::store(narrow_cast<int32>(sticker_ids.size()), storer);
-    for (auto sticker_id : sticker_ids) {
+    td::store(sticker_ids, storer, [&](FileId sticker_id) {
       stickers_manager->store_sticker(sticker_id, false, storer, "StickerListLogEvent");
-    }
+    });
   }
 
   template <class ParserT>

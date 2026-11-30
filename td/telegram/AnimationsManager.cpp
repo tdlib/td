@@ -445,10 +445,8 @@ class AnimationsManager::AnimationListLogEvent {
   template <class StorerT>
   void store(StorerT &storer) const {
     AnimationsManager *animations_manager = storer.context()->td().get_actor_unsafe()->animations_manager_.get();
-    td::store(narrow_cast<int32>(animation_ids.size()), storer);
-    for (auto animation_id : animation_ids) {
-      animations_manager->store_animation(animation_id, storer);
-    }
+    td::store(animation_ids, storer,
+              [&](FileId animation_id) { animations_manager->store_animation(animation_id, storer); });
   }
 
   template <class ParserT>

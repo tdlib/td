@@ -587,10 +587,8 @@ class NotificationSettingsManager::RingtoneListLogEvent {
   void store(StorerT &storer) const {
     td::store(hash_, storer);
     AudiosManager *audios_manager = storer.context()->td().get_actor_unsafe()->audios_manager_.get();
-    td::store(narrow_cast<int32>(ringtone_file_ids_.size()), storer);
-    for (auto ringtone_file_id : ringtone_file_ids_) {
-      audios_manager->store_audio(ringtone_file_id, storer);
-    }
+    td::store(ringtone_file_ids_, storer,
+              [&](FileId ringtone_file_id) { audios_manager->store_audio(ringtone_file_id, storer); });
   }
 
   template <class ParserT>
