@@ -178,6 +178,18 @@ void parse(vector<T> &vec, ParserT &parser) {
     parse(val, parser);
   }
 }
+template <class T, class ParserT, class F>
+void parse(vector<T> &vec, ParserT &parser, F &&parse_value) {
+  uint32 size = parser.fetch_int();
+  if (parser.get_left_len() < size) {
+    parser.set_error("Wrong vector length");
+    return;
+  }
+  vec = vector<T>(size);
+  for (auto &val : vec) {
+    val = parse_value();
+  }
+}
 
 template <class T, class StorerT>
 void store(const unique_ptr<T> &ptr, StorerT &storer) {

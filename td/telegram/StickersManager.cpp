@@ -1593,11 +1593,7 @@ void StickersManager::FoundStickers::store(StorerT &storer) const {
 template <class ParserT>
 void StickersManager::FoundStickers::parse(ParserT &parser) {
   StickersManager *stickers_manager = parser.context()->td().get_actor_unsafe()->stickers_manager_.get();
-  int32 size = parser.fetch_int();
-  sticker_ids_.resize(size);
-  for (auto &sticker_id : sticker_ids_) {
-    sticker_id = stickers_manager->parse_sticker(false, parser);
-  }
+  td::parse(sticker_ids_, parser, [&] { return stickers_manager->parse_sticker(false, parser); });
   td::parse(cache_time_, parser);
   parse_time(next_reload_time_, parser);
 }
@@ -1623,11 +1619,7 @@ class StickersManager::StickerListLogEvent {
   template <class ParserT>
   void parse(ParserT &parser) {
     StickersManager *stickers_manager = parser.context()->td().get_actor_unsafe()->stickers_manager_.get();
-    int32 size = parser.fetch_int();
-    sticker_ids.resize(size);
-    for (auto &sticker_id : sticker_ids) {
-      sticker_id = stickers_manager->parse_sticker(false, parser);
-    }
+    td::parse(sticker_ids, parser, [&] { return stickers_manager->parse_sticker(false, parser); });
   }
 };
 

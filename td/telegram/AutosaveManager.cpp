@@ -239,15 +239,11 @@ void AutosaveManager::AutosaveSettings::parse(ParserT &parser) {
   td::parse(chat_settings_, parser);
   td::parse(broadcast_settings_, parser);
   if (has_exceptions) {
-    uint32 size;
-    td::parse(size, parser);
-    for (size_t i = 0; i < size; i++) {
-      DialogId dialog_id;
-      DialogAutosaveSettings settings;
-      td::parse(dialog_id, parser);
-      td::parse(settings, parser);
-      if (dialog_id.is_valid()) {
-        exceptions_.emplace(dialog_id, std::move(settings));
+    vector<std::pair<DialogId, DialogAutosaveSettings>> exceptions;
+    td::parse(exceptions, parser);
+    for (auto &exception : exceptions) {
+      if (exception.first.is_valid()) {
+        exceptions_.emplace(exception.first, std::move(exception.second));
       }
     }
   }

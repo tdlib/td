@@ -454,11 +454,7 @@ class AnimationsManager::AnimationListLogEvent {
   template <class ParserT>
   void parse(ParserT &parser) {
     AnimationsManager *animations_manager = parser.context()->td().get_actor_unsafe()->animations_manager_.get();
-    int32 size = parser.fetch_int();
-    animation_ids.resize(size);
-    for (auto &animation_id : animation_ids) {
-      animation_id = animations_manager->parse_animation(parser);
-    }
+    td::parse(animation_ids, parser, [&] { return animations_manager->parse_animation(parser); });
   }
 };
 

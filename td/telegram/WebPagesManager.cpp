@@ -485,14 +485,8 @@ class WebPagesManager::WebPage {
     }
     if (has_sticker_ids) {
       Td *td = parser.context()->td().get_actor_unsafe();
-      uint32 sticker_count;
-      parse(sticker_count, parser);
-      for (size_t i = 0; i < sticker_count; i++) {
-        auto sticker_id = td->stickers_manager_->parse_sticker(false, parser);
-        if (sticker_id.is_valid()) {
-          sticker_ids_.push_back(sticker_id);
-        }
-      }
+      parse(sticker_ids_, parser, [&] { return td->stickers_manager_->parse_sticker(false, parser); });
+      td::remove_if(sticker_ids_, [](FileId sticker_id) { return !sticker_id.is_valid(); });
     }
     if (has_theme_settings) {
       parse(theme_settings_, parser);

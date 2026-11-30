@@ -597,11 +597,7 @@ class NotificationSettingsManager::RingtoneListLogEvent {
   void parse(ParserT &parser) {
     td::parse(hash_, parser);
     AudiosManager *audios_manager = parser.context()->td().get_actor_unsafe()->audios_manager_.get();
-    int32 size = parser.fetch_int();
-    ringtone_file_ids_.resize(size);
-    for (auto &ringtone_file_id : ringtone_file_ids_) {
-      ringtone_file_id = audios_manager->parse_audio(parser);
-    }
+    td::parse(ringtone_file_ids_, parser, [&] { return audios_manager->parse_audio(parser); });
   }
 };
 

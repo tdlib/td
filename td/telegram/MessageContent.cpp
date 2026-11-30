@@ -3531,28 +3531,10 @@ static void parse(unique_ptr<MessageContent> &content, ParserT &parser) {
       }
       parse_caption(m->caption, parser);
       if (has_alternative_videos) {
-        int32 video_count = 0;
-        parse(video_count, parser);
-        for (int32 i = 0; i < video_count; i++) {
-          auto file_id = td->videos_manager_->parse_video(parser);
-          if (!file_id.is_valid()) {
-            is_bad = true;
-          } else {
-            m->alternative_file_ids.push_back(file_id);
-          }
-        }
+        parse(m->alternative_file_ids, parser, [&] { return td->videos_manager_->parse_video(parser); });
       }
       if (has_hls_files) {
-        int32 file_count = 0;
-        parse(file_count, parser);
-        for (int32 i = 0; i < file_count; i++) {
-          auto file_id = td->documents_manager_->parse_document(parser);
-          if (!file_id.is_valid()) {
-            is_bad = true;
-          } else {
-            m->hls_file_ids.push_back(file_id);
-          }
-        }
+        parse(m->hls_file_ids, parser, [&] { return td->documents_manager_->parse_document(parser); });
       }
       if (has_cover) {
         parse(m->cover, parser);
@@ -3561,31 +3543,18 @@ static void parse(unique_ptr<MessageContent> &content, ParserT &parser) {
         parse(m->start_timestamp, parser);
       }
       if (has_storyboard_files) {
-        int32 file_count = 0;
-        parse(file_count, parser);
-        for (int32 i = 0; i < file_count; i++) {
-          auto file_id = td->documents_manager_->parse_document(parser);
-          if (!file_id.is_valid()) {
-            is_bad = true;
-          } else {
-            m->storyboard_file_ids.push_back(file_id);
-          }
-        }
+        parse(m->storyboard_file_ids, parser, [&] { return td->documents_manager_->parse_document(parser); });
       }
       if (has_storyboard_map_files) {
-        int32 file_count = 0;
-        parse(file_count, parser);
-        for (int32 i = 0; i < file_count; i++) {
-          auto file_id = td->documents_manager_->parse_document(parser);
-          if (!file_id.is_valid()) {
-            is_bad = true;
-          } else {
-            m->storyboard_map_file_ids.push_back(file_id);
-          }
-        }
+        parse(m->storyboard_map_file_ids, parser, [&] { return td->documents_manager_->parse_document(parser); });
       }
 
-      if (!m->file_id.is_valid()) {
+      auto is_invalid_file_id = [](FileId file_id) {
+        return !file_id.is_valid();
+      };
+      if (!m->file_id.is_valid() || any_of(m->alternative_file_ids, is_invalid_file_id) ||
+          any_of(m->hls_file_ids, is_invalid_file_id) || any_of(m->storyboard_file_ids, is_invalid_file_id) ||
+          any_of(m->storyboard_map_file_ids, is_invalid_file_id)) {
         is_bad = true;
       }
       content = std::move(m);
