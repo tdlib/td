@@ -3530,6 +3530,9 @@ static void parse(unique_ptr<MessageContent> &content, ParserT &parser) {
       }
       if (has_cover) {
         parse(m->cover, parser);
+        if (m->cover.is_bad()) {
+          is_bad = true;
+        }
       }
       if (has_start_timestamp) {
         parse(m->start_timestamp, parser);

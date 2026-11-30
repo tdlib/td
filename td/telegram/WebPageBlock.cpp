@@ -2321,7 +2321,7 @@ class WebPageBlockPhoto final : public WebPageBlock {
   }
 
   bool remove_empty_media_blocks() final {
-    return photo.is_empty();
+    return photo.is_bad();
   }
 
   void add_dependencies(Dependencies &dependencies) const final {

@@ -96,7 +96,7 @@ static void parse(unique_ptr<NotificationSound> &notification_sound, ParserT &pa
       break;
     }
     default:
-      LOG(FATAL) << "Have unknown notification sound type " << static_cast<int32>(sound_type);
+      parser.set_error("Invalid notification sound type");
   }
 }
 

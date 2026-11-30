@@ -107,7 +107,7 @@ void MessageExtendedMedia::parse(ParserT &parser) {
   if (has_video) {
     Td *td = parser.context()->td().get_actor_unsafe();
     video_file_id_ = td->videos_manager_->parse_video(parser);
-    is_bad = !video_file_id_.is_valid();
+    is_bad |= !video_file_id_.is_valid();
   } else if (type_ == Type::Video) {
     is_bad = true;
   }
