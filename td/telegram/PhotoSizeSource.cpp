@@ -139,7 +139,7 @@ int64 PhotoSizeSource::get_compare_volume_id() const {
 }
 
 int32 PhotoSizeSource::get_compare_local_id() const {
-  switch (get_type("get_compare_volume_id")) {
+  switch (get_type("get_compare_local_id")) {
     case Type::FullLegacy:
       return full_legacy().local_id;
     case Type::DialogPhotoSmallLegacy:

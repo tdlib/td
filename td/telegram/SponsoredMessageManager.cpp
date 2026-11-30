@@ -830,7 +830,7 @@ void SponsoredMessageManager::on_get_video_sponsored_messages(
         Photo photo = get_photo(td_, std::move(sponsored_message->photo_), DialogId());
         auto message_text = get_message_text(td_->user_manager_.get(), std::move(sponsored_message->message_),
                                              std::move(sponsored_message->entities_), true, true, 0, false,
-                                             "on_get_dialog_sponsored_messages");
+                                             "on_get_video_sponsored_messages");
         MessageSelfDestructType ttl;
         auto content =
             get_message_content(td_, std::move(message_text), nullptr, std::move(sponsored_message->media_), DialogId(),

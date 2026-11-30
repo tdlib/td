@@ -8102,7 +8102,7 @@ void GroupCallManager::set_blockchain_participant_ids(GroupCall *group_call, vec
   for (auto participant_id : participant_ids) {
     auto user_id = UserId(participant_id);
     if (user_id.is_valid()) {
-      td_->user_manager_->have_user_force(user_id, "on_call_state_updated");
+      td_->user_manager_->have_user_force(user_id, "set_blockchain_participant_ids");
     }
   }
   send_closure(G()->td(), &Td::send_update,

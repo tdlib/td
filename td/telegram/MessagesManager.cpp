@@ -4157,13 +4157,13 @@ void MessagesManager::set_message_ephemeral_message(Dialog *d, Message *m, uniqu
   for (auto file_id : old_file_ids) {
     if (!td::contains(new_file_ids, file_id)) {
       send_closure(G()->file_manager(), &FileManager::delete_file, file_id, Promise<Unit>(),
-                   "add_anchored_ephemeral_message");
+                   "set_message_ephemeral_message");
     }
   }
   // update_message_max_reply_media_timestamp(d, m, false);
   // update_message_max_own_media_timestamp(d, m);
-  send_update_message_ephemeral_content(d->dialog_id, m, "add_anchored_ephemeral_message");
-  on_message_changed(d, m, true, "add_anchored_ephemeral_message");
+  send_update_message_ephemeral_content(d->dialog_id, m, "set_message_ephemeral_message");
+  on_message_changed(d, m, true, "set_message_ephemeral_message");
 }
 
 MessagesManager::Dialog *MessagesManager::get_service_notifications_dialog() {
@@ -8799,11 +8799,11 @@ void MessagesManager::clear_dialog_message_list(Dialog *d, bool remove_from_dial
   }
   if (d->unread_reaction_count > 0) {
     set_dialog_unread_reaction_count(d, 0);
-    send_update_chat_unread_reaction_count(d, "delete_all_dialog_messages");
+    send_update_chat_unread_reaction_count(d, "clear_dialog_message_list");
   }
   if (d->unread_poll_vote_count > 0) {
     set_dialog_unread_poll_vote_count(d, 0);
-    send_update_chat_unread_poll_vote_count(d, "delete_all_dialog_messages");
+    send_update_chat_unread_poll_vote_count(d, "clear_dialog_message_list");
   }
 
   bool has_last_message_id = d->last_message_id != MessageId();
@@ -9993,7 +9993,7 @@ void MessagesManager::process_viewed_message(Dialog *d, const vector<MessageId> 
   vector<MessageId> extended_media_message_ids;
   int32 newest_message_date = 0;
   for (auto message_id : viewed_message_ids) {
-    Message *m = get_message_force(d, message_id, "on_update_viewed_messages_timeout");
+    Message *m = get_message_force(d, message_id, "process_viewed_message");
     CHECK(m != nullptr);
     CHECK(m->message_id.is_server());
     if (need_poll_message_reactions(d, m)) {
@@ -15672,7 +15672,7 @@ Result<std::pair<string, bool>> MessagesManager::get_message_link(MessageFullId 
   if (in_message_thread && !is_forum) {
     // try to generate a comment link
     CHECK(dialog_id == d->dialog_id);
-    auto *top_m = get_message_force(d, m->top_thread_message_id, "get_public_message_link");
+    auto *top_m = get_message_force(d, m->top_thread_message_id, "get_message_link");
     if (is_discussion_message(dialog_id, top_m) && is_active_message_reply_info(dialog_id, top_m->reply_info)) {
       auto linked_message_full_id = top_m->forward_info->get_last_message_full_id();
       auto linked_dialog_id = linked_message_full_id.get_dialog_id();
@@ -15680,7 +15680,7 @@ Result<std::pair<string, bool>> MessagesManager::get_message_link(MessageFullId 
       auto linked_d = get_dialog(linked_dialog_id);
       CHECK(linked_d != nullptr);
       CHECK(linked_dialog_id.get_type() == DialogType::Channel);
-      auto *linked_m = get_message_force(linked_d, linked_message_id, "get_public_message_link");
+      auto *linked_m = get_message_force(linked_d, linked_message_id, "get_message_link");
       auto channel_username = td_->chat_manager_->get_channel_first_username(linked_dialog_id.get_channel_id()).str();
       if (linked_m != nullptr && is_active_message_reply_info(linked_dialog_id, linked_m->reply_info) &&
           linked_message_id.is_server() &&
@@ -20257,11 +20257,10 @@ void MessagesManager::set_paid_message_reaction_type(MessageFullId message_full_
                                                      const td_api::object_ptr<td_api::PaidReactionType> &type,
                                                      Promise<Unit> &&promise) {
   auto dialog_id = message_full_id.get_dialog_id();
-  TRY_RESULT_PROMISE(
-      promise, d,
-      check_dialog_access(dialog_id, true, AccessRights::Read, "toggle_paid_message_reaction_is_anonymous"));
+  TRY_RESULT_PROMISE(promise, d,
+                     check_dialog_access(dialog_id, true, AccessRights::Read, "set_paid_message_reaction_type"));
 
-  Message *m = get_message_force(d, message_full_id.get_message_id(), "toggle_paid_message_reaction_is_anonymous");
+  Message *m = get_message_force(d, message_full_id.get_message_id(), "set_paid_message_reaction_type");
   if (m == nullptr) {
     return promise.set_error(400, "Message not found");
   }
@@ -20270,7 +20269,7 @@ void MessagesManager::set_paid_message_reaction_type(MessageFullId message_full_
   }
   if (m->reactions->set_paid_message_reaction_type(td_, message_full_id, type, std::move(promise))) {
     send_update_message_interaction_info(d->dialog_id, m);
-    on_message_changed(d, m, true, "toggle_paid_message_reaction_is_anonymous");
+    on_message_changed(d, m, true, "set_paid_message_reaction_type");
   }
 }
 
@@ -27039,7 +27038,7 @@ MessagesManager::get_update_active_live_location_messages_object() const {
   auto message_objects = transform(active_live_location_message_full_ids_, [this](MessageFullId message_full_id) {
     const auto *m = get_message(message_full_id);
     CHECK(m != nullptr);
-    return get_message_object(message_full_id.get_dialog_id(), m, "send_update_active_live_location_messages");
+    return get_message_object(message_full_id.get_dialog_id(), m, "get_update_active_live_location_messages_object");
   });
   return td_api::make_object<td_api::updateActiveLiveLocationMessages>(std::move(message_objects));
 }
@@ -28774,7 +28773,7 @@ void MessagesManager::set_dialog_is_blocked(Dialog *d, bool is_blocked, bool is_
           send_update_chat_action_bar(d);
         }
       } else {
-        repair_dialog_action_bar(d, "on_dialog_user_is_blocked_updated");
+        repair_dialog_action_bar(d, "set_dialog_is_blocked");
       }
     }
 
@@ -28966,7 +28965,7 @@ void MessagesManager::on_update_dialog_pending_join_requests(DialogId dialog_id,
     return;
   }
 
-  auto d = get_dialog_force(dialog_id, "on_update_dialog_pending_join_request_count");
+  auto d = get_dialog_force(dialog_id, "on_update_dialog_pending_join_requests");
   if (d == nullptr) {
     // nothing to do
     return;
@@ -29337,7 +29336,7 @@ void MessagesManager::set_dialog_message_ttl(Dialog *d, MessageTtl message_ttl) 
   }
   if (!d->is_message_ttl_inited) {
     d->is_message_ttl_inited = true;
-    on_dialog_updated(d->dialog_id, "on_update_dialog_message_ttl");
+    on_dialog_updated(d->dialog_id, "set_dialog_message_ttl");
   }
 }
 
@@ -36722,7 +36721,7 @@ void MessagesManager::set_sponsored_dialog(DialogId dialog_id, DialogSource sour
   }
 
   if (dialog_id.is_valid()) {
-    force_create_dialog(dialog_id, "set_sponsored_dialog_id");
+    force_create_dialog(dialog_id, "set_sponsored_dialog");
     const Dialog *d = get_dialog(dialog_id);
     CHECK(d != nullptr);
     add_sponsored_dialog(d, std::move(source));
@@ -36736,7 +36735,7 @@ void MessagesManager::set_sponsored_dialog(DialogId dialog_id, DialogSource sour
     auto *list = get_dialog_list(dialog_list_id);
     CHECK(list != nullptr);
     if (list->is_dialog_unread_count_inited_) {
-      send_update_unread_chat_count(*list, DialogId(), true, "set_sponsored_dialog_id");
+      send_update_unread_chat_count(*list, DialogId(), true, "set_sponsored_dialog");
     }
   }
 

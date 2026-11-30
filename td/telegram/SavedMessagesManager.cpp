@@ -1391,7 +1391,7 @@ void SavedMessagesManager::update_topic_message_count(DialogId dialog_id,
 
 Status SavedMessagesManager::check_monoforum_dialog_id(DialogId dialog_id) const {
   TRY_STATUS(
-      td_->dialog_manager_->check_dialog_access(dialog_id, false, AccessRights::Read, "get_monoforum_topic_list"));
+      td_->dialog_manager_->check_dialog_access(dialog_id, false, AccessRights::Read, "check_monoforum_dialog_id"));
   if (!td_->dialog_manager_->is_admined_monoforum_channel(dialog_id)) {
     return Status::Error(400, "Chat is not a channel direct messages chat");
   }
@@ -2505,7 +2505,7 @@ void SavedMessagesManager::toggle_monoforum_topic_nopaid_messages_exception(
   if (!topic->is_changed_ && !refund_payments) {
     return promise.set_value(Unit());
   }
-  on_topic_changed(topic_list, topic, "read_all_monoforum_topic_reactions");
+  on_topic_changed(topic_list, topic, "toggle_monoforum_topic_nopaid_messages_exception");
 
   td_->create_handler<AddMonoforumNoPaidMessageExceptionQuery>(std::move(promise))
       ->send(dialog_id, std::move(input_user), !nopaid_messages_exception, refund_payments);

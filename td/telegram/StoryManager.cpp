@@ -4029,7 +4029,7 @@ void StoryManager::remove_story_album_stories(DialogId owner_dialog_id, StoryAlb
 void StoryManager::reorder_story_album_stories(DialogId owner_dialog_id, StoryAlbumId story_album_id,
                                                const vector<StoryId> &story_ids,
                                                Promise<td_api::object_ptr<td_api::storyAlbum>> &&promise) {
-  TRY_STATUS_PROMISE(promise, can_manage_story_albums(owner_dialog_id, "remove_story_album_stories"));
+  TRY_STATUS_PROMISE(promise, can_manage_story_albums(owner_dialog_id, "reorder_story_album_stories"));
   TRY_STATUS_PROMISE(promise, check_story_album_id(story_album_id));
   TRY_STATUS_PROMISE(promise, check_story_ids(story_ids, true));
   td_->create_handler<UpdateStoryAlbumQuery>(std::move(promise))

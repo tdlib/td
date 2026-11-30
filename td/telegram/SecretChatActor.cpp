@@ -1038,7 +1038,7 @@ void SecretChatActor::do_outbound_message_impl(unique_ptr<log_event::OutboundSec
       send_closure(actor_id, &SecretChatActor::on_outbound_save_changes_finish, state_id);
     } else {
       send_closure(actor_id, &SecretChatActor::on_promise_error, result.move_as_error(),
-                   "on_outbound_save_chages_finish");
+                   "on_outbound_save_changes_finish");
     }
   });
 
