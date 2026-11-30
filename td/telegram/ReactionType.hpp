@@ -22,6 +22,10 @@ void ReactionType::store(StorerT &storer) const {
 template <class ParserT>
 void ReactionType::parse(ParserT &parser) {
   td::parse(reaction_, parser);
+  if (!is_valid()) {
+    reaction_.clear();
+    parser.set_error("Invalid reaction type");
+  }
 }
 
 }  // namespace td

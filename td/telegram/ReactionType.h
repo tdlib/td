@@ -29,6 +29,8 @@ class ReactionType {
 
   friend struct ReactionTypeHash;
 
+  bool is_valid() const;
+
  public:
   ReactionType() = default;
 

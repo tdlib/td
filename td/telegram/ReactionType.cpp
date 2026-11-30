@@ -168,6 +168,14 @@ uint64 ReactionType::get_hash() const {
   }
 }
 
+bool ReactionType::is_valid() const {
+  if (!is_custom_reaction()) {
+    return true;
+  }
+  auto r_decoded = base64_decode(Slice(reaction_).substr(1));
+  return r_decoded.is_ok() && r_decoded.ok().size() == 8;
+}
+
 bool ReactionType::is_custom_reaction() const {
   return reaction_[0] == '#';
 }
