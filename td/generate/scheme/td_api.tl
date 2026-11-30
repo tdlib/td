@@ -13934,7 +13934,7 @@ recognizeSpeech chat_id:int53 message_id:int53 = Ok;
 //@is_good Pass true if the speech recognition is good
 rateSpeechRecognition chat_id:int53 message_id:int53 is_good:Bool = Ok;
 
-//@description Recognizes speech in an audio file and returns the recognized text; can be used only if getOption("can_recognize_speech") or speech recognition trial is available;
+//@description Recognizes speech in an audio file and returns the recognized text; for Telegram Premium users only, unless speech recognition trial is available;
 //-must not be used in secret chats. The file must be in OGG format with the Opus codec and must have a size of up to 1 MB
 //@audio_file The audio file
 //@recognition_id Unique identifier of the speech recognition, which will be used in updateSpeechRecognitionInFile to send partially recognized text; pass 0 if partial results aren't needed
@@ -13945,7 +13945,8 @@ getSpeechRecognitionLanguages chat_id:int53 = SpeechRecognitionLanguages;
 
 //@description Returns the newest models for on-device speech recognition supported by the given version of the speech recognition library,
 //-including models for speech language and voice activity detection. If the request fails or no models are returned, then built-in models or recognizeSpeech
-//-must be used instead. The method is supposed to be called after an application update, before the first on-device speech recognition, and from application settings
+//-must be used instead. The method is supposed to be called after an application update, before the first on-device speech recognition, and from application settings.
+//-On-device speech recognition can be used only if getOption("can_recognize_speech") is true
 //@version Version of the speech recognition library built into the application; must be positive
 getSpeechRecognitionModels version:int32 = SpeechRecognitionModels;
 
