@@ -5948,6 +5948,10 @@ class CliClient final : public Actor {
       string log_file;
       get_args(args, call_id, log_file);
       send_request(td_api::make_object<td_api::sendCallLog>(call_id, as_input_file(log_file)));
+    } else if (op == "gcprm") {
+      int32 version;
+      get_args(args, version);
+      send_request(td_api::make_object<td_api::getCallPacketRecoveryModel>(version));
     } else if (op == "gvcap") {
       ChatId chat_id;
       get_args(args, chat_id);

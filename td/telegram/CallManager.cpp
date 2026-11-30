@@ -7,10 +7,13 @@
 #include "td/telegram/CallManager.h"
 
 #include "td/telegram/DialogId.h"
+#include "td/telegram/Document.h"
+#include "td/telegram/DocumentsManager.h"
 #include "td/telegram/files/FileManager.h"
 #include "td/telegram/files/FileType.h"
 #include "td/telegram/Global.h"
 #include "td/telegram/MessagesManager.h"
+#include "td/telegram/PhotoFormat.h"
 #include "td/telegram/Td.h"
 #include "td/telegram/telegram_api.h"
 #include "td/telegram/UpdatesManager.h"
@@ -125,6 +128,34 @@ class SaveCallLogQuery final : public Td::ResultHandler {
   void on_error(Status status) final {
     send_closure(G()->call_manager(), &CallManager::on_save_log, std::move(call_id_), file_upload_id_,
                  std::move(status), std::move(promise_));
+  }
+};
+
+class GetVoipModelsQuery final : public Td::ResultHandler {
+  Promise<vector<telegram_api::object_ptr<telegram_api::voipModel>>> promise_;
+
+ public:
+  explicit GetVoipModelsQuery(Promise<vector<telegram_api::object_ptr<telegram_api::voipModel>>> &&promise)
+      : promise_(std::move(promise)) {
+  }
+
+  void send(int32 version) {
+    send_query(G()->net_query_creator().create(telegram_api::messages_getVoipModels(version)));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::messages_getVoipModels>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    auto models = result_ptr.move_as_ok();
+    LOG(INFO) << "Receive " << models.size() << " call packet recovery models";
+    promise_.set_value(std::move(models));
+  }
+
+  void on_error(Status status) final {
+    promise_.set_error(std::move(status));
   }
 };
 
@@ -526,6 +557,70 @@ ActorId<CallActor> CallManager::get_call_actor(CallId call_id) {
     return ActorId<CallActor>();
   }
   return it->second.get();
+}
+
+void CallManager::get_call_packet_recovery_model(
+    int32 version, Promise<td_api::object_ptr<td_api::callPacketRecoveryModel>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
+  if (version <= 0) {
+    return promise.set_error(400, "Invalid model version specified");
+  }
+  auto it = call_packet_recovery_models_.find(version);
+  if (it != call_packet_recovery_models_.end()) {
+    return promise.set_value(get_call_packet_recovery_model_object(it->second));
+  }
+
+  auto &queries = get_call_packet_recovery_model_queries_[version];
+  queries.push_back(std::move(promise));
+  if (queries.size() != 1u) {
+    return;
+  }
+  auto query_promise = PromiseCreator::lambda(
+      [actor_id = actor_id(this), version](Result<vector<telegram_api::object_ptr<telegram_api::voipModel>>> r_models) {
+        send_closure(actor_id, &CallManager::on_get_call_packet_recovery_models, version, std::move(r_models));
+      });
+  td_->create_handler<GetVoipModelsQuery>(std::move(query_promise))->send(version);
+}
+
+void CallManager::on_get_call_packet_recovery_models(
+    int32 version, Result<vector<telegram_api::object_ptr<telegram_api::voipModel>>> r_models) {
+  G()->ignore_result_if_closing(r_models);
+  auto it = get_call_packet_recovery_model_queries_.find(version);
+  CHECK(it != get_call_packet_recovery_model_queries_.end());
+  auto promises = std::move(it->second);
+  get_call_packet_recovery_model_queries_.erase(it);
+  if (r_models.is_error()) {
+    return fail_promises(promises, r_models.move_as_error());
+  }
+
+  auto models = r_models.move_as_ok();
+  if (models.empty()) {
+    return fail_promises(promises, Status::Error(404, "Not Found"));
+  }
+  auto &model = models[0];
+  if (model->document_->get_id() != telegram_api::document::ID) {
+    LOG(ERROR) << "Receive call packet recovery model without a document";
+    return fail_promises(promises, Status::Error(500, "Receive invalid model"));
+  }
+  auto parsed_document = td_->documents_manager_->on_get_document(
+      telegram_api::move_object_as<telegram_api::document>(model->document_), DialogId(), false, false);
+  if (parsed_document.type != Document::Type::General) {
+    LOG(ERROR) << "Receive call packet recovery model of type " << parsed_document.type;
+    return fail_promises(promises, Status::Error(500, "Receive invalid model"));
+  }
+
+  auto &cached_model = call_packet_recovery_models_[version];
+  cached_model.version_ = model->version_;
+  cached_model.file_id_ = parsed_document.file_id;
+  for (auto &promise : promises) {
+    promise.set_value(get_call_packet_recovery_model_object(cached_model));
+  }
+}
+
+td_api::object_ptr<td_api::callPacketRecoveryModel> CallManager::get_call_packet_recovery_model_object(
+    const CallPacketRecoveryModel &model) const {
+  return td_api::make_object<td_api::callPacketRecoveryModel>(
+      model.version_, td_->documents_manager_->get_document_object(model.file_id_, PhotoFormat::Jpeg));
 }
 
 void CallManager::hangup() {

@@ -5428,6 +5428,12 @@ void Requests::on_request(uint64 id, td_api::sendCallLog &request) {
                std::move(request.log_file_), std::move(promise));
 }
 
+void Requests::on_request(uint64 id, const td_api::getCallPacketRecoveryModel &request) {
+  CHECK_IS_USER();
+  CREATE_REQUEST_PROMISE();
+  send_closure(G()->call_manager(), &CallManager::get_call_packet_recovery_model, request.version_, std::move(promise));
+}
+
 void Requests::on_request(uint64 id, const td_api::getVideoChatAvailableParticipants &request) {
   CHECK_IS_USER();
   CREATE_REQUEST_PROMISE();

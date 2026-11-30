@@ -8,6 +8,7 @@
 
 #include "td/telegram/CallActor.h"
 #include "td/telegram/CallId.h"
+#include "td/telegram/files/FileId.h"
 #include "td/telegram/files/FileUploadId.h"
 #include "td/telegram/InputCallId.h"
 #include "td/telegram/td_api.h"
@@ -61,6 +62,9 @@ class CallManager final : public Actor {
 
   void on_save_log(InputCallId call_id, FileUploadId file_upload_id, Status status, Promise<Unit> promise);
 
+  void get_call_packet_recovery_model(int32 version,
+                                      Promise<td_api::object_ptr<td_api::callPacketRecoveryModel>> &&promise);
+
  private:
   bool close_flag_ = false;
 
@@ -74,6 +78,14 @@ class CallManager final : public Actor {
   std::map<int64, CallInfo> call_info_;
   int32 next_call_id_{1};
   FlatHashMap<CallId, ActorOwn<CallActor>, CallIdHash> id_to_actor_;
+
+  struct CallPacketRecoveryModel {
+    int32 version_ = 0;
+    FileId file_id_;
+  };
+  FlatHashMap<int32, CallPacketRecoveryModel> call_packet_recovery_models_;
+  FlatHashMap<int32, vector<Promise<td_api::object_ptr<td_api::callPacketRecoveryModel>>>>
+      get_call_packet_recovery_model_queries_;
 
   ActorId<CallActor> get_call_actor(CallId call_id);
 
@@ -109,6 +121,12 @@ class CallManager final : public Actor {
   void do_send_call_log(InputCallId call_id, telegram_api::object_ptr<telegram_api::inputPhoneCall> input_phone_call,
                         FileUploadId file_upload_id, telegram_api::object_ptr<telegram_api::InputFile> &&input_file,
                         Promise<Unit> &&promise);
+
+  void on_get_call_packet_recovery_models(int32 version,
+                                          Result<vector<telegram_api::object_ptr<telegram_api::voipModel>>> r_models);
+
+  td_api::object_ptr<td_api::callPacketRecoveryModel> get_call_packet_recovery_model_object(
+      const CallPacketRecoveryModel &model) const;
 };
 
 }  // namespace td

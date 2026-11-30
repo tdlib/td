@@ -974,6 +974,8 @@ class Requests {
 
   void on_request(uint64 id, td_api::sendCallLog &request);
 
+  void on_request(uint64 id, const td_api::getCallPacketRecoveryModel &request);
+
   void on_request(uint64 id, const td_api::getVideoChatAvailableParticipants &request);
 
   void on_request(uint64 id, const td_api::setVideoChatDefaultParticipant &request);

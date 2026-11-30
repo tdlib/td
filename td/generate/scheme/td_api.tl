@@ -8128,6 +8128,9 @@ callServerTypeWebrtc username:string password:string supports_turn:Bool supports
 //@type Server type
 callServer id:int64 ip_address:string ipv6_address:string port:int32 type:CallServerType = CallServer;
 
+//@description Describes a model for recovery of lost packets in calls @version Version of the model @model File with the model
+callPacketRecoveryModel version:int32 model:document = CallPacketRecoveryModel;
+
 
 //@description Contains the call identifier @id Call identifier
 callId id:int32 = CallId;
@@ -16224,6 +16227,9 @@ sendCallDebugInformation call_id:InputCall debug_information:string = Ok;
 
 //@description Sends a log file for a call to Telegram servers @call_id Call identifier @log_file Call log file. Only inputFileLocal and inputFileGenerated are supported
 sendCallLog call_id:InputCall log_file:InputFile = Ok;
+
+//@description Returns a model for recovery of lost packets in calls @version Version of the model supported by the application; currently, 1 can be passed
+getCallPacketRecoveryModel version:int32 = CallPacketRecoveryModel;
 
 
 //@description Returns the list of participant identifiers on whose behalf a video chat in the chat can be joined @chat_id Chat identifier
