@@ -29,6 +29,7 @@
 #include "td/telegram/StickersManager.h"
 #include "td/telegram/StoryManager.h"
 #include "td/telegram/Td.h"
+#include "td/telegram/TranscriptionManager.h"
 #include "td/telegram/UserManager.h"
 #include "td/telegram/WebAppManager.h"
 #include "td/telegram/WebPageId.h"
@@ -220,6 +221,7 @@ fileSourceRichMessage chat_id:int53 message_id:int53 = FileSource;              
 fileSourceWelcomeMessages chat_id:int53 = FileSource;                                      // ephemeral.getWelcomeMessages
 fileSourceCommunityFull community_id:int53 = FileSource;                                   // messages.getFullChannel
 fileSourceCallPacketRecoveryModel version:int32 = FileSource;                              // messages.getVoipModels
+fileSourceSpeechRecognitionModels version:int32 = FileSource;                              // messages.getTranscriptionModels
 */
 
 FileSourceId FileReferenceManager::get_current_file_source_id() const {
@@ -365,6 +367,11 @@ FileSourceId FileReferenceManager::create_community_full_file_source(CommunityId
 FileSourceId FileReferenceManager::create_call_packet_recovery_model_file_source(int32 version) {
   FileSourceCallPacketRecoveryModel source{version};
   return add_file_source_id(source, PSLICE() << "call packet recovery model " << version);
+}
+
+FileSourceId FileReferenceManager::create_speech_recognition_models_file_source(int32 version) {
+  FileSourceSpeechRecognitionModels source{version};
+  return add_file_source_id(source, PSLICE() << "speech recognition models " << version);
 }
 
 FileReferenceManager::Node &FileReferenceManager::add_node(NodeId node_id) {
@@ -623,6 +630,10 @@ void FileReferenceManager::send_query(Destination dest, FileSourceId file_source
       [&](const FileSourceCallPacketRecoveryModel &source) {
         send_closure_later(G()->call_manager(), &CallManager::reload_call_packet_recovery_model, source.version,
                            std::move(promise));
+      },
+      [&](const FileSourceSpeechRecognitionModels &source) {
+        send_closure_later(G()->transcription_manager(), &TranscriptionManager::reload_speech_recognition_models,
+                           source.version, std::move(promise));
       }));
 }
 

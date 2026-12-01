@@ -12,6 +12,7 @@
 #include "td/telegram/DialogManager.h"
 #include "td/telegram/Document.h"
 #include "td/telegram/DocumentsManager.h"
+#include "td/telegram/FileReferenceManager.h"
 #include "td/telegram/files/FileManager.h"
 #include "td/telegram/files/FileType.h"
 #include "td/telegram/Global.h"
@@ -658,6 +659,30 @@ void TranscriptionManager::get_speech_recognition_models(
     return promise.set_error(400, "Invalid version specified");
   }
   td_->create_handler<GetTranscriptionModelsQuery>(std::move(promise))->send(version);
+}
+
+void TranscriptionManager::reload_speech_recognition_models(int32 version, Promise<Unit> &&promise) {
+  get_speech_recognition_models(
+      version, PromiseCreator::lambda([promise = std::move(promise)](
+                                          Result<td_api::object_ptr<td_api::speechRecognitionModels>> result) mutable {
+        if (result.is_error()) {
+          promise.set_error(result.move_as_error());
+        } else {
+          promise.set_value(Unit());
+        }
+      }));
+}
+
+FileSourceId TranscriptionManager::get_speech_recognition_models_file_source_id(int32 version) {
+  if (version <= 0) {
+    return FileSourceId();
+  }
+  auto &source_id = speech_recognition_models_file_source_ids_[version];
+  if (!source_id.is_valid()) {
+    source_id = td_->file_reference_manager_->create_speech_recognition_models_file_source(version);
+  }
+  VLOG(file_references) << "Return " << source_id << " for speech recognition models " << version;
+  return source_id;
 }
 
 td_api::object_ptr<td_api::speechRecognitionModels> TranscriptionManager::get_speech_recognition_models_object(
