@@ -12867,7 +12867,12 @@ td_api::object_ptr<td_api::MessageContent> get_message_content_object(
     }
     case MessageContentType::SuggestBirthday: {
       const auto *m = static_cast<const MessageSuggestBirthday *>(content);
-      return td_api::make_object<td_api::messageSuggestBirthdate>(m->birthdate.get_birthdate_object());
+      auto birthdate = m->birthdate.get_birthdate_object();
+      if (birthdate == nullptr) {
+        LOG(ERROR) << "Have empty birthdate in " << message_id << " in " << dialog_id << " from " << source;
+        birthdate = td_api::make_object<td_api::birthdate>(1, 1, 0);
+      }
+      return td_api::make_object<td_api::messageSuggestBirthdate>(std::move(birthdate));
     }
     case MessageContentType::StarGiftPurchaseOffer: {
       const auto *m = static_cast<const MessageStarGiftPurchaseOffer *>(content);
