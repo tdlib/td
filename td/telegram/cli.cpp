@@ -4113,6 +4113,10 @@ class CliClient final : public Actor {
       string member_id;
       get_args(args, community_id, member_id);
       send_request(td_api::make_object<td_api::getCommunityMemberChats>(community_id, as_message_sender(member_id)));
+    } else if (op == "gcoma") {
+      CommunityId community_id;
+      get_args(args, community_id);
+      send_request(td_api::make_object<td_api::getCommunityAdministrators>(community_id));
     } else if (op == "DeleteCommunity") {
       CommunityId community_id;
       get_args(args, community_id);

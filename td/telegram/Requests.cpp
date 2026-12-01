@@ -3597,6 +3597,12 @@ void Requests::on_request(uint64 id, const td_api::getCommunityMemberChats &requ
                                                              std::move(promise));
 }
 
+void Requests::on_request(uint64 id, const td_api::getCommunityAdministrators &request) {
+  CHECK_IS_USER();
+  CREATE_REQUEST_PROMISE();
+  td_->community_manager_->get_community_administrators(CommunityId(request.community_id_), std::move(promise));
+}
+
 void Requests::on_request(uint64 id, const td_api::deleteCommunity &request) {
   CHECK_IS_USER();
   CREATE_OK_REQUEST_PROMISE();

@@ -3104,6 +3104,14 @@ communityAddChatRequests total_count:int32 requests:vector<communityAddChatReque
 //@joined_chat_ids Identifiers of the non-owned chats joined by the member
 communityMemberChats owned_chat_ids:vector<int53> joined_chat_ids:vector<int53> = CommunityMemberChats;
 
+//@description Describes an administrator of a community
+//@user_id Identifier of the user
+//@status Status of the user in the community; communityMemberStatusCreator or communityMemberStatusAdministrator
+communityAdministrator user_id:int53 status:CommunityMemberStatus = CommunityAdministrator;
+
+//@description Represents a list of administrators of a community @administrators List of the administrators
+communityAdministrators administrators:vector<communityAdministrator> = CommunityAdministrators;
+
 
 //@description Contains description of user rating
 //@level The level of the user; may be negative
@@ -13506,6 +13514,9 @@ setCommunityMemberAdministratorRights community_id:int53 user_id:int53 rights:co
 //@community_id Identifier of the community
 //@member_id Identifier of the member
 getCommunityMemberChats community_id:int53 member_id:MessageSender = CommunityMemberChats;
+
+//@description Returns the list of administrators of a community; requires administrator privileges in the community @community_id Identifier of the community
+getCommunityAdministrators community_id:int53 = CommunityAdministrators;
 
 //@description Deletes a community; requires owner privileges @community_id Identifier of the community
 deleteCommunity community_id:int53 = Ok;

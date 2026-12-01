@@ -119,6 +119,9 @@ class CommunityManager final : public Actor {
   void get_community_participant_dialogs(CommunityId community_id, DialogId participant_dialog_id,
                                          Promise<td_api::object_ptr<td_api::communityMemberChats>> &&promise);
 
+  void get_community_administrators(CommunityId community_id,
+                                    Promise<td_api::object_ptr<td_api::communityAdministrators>> &&promise);
+
   void delete_community(CommunityId community_id, Promise<Unit> &&promise);
 
   FileSourceId get_community_full_file_source_id(CommunityId community_id);

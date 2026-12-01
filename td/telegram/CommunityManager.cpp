@@ -48,6 +48,7 @@
 #include "td/utils/tl_helpers.h"
 #include "td/utils/utf8.h"
 
+#include <limits>
 #include <tuple>
 
 namespace td {
@@ -655,6 +656,61 @@ class GetCommunityParticipantJoinedChatsQuery final : public Td::ResultHandler {
     };
     promise_.set_value(td_api::make_object<td_api::communityMemberChats>(get_chat_ids(ptr->creator_chat_ids_),
                                                                          get_chat_ids(ptr->joined_chat_ids_)));
+  }
+
+  void on_error(Status status) final {
+    promise_.set_error(std::move(status));
+  }
+};
+
+class GetCommunityAdministratorsQuery final : public Td::ResultHandler {
+  Promise<td_api::object_ptr<td_api::communityAdministrators>> promise_;
+  CommunityId community_id_;
+
+ public:
+  explicit GetCommunityAdministratorsQuery(Promise<td_api::object_ptr<td_api::communityAdministrators>> &&promise)
+      : promise_(std::move(promise)) {
+  }
+
+  void send(CommunityId community_id) {
+    community_id_ = community_id;
+    auto input_community = td_->community_manager_->get_input_community(community_id);
+    CHECK(input_community != nullptr);
+    send_query(G()->net_query_creator().create(
+        telegram_api::channels_getParticipants(std::move(input_community),
+                                               telegram_api::make_object<telegram_api::channelParticipantsAdmins>(), 0,
+                                               std::numeric_limits<int32>::max(), 0),
+        {{community_id}}));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::channels_getParticipants>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    auto participants_ptr = result_ptr.move_as_ok();
+    LOG(INFO) << "Receive result for GetCommunityAdministratorsQuery: " << to_string(participants_ptr);
+    if (participants_ptr->get_id() != telegram_api::channels_channelParticipants::ID) {
+      return on_error(Status::Error(500, "Receive unexpected server response"));
+    }
+    auto participants = telegram_api::move_object_as<telegram_api::channels_channelParticipants>(participants_ptr);
+    td_->user_manager_->on_get_users(std::move(participants->users_), "GetCommunityAdministratorsQuery");
+    td_->chat_manager_->on_get_chats(std::move(participants->chats_), "GetCommunityAdministratorsQuery");
+
+    vector<td_api::object_ptr<td_api::communityAdministrator>> administrators;
+    for (auto &participant : participants->participants_) {
+      DialogParticipant dialog_participant(std::move(participant), ChannelType::Unknown);
+      if (!dialog_participant.is_valid() || !dialog_participant.status_.is_administrator_member() ||
+          dialog_participant.dialog_id_.get_type() != DialogType::User) {
+        LOG(ERROR) << "Receive " << dialog_participant << " as an administrator of " << community_id_;
+        continue;
+      }
+      administrators.push_back(td_api::make_object<td_api::communityAdministrator>(
+          td_->user_manager_->get_user_id_object(dialog_participant.dialog_id_.get_user_id(), "communityAdministrator"),
+          dialog_participant.status_.get_community_member_status_object()));
+    }
+    promise_.set_value(td_api::make_object<td_api::communityAdministrators>(std::move(administrators)));
   }
 
   void on_error(Status status) final {
@@ -2192,6 +2248,18 @@ void CommunityManager::get_community_participant_dialogs(
   }
   td_->create_handler<GetCommunityParticipantJoinedChatsQuery>(std::move(promise))
       ->send(community_id, std::move(input_peer));
+}
+
+void CommunityManager::get_community_administrators(
+    CommunityId community_id, Promise<td_api::object_ptr<td_api::communityAdministrators>> &&promise) {
+  const auto *c = get_community(community_id);
+  if (c == nullptr) {
+    return promise.set_error(400, "Community not found");
+  }
+  if (!get_community_status(c).is_administrator()) {
+    return promise.set_error(400, "Have not enough rights");
+  }
+  td_->create_handler<GetCommunityAdministratorsQuery>(std::move(promise))->send(community_id);
 }
 
 void CommunityManager::delete_community(CommunityId community_id, Promise<Unit> &&promise) {
