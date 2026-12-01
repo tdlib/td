@@ -4212,7 +4212,8 @@ messageSourceOther = MessageSource;
 advertisementSponsor url:string photo:photo info:string = AdvertisementSponsor;
 
 //@description Describes a sponsored message
-//@message_id Message identifier; unique for the chat to which the sponsored message belongs among both ordinary and sponsored messages
+//@message_id Message identifier; unique for the chat to which the sponsored message belongs among both ordinary and sponsored messages,
+//-or unique among all sponsored messages from the news feed
 //@is_recommended True, if the message needs to be labeled as "recommended" instead of "sponsored"
 //@can_be_reported True, if the message can be reported to Telegram moderators through reportChatSponsoredMessage or reportNewsFeedSponsoredMessage
 //@content Content of the message. Currently, can only be of the types messageText, messageAnimation, messagePhoto, or messageVideo. Video messages can be viewed fullscreen.
@@ -4231,7 +4232,7 @@ sponsoredMessage message_id:int53 is_recommended:Bool can_be_reported:Bool conte
 sponsoredMessages messages:vector<sponsoredMessage> messages_between:int32 = SponsoredMessages;
 
 //@description Contains a list of sponsored messages to be shown in the news feed
-//@messages List of sponsored messages; message identifiers are unique among all sponsored messages from the news feed
+//@messages List of sponsored messages
 //@messages_before_first The minimum number of messages from the news feed to be shown before the first sponsored message
 //@messages_between The minimum number of messages from the news feed to be shown between sponsored messages. Sponsored messages must be shown at least two screens apart
 newsFeedSponsoredMessages messages:vector<sponsoredMessage> messages_before_first:int32 messages_between:int32 = NewsFeedSponsoredMessages;
@@ -13563,8 +13564,8 @@ getChatHistory chat_id:int53 from_message_id:int53 offset:int32 limit:int32 only
 //@from_position Position of the message starting from which messages must be returned; pass null to get results from the newest message. Ignored if from_read_position is true
 //@from_read_position Pass true to get results starting from the position of the last read message
 //@offset Specify 0 to get results from exactly the specified position or a negative number from -99 to -1 to get additionally -offset newer messages
-//@limit The maximum number of messages to be returned; must be positive and can't be greater than 100. If the offset is negative, then the limit must be greater than or equal to -offset.
-//-For optimal performance, the number of returned messages is chosen by the server and can be smaller than the specified limit
+//@limit The maximum number of messages to be returned; must be positive and can't be greater than 100. If the offset is negative, then the limit must be
+//-greater than or equal to -offset. For optimal performance, the number of returned messages is chosen by the server and can be smaller than the specified limit
 getNewsFeed chat_folder_id:int32 from_position:newsFeedPosition from_read_position:Bool offset:int32 limit:int32 = NewsFeed;
 
 //@description Marks messages in the news feed as read up to the specified position
@@ -15220,8 +15221,9 @@ listenToAudio audio_file_id:int32 duration:int32 = Ok;
 //@message_id The identifier of the message being viewed
 //@time_in_view_ms The amount of time the message was seen by at least 1 pixel, in milliseconds
 //@active_time_in_view_ms The amount of time the message was seen by at least 1 pixel within 15 seconds after any action from the user, in milliseconds
-//@height_to_viewport_ratio_per_mille The ratio of the full post height to the viewport height in 1/1000 fractions, even for post previews; 0 if the full post height is unknown
-//@seen_range_ratio_per_mille The ratio of the viewed post height to the full post height in 1/1000 fractions; 0-1000; 0 if the full post height is unknown
+//@height_to_viewport_ratio_per_mille The ratio of the full message height to the viewport height in 1/1000 fractions, even for message previews;
+//-0 if the full message height is unknown
+//@seen_range_ratio_per_mille The ratio of the viewed message height to the full message height in 1/1000 fractions; 0-1000; 0 if the full message height is unknown
 //@source Source of the message view; pass null if unknown
 //@recommendation The news feed recommendation, which led to the message view; pass null if the view isn't related to a recommendation
 sendMessageViewMetrics chat_id:int53 message_id:int53 time_in_view_ms:int32 active_time_in_view_ms:int32 height_to_viewport_ratio_per_mille:int32 seen_range_ratio_per_mille:int32 source:MessageSource recommendation:newsFeedRecommendation = Ok;
