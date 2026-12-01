@@ -318,6 +318,14 @@ class Requests {
 
   void on_request(uint64 id, const td_api::reportVideoMessageAdvertisement &request);
 
+  void on_request(uint64 id, const td_api::getNewsFeedSponsoredMessages &request);
+
+  void on_request(uint64 id, const td_api::viewNewsFeedSponsoredMessage &request);
+
+  void on_request(uint64 id, const td_api::clickNewsFeedSponsoredMessage &request);
+
+  void on_request(uint64 id, const td_api::reportNewsFeedSponsoredMessage &request);
+
   void on_request(uint64 id, td_api::getMessageLink &request);
 
   void on_request(uint64 id, const td_api::getMessageEmbeddingCode &request);

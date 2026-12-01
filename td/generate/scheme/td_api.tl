@@ -4167,7 +4167,7 @@ advertisementSponsor url:string photo:photo info:string = AdvertisementSponsor;
 //@description Describes a sponsored message
 //@message_id Message identifier; unique for the chat to which the sponsored message belongs among both ordinary and sponsored messages
 //@is_recommended True, if the message needs to be labeled as "recommended" instead of "sponsored"
-//@can_be_reported True, if the message can be reported to Telegram moderators through reportChatSponsoredMessage
+//@can_be_reported True, if the message can be reported to Telegram moderators through reportChatSponsoredMessage or reportNewsFeedSponsoredMessage
 //@content Content of the message. Currently, can only be of the types messageText, messageAnimation, messagePhoto, or messageVideo. Video messages can be viewed fullscreen.
 //-The content must be fully downloaded before the message is shown
 //@sponsor Information about the sponsor of the message
@@ -4182,6 +4182,12 @@ sponsoredMessage message_id:int53 is_recommended:Bool can_be_reported:Bool conte
 //@messages List of sponsored messages
 //@messages_between The minimum number of messages between shown sponsored messages, or 0 if only one sponsored message must be shown after all ordinary messages
 sponsoredMessages messages:vector<sponsoredMessage> messages_between:int32 = SponsoredMessages;
+
+//@description Contains a list of sponsored messages to be shown in the news feed
+//@messages List of sponsored messages; message identifiers are unique among all sponsored messages from the news feed
+//@messages_before_first The minimum number of messages from the news feed to be shown before the first sponsored message
+//@messages_between The minimum number of messages from the news feed to be shown between sponsored messages. Sponsored messages must be shown at least two screens apart
+newsFeedSponsoredMessages messages:vector<sponsoredMessage> messages_before_first:int32 messages_between:int32 = NewsFeedSponsoredMessages;
 
 //@description Describes a sponsored chat
 //@unique_id Unique identifier of this result
@@ -13772,6 +13778,27 @@ clickVideoMessageAdvertisement advertisement_unique_id:int53 = Ok;
 //@advertisement_unique_id Unique identifier of the advertisement
 //@option_id Option identifier chosen by the user; leave empty for the initial request
 reportVideoMessageAdvertisement advertisement_unique_id:int53 option_id:bytes = ReportSponsoredResult;
+
+//@description Returns sponsored messages to be shown in the news feed. If all received sponsored messages were shown, then the method must be called again to receive more
+//-sponsored messages. If no sponsored messages were received, then the method must not be called again until the news feed is reopened. If no sponsored message was shown before
+//-the end of the news feed, then the first one must be shown after the last message
+//@for_recommendations Pass true to get sponsored messages for the news feed returned by getRecommendedNewsFeed; pass false to get them for the news feed returned by getNewsFeed
+getNewsFeedSponsoredMessages for_recommendations:Bool = NewsFeedSponsoredMessages;
+
+//@description Informs TDLib that the user viewed a sponsored message from the news feed @message_id Identifier of the sponsored message
+viewNewsFeedSponsoredMessage message_id:int53 = Ok;
+
+//@description Informs TDLib that the user opened the sponsored chat from a sponsored message in the news feed via the button, the name, the chat photo,
+//-a mention in the sponsored message text, or the media in the sponsored message
+//@message_id Identifier of the sponsored message
+//@is_media_click Pass true if the media was clicked in the sponsored message
+//@from_fullscreen Pass true if the user expanded the video from the sponsored message fullscreen before the click
+clickNewsFeedSponsoredMessage message_id:int53 is_media_click:Bool from_fullscreen:Bool = Ok;
+
+//@description Reports a sponsored message from the news feed to Telegram moderators
+//@message_id Identifier of the sponsored message
+//@option_id Option identifier chosen by the user; leave empty for the initial request
+reportNewsFeedSponsoredMessage message_id:int53 option_id:bytes = ReportSponsoredResult;
 
 
 //@description Removes an active notification from the notification list. Needs to be called only if the notification is removed by the current user

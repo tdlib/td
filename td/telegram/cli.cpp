@@ -5590,6 +5590,20 @@ class CliClient final : public Actor {
       string option_id;
       get_args(args, unique_id, option_id);
       send_request(td_api::make_object<td_api::reportVideoMessageAdvertisement>(unique_id, option_id));
+    } else if (op == "gnfsm") {
+      bool for_recommendations;
+      get_args(args, for_recommendations);
+      send_request(td_api::make_object<td_api::getNewsFeedSponsoredMessages>(for_recommendations));
+    } else if (op == "vnfsm") {
+      send_request(td_api::make_object<td_api::viewNewsFeedSponsoredMessage>(to_integer<int64>(args)));
+    } else if (op == "cnfsm") {
+      send_request(td_api::make_object<td_api::clickNewsFeedSponsoredMessage>(to_integer<int64>(args), rand_bool(),
+                                                                              rand_bool()));
+    } else if (op == "rnfsm") {
+      int64 message_id;
+      string option_id;
+      get_args(args, message_id, option_id);
+      send_request(td_api::make_object<td_api::reportNewsFeedSponsoredMessage>(message_id, option_id));
     } else if (op == "gmlink") {
       ChatId chat_id;
       MessageId message_id;

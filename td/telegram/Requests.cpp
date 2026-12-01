@@ -2760,6 +2760,32 @@ void Requests::on_request(uint64 id, const td_api::reportVideoMessageAdvertiseme
                                                               std::move(promise));
 }
 
+void Requests::on_request(uint64 id, const td_api::getNewsFeedSponsoredMessages &request) {
+  CHECK_IS_USER();
+  CREATE_REQUEST_PROMISE();
+  td_->sponsored_message_manager_->get_news_feed_sponsored_messages(request.for_recommendations_, std::move(promise));
+}
+
+void Requests::on_request(uint64 id, const td_api::viewNewsFeedSponsoredMessage &request) {
+  CHECK_IS_USER();
+  CREATE_OK_REQUEST_PROMISE();
+  td_->sponsored_message_manager_->view_news_feed_sponsored_message(request.message_id_, std::move(promise));
+}
+
+void Requests::on_request(uint64 id, const td_api::clickNewsFeedSponsoredMessage &request) {
+  CHECK_IS_USER();
+  CREATE_OK_REQUEST_PROMISE();
+  td_->sponsored_message_manager_->click_news_feed_sponsored_message(request.message_id_, request.is_media_click_,
+                                                                     request.from_fullscreen_, std::move(promise));
+}
+
+void Requests::on_request(uint64 id, const td_api::reportNewsFeedSponsoredMessage &request) {
+  CHECK_IS_USER();
+  CREATE_REQUEST_PROMISE();
+  td_->sponsored_message_manager_->report_news_feed_sponsored_message(request.message_id_, request.option_id_,
+                                                                      std::move(promise));
+}
+
 void Requests::on_request(uint64 id, const td_api::getMessageThread &request) {
   CHECK_IS_USER();
   CREATE_REQUEST(GetMessageThreadRequest, request.chat_id_, request.message_id_);
