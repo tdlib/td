@@ -2332,6 +2332,7 @@ td_api::object_ptr<td_api::tonWalletTransaction> TonWalletManager::get_ton_walle
     amount = -amount;
   }
   td_api::object_ptr<td_api::TonWalletTransactionType> onchain_gift_type;
+  td_api::object_ptr<td_api::TonWalletTransactionType> staking_type;
   switch (transaction->peer_->get_id()) {
     case telegram_api::walletTransactionPeerUser::ID: {
       auto peer = telegram_api::move_object_as<telegram_api::walletTransactionPeerUser>(transaction->peer_);
@@ -2432,7 +2433,23 @@ td_api::object_ptr<td_api::tonWalletTransaction> TonWalletManager::get_ton_walle
       }
       break;
     }
-    case telegram_api::walletTransactionPeerStaking::ID:
+    case telegram_api::walletTransactionPeerStaking::ID: {
+      auto peer = telegram_api::move_object_as<telegram_api::walletTransactionPeerStaking>(transaction->peer_);
+      switch (peer->action_->get_id()) {
+        case telegram_api::walletStakingActionDeposit::ID:
+          staking_type = td_api::make_object<td_api::tonWalletTransactionTypeStakingDeposit>(amount);
+          break;
+        case telegram_api::walletStakingActionWithdraw::ID:
+          staking_type = td_api::make_object<td_api::tonWalletTransactionTypeStakingWithdrawal>(amount);
+          break;
+        case telegram_api::walletStakingActionWithdrawPending::ID:
+          staking_type = td_api::make_object<td_api::tonWalletTransactionTypeStakingWithdrawalRequest>();
+          break;
+        default:
+          UNREACHABLE();
+      }
+      break;
+    }
     case telegram_api::walletTransactionPeerUnsupported::ID:
       break;
     default:
@@ -2447,6 +2464,9 @@ td_api::object_ptr<td_api::tonWalletTransaction> TonWalletManager::get_ton_walle
   auto type = [&]() -> td_api::object_ptr<td_api::TonWalletTransactionType> {
     if (onchain_gift_type != nullptr) {
       return std::move(onchain_gift_type);
+    }
+    if (staking_type != nullptr) {
+      return std::move(staking_type);
     }
     if (transaction->nft_ != nullptr) {
       auto nft = TonNft(td, std::move(transaction->nft_)).get_ton_nft_object(td);

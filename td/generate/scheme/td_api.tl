@@ -2703,6 +2703,17 @@ tonWalletTransactionTypeTelegramGiftOfferDecline nft:tonNft offer_address:string
 //@refund_amount The amount returned to the buyer, in the smallest units of TON Grams
 tonWalletTransactionTypeTelegramGiftOfferExpiration nft:tonNft offer_address:string counterparty_address:string price:int64 refund_amount:int64 = TonWalletTransactionType;
 
+//@description TON Grams were deposited for staking
+//@amount The deposited amount, in the smallest units of TON Grams; always negative
+tonWalletTransactionTypeStakingDeposit amount:int64 = TonWalletTransactionType;
+
+//@description Staked TON Grams were withdrawn to the wallet
+//@amount The received amount including staking rewards, in the smallest units of TON Grams
+tonWalletTransactionTypeStakingWithdrawal amount:int64 = TonWalletTransactionType;
+
+//@description A withdrawal of staked TON Grams was requested. The TON Grams will be received in a separate transaction after the end of the current staking round
+tonWalletTransactionTypeStakingWithdrawalRequest = TonWalletTransactionType;
+
 //@description Change of the wallet key
 tonWalletTransactionTypeKeyChange = TonWalletTransactionType;
 
