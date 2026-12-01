@@ -471,6 +471,37 @@ class SetWalletCardStickersQuery final : public Td::ResultHandler {
   }
 };
 
+class GetWalletStakingInfoQuery final : public Td::ResultHandler {
+  Promise<td_api::object_ptr<td_api::tonWalletStakingInfo>> promise_;
+
+ public:
+  explicit GetWalletStakingInfoQuery(Promise<td_api::object_ptr<td_api::tonWalletStakingInfo>> &&promise)
+      : promise_(std::move(promise)) {
+  }
+
+  void send() {
+    send_query(G()->net_query_creator().create(telegram_api::wallet_getStakingInfo()));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::wallet_getStakingInfo>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    auto info = result_ptr.move_as_ok();
+    LOG(INFO) << "Receive result for GetWalletStakingInfoQuery: " << to_string(info);
+    promise_.set_value(td_api::make_object<td_api::tonWalletStakingInfo>(
+        info->halted_, info->deposits_closed_, max(0.0, info->apr_), max(static_cast<int64>(0), info->staked_),
+        max(static_cast<int64>(0), info->available_), max(static_cast<int64>(0), info->pending_ton_),
+        max(0, info->round_closes_at_)));
+  }
+
+  void on_error(Status status) final {
+    promise_.set_error(std::move(status));
+  }
+};
+
 class GetTonWalletTransactionsQuery final : public Td::ResultHandler {
   Promise<td_api::object_ptr<td_api::tonWalletTransactions>> promise_;
 
@@ -2045,6 +2076,11 @@ void TonWalletManager::get_ton_wallet_card_background_gift_collection_names(
     Promise<td_api::object_ptr<td_api::upgradedGiftCollectionNames>> &&promise) {
   promise.set_value(td_api::make_object<td_api::upgradedGiftCollectionNames>(
       full_split(G()->get_option_string("ton_wallet_card_background_gifts"), '\xFF')));
+}
+
+void TonWalletManager::get_ton_wallet_staking_info(
+    Promise<td_api::object_ptr<td_api::tonWalletStakingInfo>> &&promise) {
+  td_->create_handler<GetWalletStakingInfoQuery>(std::move(promise))->send();
 }
 
 void TonWalletManager::set_ton_wallet_card_stickers(

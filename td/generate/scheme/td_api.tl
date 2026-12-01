@@ -2590,6 +2590,16 @@ tonWalletCardSticker position:areaPosition nft:tonNft = TonWalletCardSticker;
 //@background_nft_address Address of the NFT of one of the stickers, whose colors must be used for the card background; may be empty if the default background must be used
 tonWalletCard address:string gram_amount:int64 stickers:vector<tonWalletCardSticker> background_nft_address:string = TonWalletCard;
 
+//@description Contains information about staking of TON Grams from the TON wallet of the current user
+//@is_halted True, if staking is temporarily halted; all staking operations are unavailable
+//@are_deposits_closed True, if new deposits aren't accepted; staked TON Grams can still be withdrawn
+//@annual_rate Estimated annual rate of return for the current staking round as a fraction; for example, 0.114 means 11.4% per year. The rate isn't guaranteed
+//@staked_amount The current value of staked TON Grams, in the smallest units of TON Grams; grows automatically as staking rewards are received
+//@available_amount The part of staked_amount that can be withdrawn immediately, in the smallest units of TON Grams
+//@pending_amount The amount that will be automatically received after the end of the current staking round, in the smallest units of TON Grams
+//@round_close_date Point in time (Unix timestamp) when the current staking round ends
+tonWalletStakingInfo is_halted:Bool are_deposits_closed:Bool annual_rate:double staked_amount:int64 available_amount:int64 pending_amount:int64 round_close_date:int32 = TonWalletStakingInfo;
+
 //@description Describes a sticker to be placed on the TON wallet card of the current user
 //@position Position of the sticker on the card
 //@nft_address Address of an NFT owned by the wallet, which is an upgraded gift; use getTonWalletNfts to get the list of owned NFTs
@@ -18093,6 +18103,10 @@ getTonWalletCardBackgroundGiftCollectionNames = UpgradedGiftCollectionNames;
 //@background_nft_address Address of the NFT from the new list of stickers, whose colors will be used for the card background; pass an empty string to use the default background.
 //-The NFT must correspond to an upgraded gift with can_be_ton_wallet_card_background == true
 setTonWalletCardStickers stickers:vector<inputTonWalletCardSticker> background_nft_address:string = TonWalletCard;
+
+//@description Returns information about staking of TON Grams from the TON wallet of the current user; can be used only if getOption("can_use_ton_wallet_staking").
+//-The information may be up to 2 minutes old. The method must be called again in 3-5 seconds after a staking transaction is sent
+getTonWalletStakingInfo = TonWalletStakingInfo;
 
 
 //@description Returns active TON Connect sessions; can be used only if getOption("can_use_ton_wallet")

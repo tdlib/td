@@ -105,6 +105,8 @@ class TonWalletManager final : public Actor {
                                     const string &background_nft_address,
                                     Promise<td_api::object_ptr<td_api::tonWalletCard>> &&promise);
 
+  void get_ton_wallet_staking_info(Promise<td_api::object_ptr<td_api::tonWalletStakingInfo>> &&promise);
+
   void get_ton_connect_sessions(Promise<td_api::object_ptr<td_api::tonConnectSessions>> &&promise);
 
   void create_ton_connect_session(const string &dapp_client_id, const string &manifest_url,
