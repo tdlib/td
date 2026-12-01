@@ -119,10 +119,12 @@ telegram_api::object_ptr<telegram_api::StarsAmount> StarGiftResalePrice::get_inp
   }
 }
 
-td_api::object_ptr<td_api::GiftResalePrice> StarGiftResalePrice::get_gift_resale_price_object() const {
+td_api::object_ptr<td_api::GiftResalePrice> StarGiftResalePrice::get_gift_resale_price_object(const Td *td) const {
   switch (type_) {
     case Type::None:
-      return nullptr;
+      LOG(ERROR) << "Have no gift resale price";
+      return td_api::make_object<td_api::giftResalePriceStar>(
+          td->option_manager_->get_option_integer("gift_resale_star_count_min"));
     case Type::Star:
       return td_api::make_object<td_api::giftResalePriceStar>(amount_);
     case Type::Ton:

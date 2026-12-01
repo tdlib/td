@@ -1568,8 +1568,8 @@ class GetGiftResalePaymentFormQuery final : public Td::ResultHandler {
                               : StarGiftResalePrice(telegram_api::make_object<telegram_api::starsAmount>(amount, 0));
         if (amount > expected_amount) {
           td_->star_manager_->add_pending_owned_amount(price_, 1, false);
-          return promise_.set_value(
-              td_api::make_object<td_api::giftResaleResultPriceIncreased>(real_price.get_gift_resale_price_object()));
+          return promise_.set_value(td_api::make_object<td_api::giftResaleResultPriceIncreased>(
+              real_price.get_gift_resale_price_object(td_)));
         }
         if (amount != expected_amount) {
           td_->star_manager_->add_pending_owned_amount(price_, 1, false);

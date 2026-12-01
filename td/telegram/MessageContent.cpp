@@ -12729,13 +12729,14 @@ td_api::object_ptr<td_api::MessageContent> get_message_content_object(
           return td_api::make_object<td_api::upgradedGiftOriginOnChainResale>(gram_amount);
         }
         if (m->from_offer) {
-          return td_api::make_object<td_api::upgradedGiftOriginOffer>(m->resale_price.get_gift_resale_price_object());
+          return td_api::make_object<td_api::upgradedGiftOriginOffer>(m->resale_price.get_gift_resale_price_object(td));
         }
         if (m->is_prepaid_upgrade) {
           return td_api::make_object<td_api::upgradedGiftOriginPrepaidUpgrade>();
         }
         if (!m->resale_price.is_empty()) {
-          return td_api::make_object<td_api::upgradedGiftOriginResale>(m->resale_price.get_gift_resale_price_object());
+          return td_api::make_object<td_api::upgradedGiftOriginResale>(
+              m->resale_price.get_gift_resale_price_object(td));
         }
         if (m->is_upgrade) {
           return td_api::make_object<td_api::upgradedGiftOriginUpgrade>(m->gift_message_id.get());
@@ -12880,14 +12881,14 @@ td_api::object_ptr<td_api::MessageContent> get_message_content_object(
         return td_api::make_object<td_api::giftPurchaseOfferStatePending>();
       }();
       return td_api::make_object<td_api::messageUpgradedGiftPurchaseOffer>(
-          m->star_gift.get_upgraded_gift_object(td), std::move(state), m->price.get_gift_resale_price_object(),
+          m->star_gift.get_upgraded_gift_object(td), std::move(state), m->price.get_gift_resale_price_object(td),
           m->expires_at);
     }
     case MessageContentType::StarGiftPurchaseOfferDeclined: {
       const auto *m = static_cast<const MessageStarGiftPurchaseOfferDeclined *>(content);
       return td_api::make_object<td_api::messageUpgradedGiftPurchaseOfferRejected>(
-          m->star_gift.get_upgraded_gift_object(td), m->price.get_gift_resale_price_object(), m->offer_message_id.get(),
-          m->was_expired);
+          m->star_gift.get_upgraded_gift_object(td), m->price.get_gift_resale_price_object(td),
+          m->offer_message_id.get(), m->was_expired);
     }
     case MessageContentType::NewCreatorPending: {
       const auto *m = static_cast<const MessageNewCreatorPending *>(content);
