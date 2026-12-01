@@ -100,7 +100,9 @@ ReactionType ReactionType::paid() {
 
 vector<ReactionType> ReactionType::get_reaction_types(
     const vector<telegram_api::object_ptr<telegram_api::Reaction>> &reactions) {
-  return transform(reactions, [](const auto &reaction) { return ReactionType(reaction); });
+  auto reaction_types = transform(reactions, [](const auto &reaction) { return ReactionType(reaction); });
+  td::remove_if(reaction_types, [](const ReactionType &reaction_type) { return reaction_type.is_empty(); });
+  return reaction_types;
 }
 
 vector<ReactionType> ReactionType::get_reaction_types(

@@ -161,6 +161,7 @@ static void parse(unique_ptr<StoryContent> &content, ParserT &parser) {
       PARSE_FLAG(has_alt_file_id);
       END_PARSE_FLAGS();
       story_content->file_id_ = td->videos_manager_->parse_video(parser);
+      is_bad |= !story_content->file_id_.is_valid();
       if (has_alt_file_id) {
         story_content->alt_file_id_ = td->videos_manager_->parse_video(parser);
         if (!story_content->alt_file_id_.is_valid()) {
