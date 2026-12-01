@@ -9476,6 +9476,11 @@ class CliClient final : public Actor {
       bool stake_all;
       get_args(args, amount, stake_all);
       send_request(td_api::make_object<td_api::getTonWalletStakeTransaction>(amount, stake_all));
+    } else if (op == "gtwut") {
+      int64 amount;
+      bool withdraw_all;
+      get_args(args, amount, withdraw_all);
+      send_request(td_api::make_object<td_api::getTonWalletUnstakeTransaction>(amount, withdraw_all));
     } else if (op == "stwcs") {
       string nft_addresses;
       string background_nft_address;

@@ -536,6 +536,34 @@ class StakeWalletQuery final : public Td::ResultHandler {
   }
 };
 
+class UnstakeWalletQuery final : public Td::ResultHandler {
+  Promise<td_api::object_ptr<td_api::tonWalletStakingTransaction>> promise_;
+
+ public:
+  explicit UnstakeWalletQuery(Promise<td_api::object_ptr<td_api::tonWalletStakingTransaction>> &&promise)
+      : promise_(std::move(promise)) {
+  }
+
+  void send(int64 amount, bool withdraw_all) {
+    send_query(G()->net_query_creator().create(telegram_api::wallet_unstake(0, withdraw_all, amount)));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::wallet_unstake>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    auto result = result_ptr.move_as_ok();
+    LOG(INFO) << "Receive result for UnstakeWalletQuery: " << to_string(result);
+    promise_.set_value(get_ton_wallet_staking_transaction_object(std::move(result)));
+  }
+
+  void on_error(Status status) final {
+    promise_.set_error(std::move(status));
+  }
+};
+
 class GetTonWalletTransactionsQuery final : public Td::ResultHandler {
   Promise<td_api::object_ptr<td_api::tonWalletTransactions>> promise_;
 
@@ -2125,6 +2153,16 @@ void TonWalletManager::get_ton_wallet_stake_transaction(
     return promise.set_error(400, "Invalid amount specified");
   }
   td_->create_handler<StakeWalletQuery>(std::move(promise))->send(amount, stake_all);
+}
+
+void TonWalletManager::get_ton_wallet_unstake_transaction(
+    int64 amount, bool withdraw_all, Promise<td_api::object_ptr<td_api::tonWalletStakingTransaction>> &&promise) {
+  if (withdraw_all) {
+    amount = 0;
+  } else if (amount <= 0) {
+    return promise.set_error(400, "Invalid amount specified");
+  }
+  td_->create_handler<UnstakeWalletQuery>(std::move(promise))->send(amount, withdraw_all);
 }
 
 void TonWalletManager::set_ton_wallet_card_stickers(

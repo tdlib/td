@@ -18121,6 +18121,12 @@ getTonWalletStakingInfo = TonWalletStakingInfo;
 //@stake_all Pass true to stake the whole balance of the wallet except the amount reserved for a future withdrawal
 getTonWalletStakeTransaction amount:int64 stake_all:Bool = TonWalletStakingTransaction;
 
+//@description Returns a transaction for withdrawal of staked TON Grams to the TON wallet of the current user; can be used only if getOption("can_use_ton_wallet_staking").
+//-The withdrawn TON Grams are either received immediately, or added to tonWalletStakingInfo.pending_amount and received automatically after the end of the current staking round
+//@amount The amount to withdraw, in the smallest units of TON Grams. Ignored if withdraw_all is true
+//@withdraw_all Pass true to withdraw all staked TON Grams
+getTonWalletUnstakeTransaction amount:int64 withdraw_all:Bool = TonWalletStakingTransaction;
+
 
 //@description Returns active TON Connect sessions; can be used only if getOption("can_use_ton_wallet")
 getTonConnectSessions = TonConnectSessions;

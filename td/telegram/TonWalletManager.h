@@ -110,6 +110,9 @@ class TonWalletManager final : public Actor {
   void get_ton_wallet_stake_transaction(int64 amount, bool stake_all,
                                         Promise<td_api::object_ptr<td_api::tonWalletStakingTransaction>> &&promise);
 
+  void get_ton_wallet_unstake_transaction(int64 amount, bool withdraw_all,
+                                          Promise<td_api::object_ptr<td_api::tonWalletStakingTransaction>> &&promise);
+
   void get_ton_connect_sessions(Promise<td_api::object_ptr<td_api::tonConnectSessions>> &&promise);
 
   void create_ton_connect_session(const string &dapp_client_id, const string &manifest_url,
