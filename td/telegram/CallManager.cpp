@@ -635,8 +635,13 @@ void CallManager::on_get_call_packet_recovery_models(
     return fail_promises(promises, Status::Error(500, "Receive invalid model"));
   }
 
-  td_->file_manager_->add_file_source(parsed_document.file_id, get_call_packet_recovery_model_file_source_id(version),
-                                      "on_get_call_packet_recovery_models");
+  auto file_ids = Document(Document::Type::General, parsed_document.file_id).get_file_ids(td_);
+  auto &registered_file_ids = call_packet_recovery_model_registered_file_ids_[version];
+  if (registered_file_ids != file_ids) {
+    td_->file_manager_->change_files_source(get_call_packet_recovery_model_file_source_id(version), registered_file_ids,
+                                            file_ids, "on_get_call_packet_recovery_models");
+    registered_file_ids = std::move(file_ids);
+  }
 
   auto &cached_model = call_packet_recovery_models_[version];
   cached_model.version_ = model->version_;

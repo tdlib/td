@@ -92,6 +92,7 @@ class CallManager final : public Actor {
   FlatHashMap<int32, vector<Promise<td_api::object_ptr<td_api::callPacketRecoveryModel>>>>
       get_call_packet_recovery_model_queries_;
   FlatHashMap<int32, FileSourceId> call_packet_recovery_model_file_source_ids_;
+  FlatHashMap<int32, vector<FileId>> call_packet_recovery_model_registered_file_ids_;
 
   ActorId<CallActor> get_call_actor(CallId call_id);
 
