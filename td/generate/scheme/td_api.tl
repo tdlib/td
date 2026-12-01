@@ -255,7 +255,7 @@ authorizationStateWaitOtherDeviceConfirmation link:string = AuthorizationState;
 
 //@description The user is unregistered and needs to accept the terms of service and enter their first name and last name to finish registration.
 //-Call registerUser to accept the terms of service and provide the data
-//@terms_of_service Telegram terms of service
+//@terms_of_service Telegram terms of service; may be null if there are no terms of service to accept
 authorizationStateWaitRegistration terms_of_service:termsOfService = AuthorizationState;
 
 //@description The user has been authorized, but needs to enter a 2-step verification password to start using the application.
@@ -1884,7 +1884,7 @@ giftOnChainSaleTransactionFragment nft_address:string payload:bytes gram_amount:
 giftOnChainSaleTransactionFixedPrice sale_address:string messages:vector<tonWalletMessage> gasless_messages:vector<tonWalletMessage> = GiftOnChainSaleTransaction;
 
 //@description Contains result of gift upgrading
-//@gift The upgraded gift
+//@gift The upgraded gift; may be null for bots
 //@received_gift_id Unique identifier of the received gift for the current user
 //@is_saved True, if the gift is displayed on the user's or the channel's profile page
 //@can_be_transferred True, if the gift can be transferred to another owner
@@ -2745,7 +2745,7 @@ tonConnectManifestPending = TonConnectManifest;
 //@description The manifest is available
 //@url URL of the dApp
 //@name Name of the dApp
-//@icon App icon in PNG or ICO format
+//@icon App icon in PNG or ICO format; may be null if the dApp has no icon
 tonConnectManifestInfo url:string name:string icon:document = TonConnectManifest;
 
 //@description The manifest has failed to download
@@ -11738,13 +11738,13 @@ updateMessageContainsUnreadPollVotes chat_id:int53 message_id:int53 contains_unr
 //@description A fact-check added to a message was changed
 //@chat_id Chat identifier
 //@message_id Message identifier
-//@fact_check The new fact-check
+//@fact_check The new fact-check; may be null if none
 updateMessageFactCheck chat_id:int53 message_id:int53 fact_check:factCheck = Update;
 
 //@description Information about the suggested post of a message was changed
 //@chat_id Chat identifier
 //@message_id Message identifier
-//@suggested_post_info The new information about the suggested post
+//@suggested_post_info The new information about the suggested post; may be null if the message is no longer a suggested post
 updateMessageSuggestedPostInfo chat_id:int53 message_id:int53 suggested_post_info:suggestedPostInfo = Update;
 
 //@description A message with a live location was viewed. When the update is received, the application is expected to update the live location
