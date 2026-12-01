@@ -99,6 +99,7 @@ class FileReferenceManager final : public Actor {
   FileSourceId create_rich_message_file_source(MessageFullId message_full_id);
   FileSourceId create_welcome_messages_file_source(DialogId dialog_id);
   FileSourceId create_community_full_file_source(CommunityId community_id);
+  FileSourceId create_call_packet_recovery_model_file_source(int32 version);
 
   using NodeId = FileId;
   void repair_file_reference(NodeId node_id, Promise<> promise);
@@ -243,6 +244,9 @@ class FileReferenceManager final : public Actor {
   struct FileSourceCommunityFull {
     CommunityId community_id;
   };
+  struct FileSourceCallPacketRecoveryModel {
+    int32 version;
+  };
 
   // append only
   using FileSource =
@@ -252,7 +256,8 @@ class FileReferenceManager final : public Actor {
               FileSourceSavedRingtones, FileSourceUserFull, FileSourceAttachMenuBot, FileSourceWebApp, FileSourceStory,
               FileSourceQuickReplyMessage, FileSourceStarTransaction, FileSourceBotMediaPreview,
               FileSourceBotMediaPreviewInfo, FileSourceStoryAlbum, FileSourceUserSavedMusic, FileSourceDraftMessage,
-              FileSourceRichMessage, FileSourceWelcomeMessages, FileSourceCommunityFull>;
+              FileSourceRichMessage, FileSourceWelcomeMessages, FileSourceCommunityFull,
+              FileSourceCallPacketRecoveryModel>;
   WaitFreeVector<FileSource> file_sources_;
 
   int64 query_generation_{0};

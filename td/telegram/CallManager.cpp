@@ -9,6 +9,7 @@
 #include "td/telegram/DialogId.h"
 #include "td/telegram/Document.h"
 #include "td/telegram/DocumentsManager.h"
+#include "td/telegram/FileReferenceManager.h"
 #include "td/telegram/files/FileManager.h"
 #include "td/telegram/files/FileType.h"
 #include "td/telegram/Global.h"
@@ -582,6 +583,31 @@ void CallManager::get_call_packet_recovery_model(
   td_->create_handler<GetVoipModelsQuery>(std::move(query_promise))->send(version);
 }
 
+void CallManager::reload_call_packet_recovery_model(int32 version, Promise<Unit> &&promise) {
+  call_packet_recovery_models_.erase(version);
+  get_call_packet_recovery_model(
+      version, PromiseCreator::lambda([promise = std::move(promise)](
+                                          Result<td_api::object_ptr<td_api::callPacketRecoveryModel>> result) mutable {
+        if (result.is_error()) {
+          promise.set_error(result.move_as_error());
+        } else {
+          promise.set_value(Unit());
+        }
+      }));
+}
+
+FileSourceId CallManager::get_call_packet_recovery_model_file_source_id(int32 version) {
+  if (version <= 0) {
+    return FileSourceId();
+  }
+  auto &source_id = call_packet_recovery_model_file_source_ids_[version];
+  if (!source_id.is_valid()) {
+    source_id = td_->file_reference_manager_->create_call_packet_recovery_model_file_source(version);
+  }
+  VLOG(file_references) << "Return " << source_id << " for call packet recovery model " << version;
+  return source_id;
+}
+
 void CallManager::on_get_call_packet_recovery_models(
     int32 version, Result<vector<telegram_api::object_ptr<telegram_api::voipModel>>> r_models) {
   G()->ignore_result_if_closing(r_models);
@@ -608,6 +634,9 @@ void CallManager::on_get_call_packet_recovery_models(
     LOG(ERROR) << "Receive call packet recovery model of type " << parsed_document.type;
     return fail_promises(promises, Status::Error(500, "Receive invalid model"));
   }
+
+  td_->file_manager_->add_file_source(parsed_document.file_id, get_call_packet_recovery_model_file_source_id(version),
+                                      "on_get_call_packet_recovery_models");
 
   auto &cached_model = call_packet_recovery_models_[version];
   cached_model.version_ = model->version_;

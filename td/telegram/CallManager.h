@@ -9,6 +9,7 @@
 #include "td/telegram/CallActor.h"
 #include "td/telegram/CallId.h"
 #include "td/telegram/files/FileId.h"
+#include "td/telegram/files/FileSourceId.h"
 #include "td/telegram/files/FileUploadId.h"
 #include "td/telegram/InputCallId.h"
 #include "td/telegram/td_api.h"
@@ -65,6 +66,10 @@ class CallManager final : public Actor {
   void get_call_packet_recovery_model(int32 version,
                                       Promise<td_api::object_ptr<td_api::callPacketRecoveryModel>> &&promise);
 
+  void reload_call_packet_recovery_model(int32 version, Promise<Unit> &&promise);
+
+  FileSourceId get_call_packet_recovery_model_file_source_id(int32 version);
+
  private:
   bool close_flag_ = false;
 
@@ -86,6 +91,7 @@ class CallManager final : public Actor {
   FlatHashMap<int32, CallPacketRecoveryModel> call_packet_recovery_models_;
   FlatHashMap<int32, vector<Promise<td_api::object_ptr<td_api::callPacketRecoveryModel>>>>
       get_call_packet_recovery_model_queries_;
+  FlatHashMap<int32, FileSourceId> call_packet_recovery_model_file_source_ids_;
 
   ActorId<CallActor> get_call_actor(CallId call_id);
 

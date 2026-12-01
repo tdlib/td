@@ -11,6 +11,7 @@
 #include "td/telegram/AuthManager.h"
 #include "td/telegram/BackgroundManager.h"
 #include "td/telegram/BotInfoManager.h"
+#include "td/telegram/CallManager.h"
 #include "td/telegram/ChatManager.h"
 #include "td/telegram/CommunityId.h"
 #include "td/telegram/CommunityManager.h"
@@ -218,6 +219,7 @@ fileSourceDraftMessage chat_id:int53 topic:MessageTopic = FileSource;           
 fileSourceRichMessage chat_id:int53 message_id:int53 = FileSource;                         // messages.getRichMessage
 fileSourceWelcomeMessages chat_id:int53 = FileSource;                                      // ephemeral.getWelcomeMessages
 fileSourceCommunityFull community_id:int53 = FileSource;                                   // messages.getFullChannel
+fileSourceCallPacketRecoveryModel version:int32 = FileSource;                              // messages.getVoipModels
 */
 
 FileSourceId FileReferenceManager::get_current_file_source_id() const {
@@ -358,6 +360,11 @@ FileSourceId FileReferenceManager::create_welcome_messages_file_source(DialogId 
 FileSourceId FileReferenceManager::create_community_full_file_source(CommunityId community_id) {
   FileSourceCommunityFull source{community_id};
   return add_file_source_id(source, PSLICE() << "full " << community_id);
+}
+
+FileSourceId FileReferenceManager::create_call_packet_recovery_model_file_source(int32 version) {
+  FileSourceCallPacketRecoveryModel source{version};
+  return add_file_source_id(source, PSLICE() << "call packet recovery model " << version);
 }
 
 FileReferenceManager::Node &FileReferenceManager::add_node(NodeId node_id) {
@@ -612,6 +619,10 @@ void FileReferenceManager::send_query(Destination dest, FileSourceId file_source
       [&](const FileSourceCommunityFull &source) {
         send_closure_later(G()->community_manager(), &CommunityManager::reload_community_full, source.community_id,
                            std::move(promise), "FileSourceCommunityFull");
+      },
+      [&](const FileSourceCallPacketRecoveryModel &source) {
+        send_closure_later(G()->call_manager(), &CallManager::reload_call_packet_recovery_model, source.version,
+                           std::move(promise));
       }));
 }
 
