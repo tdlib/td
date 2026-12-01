@@ -3581,6 +3581,13 @@ void Requests::on_request(uint64 id, const td_api::toggleCommunityMemberIsBanned
       CommunityId(request.community_id_), participant_dialog_id, request.is_banned_, std::move(promise));
 }
 
+void Requests::on_request(uint64 id, td_api::setCommunityMemberAdministratorRights &request) {
+  CHECK_IS_USER();
+  CREATE_OK_REQUEST_PROMISE();
+  td_->community_manager_->set_community_participant_administrator_rights(
+      CommunityId(request.community_id_), UserId(request.user_id_), std::move(request.rights_), std::move(promise));
+}
+
 void Requests::on_request(uint64 id, const td_api::getCommunityMemberChats &request) {
   CHECK_IS_USER();
   CREATE_REQUEST_PROMISE();

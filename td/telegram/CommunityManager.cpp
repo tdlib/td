@@ -571,6 +571,48 @@ class ToggleCommunityParticipantBannedQuery final : public Td::ResultHandler {
   }
 };
 
+class EditCommunityAdminQuery final : public Td::ResultHandler {
+  Promise<Unit> promise_;
+  CommunityId community_id_;
+
+ public:
+  explicit EditCommunityAdminQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
+  }
+
+  void send(CommunityId community_id, telegram_api::object_ptr<telegram_api::InputUser> &&input_user,
+            const AdministratorRights &rights) {
+    community_id_ = community_id;
+    auto input_community = td_->community_manager_->get_input_community(community_id);
+    CHECK(input_community != nullptr);
+    send_query(G()->net_query_creator().create(
+        telegram_api::channels_editAdmin(0, std::move(input_community), std::move(input_user),
+                                         rights.get_chat_admin_rights(), string()),
+        {{community_id}}));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::channels_editAdmin>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    auto ptr = result_ptr.move_as_ok();
+    LOG(INFO) << "Receive result for EditCommunityAdminQuery: " << to_string(ptr);
+    td_->updates_manager_->on_get_updates(
+        std::move(ptr), PromiseCreator::lambda([actor_id = G()->community_manager(), community_id = community_id_,
+                                                promise = std::move(promise_)](Result<Unit> result) mutable {
+          if (result.is_error()) {
+            return promise.set_error(result.move_as_error());
+          }
+          send_closure(actor_id, &CommunityManager::on_change_community_dialogs, community_id, std::move(promise));
+        }));
+  }
+
+  void on_error(Status status) final {
+    promise_.set_error(std::move(status));
+  }
+};
+
 class GetCommunityParticipantJoinedChatsQuery final : public Td::ResultHandler {
   Promise<td_api::object_ptr<td_api::communityMemberChats>> promise_;
 
@@ -2117,6 +2159,21 @@ void CommunityManager::toggle_community_participant_is_banned(CommunityId commun
   }
   td_->create_handler<ToggleCommunityParticipantBannedQuery>(std::move(promise))
       ->send(community_id, std::move(input_peer), is_banned);
+}
+
+void CommunityManager::set_community_participant_administrator_rights(
+    CommunityId community_id, UserId user_id, td_api::object_ptr<td_api::communityAdministratorRights> &&rights,
+    Promise<Unit> &&promise) {
+  const auto *c = get_community(community_id);
+  if (c == nullptr) {
+    return promise.set_error(400, "Community not found");
+  }
+  if (!get_community_status(c).can_promote_members()) {
+    return promise.set_error(400, "Have not enough rights");
+  }
+  TRY_RESULT_PROMISE(promise, input_user, td_->user_manager_->get_input_user(user_id));
+  td_->create_handler<EditCommunityAdminQuery>(std::move(promise))
+      ->send(community_id, std::move(input_user), AdministratorRights(rights));
 }
 
 void CommunityManager::get_community_participant_dialogs(

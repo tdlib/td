@@ -13495,6 +13495,12 @@ toggleCommunityAreChatsCollapsed community_id:int53 are_chats_collapsed:Bool = O
 //@is_banned Pass true to ban the member; pass false to unban the member
 toggleCommunityMemberIsBanned community_id:int53 member_id:MessageSender is_banned:Bool = Ok;
 
+//@description Changes administrator rights of a user in a community; requires can_promote_members administrator right in the community
+//@community_id Identifier of the community
+//@user_id Identifier of the user
+//@rights New administrator rights of the user; pass null or rights with all fields set to false to demote the user
+setCommunityMemberAdministratorRights community_id:int53 user_id:int53 rights:communityAdministratorRights = Ok;
+
 //@description Returns chats in a community that were joined by a member of the community; requires can_ban_members administrator right in the community.
 //-Can be used to show chats that will be affected by the member ban
 //@community_id Identifier of the community

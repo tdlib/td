@@ -4095,6 +4095,19 @@ class CliClient final : public Actor {
       get_args(args, community_id, member_id, is_banned);
       send_request(td_api::make_object<td_api::toggleCommunityMemberIsBanned>(community_id,
                                                                               as_message_sender(member_id), is_banned));
+    } else if (op == "scmar") {
+      CommunityId community_id;
+      UserId user_id;
+      string rights;
+      get_args(args, community_id, user_id, rights);
+      td_api::object_ptr<td_api::communityAdministratorRights> administrator_rights;
+      if (!rights.empty()) {
+        administrator_rights = td_api::make_object<td_api::communityAdministratorRights>(
+            rights.find('m') != string::npos, rights.find('i') != string::npos, rights.find('l') != string::npos,
+            rights.find('p') != string::npos, rights.find('b') != string::npos);
+      }
+      send_request(td_api::make_object<td_api::setCommunityMemberAdministratorRights>(community_id, user_id,
+                                                                                      std::move(administrator_rights)));
     } else if (op == "gcomc") {
       CommunityId community_id;
       string member_id;
