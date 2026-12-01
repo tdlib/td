@@ -502,6 +502,40 @@ class GetWalletStakingInfoQuery final : public Td::ResultHandler {
   }
 };
 
+static td_api::object_ptr<td_api::tonWalletStakingTransaction> get_ton_wallet_staking_transaction_object(
+    telegram_api::object_ptr<telegram_api::walletStakingPrepared> &&prepared) {
+  return td_api::make_object<td_api::tonWalletStakingTransaction>(std::move(prepared->destination_), prepared->value_,
+                                                                  prepared->body_.as_slice().str());
+}
+
+class StakeWalletQuery final : public Td::ResultHandler {
+  Promise<td_api::object_ptr<td_api::tonWalletStakingTransaction>> promise_;
+
+ public:
+  explicit StakeWalletQuery(Promise<td_api::object_ptr<td_api::tonWalletStakingTransaction>> &&promise)
+      : promise_(std::move(promise)) {
+  }
+
+  void send(int64 amount, bool stake_all) {
+    send_query(G()->net_query_creator().create(telegram_api::wallet_stake(0, stake_all, amount)));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::wallet_stake>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    auto result = result_ptr.move_as_ok();
+    LOG(INFO) << "Receive result for StakeWalletQuery: " << to_string(result);
+    promise_.set_value(get_ton_wallet_staking_transaction_object(std::move(result)));
+  }
+
+  void on_error(Status status) final {
+    promise_.set_error(std::move(status));
+  }
+};
+
 class GetTonWalletTransactionsQuery final : public Td::ResultHandler {
   Promise<td_api::object_ptr<td_api::tonWalletTransactions>> promise_;
 
@@ -2081,6 +2115,16 @@ void TonWalletManager::get_ton_wallet_card_background_gift_collection_names(
 void TonWalletManager::get_ton_wallet_staking_info(
     Promise<td_api::object_ptr<td_api::tonWalletStakingInfo>> &&promise) {
   td_->create_handler<GetWalletStakingInfoQuery>(std::move(promise))->send();
+}
+
+void TonWalletManager::get_ton_wallet_stake_transaction(
+    int64 amount, bool stake_all, Promise<td_api::object_ptr<td_api::tonWalletStakingTransaction>> &&promise) {
+  if (stake_all) {
+    amount = 0;
+  } else if (amount <= 0) {
+    return promise.set_error(400, "Invalid amount specified");
+  }
+  td_->create_handler<StakeWalletQuery>(std::move(promise))->send(amount, stake_all);
 }
 
 void TonWalletManager::set_ton_wallet_card_stickers(

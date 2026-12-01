@@ -1836,6 +1836,8 @@ class Requests {
 
   void on_request(uint64 id, const td_api::getTonWalletStakingInfo &request);
 
+  void on_request(uint64 id, const td_api::getTonWalletStakeTransaction &request);
+
   void on_request(uint64 id, const td_api::getTonConnectSessions &request);
 
   void on_request(uint64 id, td_api::createTonConnectSession &request);

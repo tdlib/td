@@ -9471,6 +9471,11 @@ class CliClient final : public Actor {
       send_request(td_api::make_object<td_api::getTonWalletCardBackgroundGiftCollectionNames>());
     } else if (op == "gtwsi") {
       send_request(td_api::make_object<td_api::getTonWalletStakingInfo>());
+    } else if (op == "gtwst") {
+      int64 amount;
+      bool stake_all;
+      get_args(args, amount, stake_all);
+      send_request(td_api::make_object<td_api::getTonWalletStakeTransaction>(amount, stake_all));
     } else if (op == "stwcs") {
       string nft_addresses;
       string background_nft_address;

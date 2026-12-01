@@ -8425,6 +8425,12 @@ void Requests::on_request(uint64 id, const td_api::getTonWalletStakingInfo &requ
   td_->ton_wallet_manager_->get_ton_wallet_staking_info(std::move(promise));
 }
 
+void Requests::on_request(uint64 id, const td_api::getTonWalletStakeTransaction &request) {
+  CHECK_IS_USER();
+  CREATE_REQUEST_PROMISE();
+  td_->ton_wallet_manager_->get_ton_wallet_stake_transaction(request.amount_, request.stake_all_, std::move(promise));
+}
+
 void Requests::on_request(uint64 id, const td_api::getTonConnectSessions &request) {
   CHECK_IS_USER();
   CREATE_REQUEST_PROMISE();

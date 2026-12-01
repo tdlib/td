@@ -2600,6 +2600,13 @@ tonWalletCard address:string gram_amount:int64 stickers:vector<tonWalletCardStic
 //@round_close_date Point in time (Unix timestamp) when the current staking round ends
 tonWalletStakingInfo is_halted:Bool are_deposits_closed:Bool annual_rate:double staked_amount:int64 available_amount:int64 pending_amount:int64 round_close_date:int32 = TonWalletStakingInfo;
 
+//@description Describes a staking transaction that must be sent from the TON wallet of the current user.
+//-The transaction must be signed with the default send mode for regular transfers and sent using sendTonWalletTransaction
+//@destination_address Address on the TON blockchain to which the message must be sent
+//@gram_amount The amount that must be attached to the message, in the smallest units of TON Grams; must be used without any changes
+//@body Body of the message
+tonWalletStakingTransaction destination_address:string gram_amount:int64 body:bytes = TonWalletStakingTransaction;
+
 //@description Describes a sticker to be placed on the TON wallet card of the current user
 //@position Position of the sticker on the card
 //@nft_address Address of an NFT owned by the wallet, which is an upgraded gift; use getTonWalletNfts to get the list of owned NFTs
@@ -18069,7 +18076,7 @@ sendTonWalletTransfer user_id:int53 address:string amount:int64 comment:string i
 
 //@description Sends a transaction signed by the application from the TON wallet of the current user without adding a message about it to any chat;
 //-can be used only if getOption("can_use_ton_wallet"). Use the method to send transactions described by upgradedGiftDepositInfo, giftOnChainPurchaseOfferTransaction,
-//-and GiftOnChainSaleTransaction objects
+//-GiftOnChainSaleTransaction, and tonWalletStakingTransaction objects
 //@regular_transaction_data Serialized signed data for a regular transaction
 //@gasless_transaction_data Serialized signed data for a gasless transaction; pass an empty string to force a regular transaction
 sendTonWalletTransaction regular_transaction_data:bytes gasless_transaction_data:bytes = TonWalletTransferResult;
@@ -18107,6 +18114,12 @@ setTonWalletCardStickers stickers:vector<inputTonWalletCardSticker> background_n
 //@description Returns information about staking of TON Grams from the TON wallet of the current user; can be used only if getOption("can_use_ton_wallet_staking").
 //-The information may be up to 2 minutes old. The method must be called again in 3-5 seconds after a staking transaction is sent
 getTonWalletStakingInfo = TonWalletStakingInfo;
+
+//@description Returns a transaction for staking of TON Grams from the TON wallet of the current user; can be used only if getOption("can_use_ton_wallet_staking").
+//-The staked amount is 1000000000 less than the amount attached to the transaction; the rest will be returned to the wallet
+//@amount The amount to be attached to the transaction, in the smallest units of TON Grams; must be greater than 1000000000. Ignored if stake_all is true
+//@stake_all Pass true to stake the whole balance of the wallet except the amount reserved for a future withdrawal
+getTonWalletStakeTransaction amount:int64 stake_all:Bool = TonWalletStakingTransaction;
 
 
 //@description Returns active TON Connect sessions; can be used only if getOption("can_use_ton_wallet")
