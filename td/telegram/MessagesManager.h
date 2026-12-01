@@ -857,6 +857,9 @@ class MessagesManager final : public Actor {
   td_api::object_ptr<td_api::message> get_dialog_event_log_message_object(
       DialogId dialog_id, tl_object_ptr<telegram_api::Message> &&message, DialogId &sender_dialog_id);
 
+  td_api::object_ptr<td_api::message> get_export_message_object(
+      DialogId dialog_id, telegram_api::object_ptr<telegram_api::Message> &&message);
+
   td_api::object_ptr<td_api::businessMessage> get_business_message_object(
       telegram_api::object_ptr<telegram_api::Message> &&message,
       telegram_api::object_ptr<telegram_api::Message> &&reply_to_message);
@@ -3615,6 +3618,8 @@ class MessagesManager final : public Actor {
   const char *debug_last_get_channel_difference_source_ = "unknown";
 
   double start_time_ = 0;
+  // the objects of exported messages are never sent to the application, so their chats needn't be known to it
+  bool is_converting_export_message_ = false;
   bool is_inited_ = false;
   int init_state_ = 0;
   int create_folders_source_ = 0;

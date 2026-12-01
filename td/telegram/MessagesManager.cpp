@@ -17249,6 +17249,9 @@ void MessagesManager::close_dialog(Dialog *d) {
 }
 
 int64 MessagesManager::get_chat_id_object(DialogId dialog_id, const char *source) const {
+  if (is_converting_export_message_) {
+    return dialog_id.get();
+  }
   const Dialog *d = get_dialog(dialog_id);
   if (d == nullptr) {
     if (dialog_id != DialogId()) {
@@ -20440,6 +20443,83 @@ td_api::object_ptr<td_api::message> MessagesManager::get_dialog_event_log_messag
       via_bot_user_id, get_message_guest_sender_object(m), 0, m->sender_boost_count, m->sender_rank,
       m->paid_message_star_count, m->author_signature, 0, 0, get_restriction_info_object(m->restriction_reasons),
       m->summary_from_language, std::move(content), nullptr, std::move(reply_markup), 0, m->chat_instance);
+}
+
+td_api::object_ptr<td_api::message> MessagesManager::get_export_message_object(
+    DialogId dialog_id, telegram_api::object_ptr<telegram_api::Message> &&message) {
+  auto dialog_message = create_message(
+      td_, parse_telegram_api_message(td_, std::move(message), false, false, "get_export_message_object"), false,
+      "get_export_message_object");
+  Message *m = dialog_message.second.get();
+  if (m == nullptr || dialog_message.first != dialog_id) {
+    return nullptr;
+  }
+  // the exported chat, such as a left channel, and the chats the message refers to needn't be known, so no chat is
+  // created for them
+  is_converting_export_message_ = true;
+  auto sender =
+      get_message_sender_object_const(td_, m->sender_user_id, m->sender_dialog_id, "get_export_message_object");
+  auto forward_info =
+      m->forward_info == nullptr ? nullptr : m->forward_info->get_message_forward_info_object(td_, false);
+  auto import_info = m->forward_info == nullptr ? nullptr : m->forward_info->get_message_import_info_object();
+  // all reactions are exported, including the ones that aren't available in the chat anymore
+  bool is_visible_reply_info = is_visible_message_reply_info(dialog_id, m);
+  bool has_reactions = m->reactions != nullptr && !m->reactions->are_empty();
+  td_api::object_ptr<td_api::messageInteractionInfo> interaction_info;
+  if (m->view_count != 0 || m->forward_count != 0 || is_visible_reply_info || has_reactions) {
+    td_api::object_ptr<td_api::messageReplyInfo> reply_info;
+    if (is_visible_reply_info) {
+      auto expected_dialog_id = m->reply_info.is_comment_ ? DialogId(m->reply_info.channel_id_) : dialog_id;
+      const Dialog *d = get_dialog(expected_dialog_id);
+      reply_info =
+          m->reply_info.get_message_reply_info_object(td_, d != nullptr ? d->last_read_inbox_message_id : MessageId());
+    }
+    td_api::object_ptr<td_api::messageReactions> reactions;
+    if (has_reactions) {
+      UserId my_user_id;
+      UserId peer_user_id;
+      if (dialog_id.get_type() == DialogType::User) {
+        my_user_id = td_->user_manager_->get_my_id();
+        peer_user_id = dialog_id.get_user_id();
+      }
+      reactions = m->reactions->get_message_reactions_object(td_, my_user_id, peer_user_id);
+    }
+    interaction_info = td_api::make_object<td_api::messageInteractionInfo>(m->view_count, m->forward_count,
+                                                                           std::move(reply_info), std::move(reactions));
+  }
+  auto via_bot_user_id =
+      td_->user_manager_->get_user_id_object(m->via_bot_user_id, "get_export_message_object via_bot_user_id");
+  auto reply_to = [&]() -> td_api::object_ptr<td_api::MessageReplyTo> {
+    if (!m->replied_message_info.is_empty()) {
+      if (!m->replied_message_info.is_external() &&
+          m->replied_message_info.get_same_chat_reply_to_message_id(false) == MessageId()) {
+        return nullptr;
+      }
+      return m->replied_message_info.get_message_reply_to_message_object(td_, dialog_id, m->message_id);
+    }
+    if (m->reply_to_story_full_id.is_valid()) {
+      return td_api::make_object<td_api::messageReplyToStory>(
+          get_chat_id_object(m->reply_to_story_full_id.get_dialog_id(),
+                             "get_export_message_object messageReplyToStory"),
+          m->reply_to_story_full_id.get_story_id().get());
+    }
+    return nullptr;
+  }();
+  auto reply_markup = get_reply_markup_object(td_->user_manager_.get(), m->reply_markup);
+  auto content = get_message_message_content_object(dialog_id, m);
+  auto edit_date = get_message_shown_edit_date(m);
+
+  auto result = td_api::make_object<td_api::message>(
+      m->message_id.get(), std::move(sender), nullptr, get_chat_id_object(dialog_id, "get_export_message_object"),
+      nullptr, nullptr, m->is_outgoing, m->is_pinned, m->is_from_offline, false, false, m->is_channel_post,
+      m->is_paid_suggested_post_stars, m->is_paid_suggested_post_ton, false, false, m->date, edit_date,
+      std::move(forward_info), std::move(import_info), std::move(interaction_info), Auto(), nullptr, nullptr,
+      std::move(reply_to), nullptr, m->ttl.get_message_self_destruct_type_object(), 0.0, 0.0, via_bot_user_id,
+      get_message_guest_sender_object(m), 0, m->sender_boost_count, m->sender_rank, m->paid_message_star_count,
+      m->author_signature, m->media_album_id, m->effect_id.get(), get_restriction_info_object(m->restriction_reasons),
+      m->summary_from_language, std::move(content), nullptr, std::move(reply_markup), 0, m->chat_instance);
+  is_converting_export_message_ = false;
+  return result;
 }
 
 td_api::object_ptr<td_api::businessMessage> MessagesManager::get_business_message_object(
