@@ -100,6 +100,8 @@ class CommunityManager final : public Actor {
 
   void on_update_community_administrator_count(CommunityId community_id, int32 administrator_count);
 
+  void on_update_community_banned_count(CommunityId community_id, int32 banned_count);
+
   void get_community_add_dialog_requests(CommunityId community_id, const string &offset, int32 limit,
                                          Promise<td_api::object_ptr<td_api::communityAddChatRequests>> &&promise);
 
@@ -124,6 +126,9 @@ class CommunityManager final : public Actor {
   void get_community_administrators(CommunityId community_id,
                                     Promise<td_api::object_ptr<td_api::communityAdministrators>> &&promise);
 
+  void get_community_banned_participants(CommunityId community_id, const string &query, int32 offset, int32 limit,
+                                         Promise<td_api::object_ptr<td_api::communityBannedMembers>> &&promise);
+
   void delete_community(CommunityId community_id, Promise<Unit> &&promise);
 
   FileSourceId get_community_full_file_source_id(CommunityId community_id);
@@ -142,6 +147,8 @@ class CommunityManager final : public Actor {
 
  private:
   static constexpr size_t MAX_TITLE_LENGTH = 128;  // server-side limit for chat title
+
+  static constexpr int32 MAX_GET_COMMUNITY_BANNED_PARTICIPANTS = 200;  // server-side limit
 
   struct Community {
     int64 access_hash = 0;

@@ -21,6 +21,7 @@
 #include "td/telegram/files/FileManager.h"
 #include "td/telegram/Global.h"
 #include "td/telegram/logevent/LogEvent.h"
+#include "td/telegram/MessageSender.h"
 #include "td/telegram/MessagesManager.h"
 #include "td/telegram/misc.h"
 #include "td/telegram/Photo.h"
@@ -713,6 +714,73 @@ class GetCommunityAdministratorsQuery final : public Td::ResultHandler {
     td_->community_manager_->on_update_community_administrator_count(community_id_,
                                                                      narrow_cast<int32>(administrators.size()));
     promise_.set_value(td_api::make_object<td_api::communityAdministrators>(std::move(administrators)));
+  }
+
+  void on_error(Status status) final {
+    promise_.set_error(std::move(status));
+  }
+};
+
+class GetCommunityBannedParticipantsQuery final : public Td::ResultHandler {
+  Promise<td_api::object_ptr<td_api::communityBannedMembers>> promise_;
+  CommunityId community_id_;
+  bool is_full_list_ = false;
+
+ public:
+  explicit GetCommunityBannedParticipantsQuery(Promise<td_api::object_ptr<td_api::communityBannedMembers>> &&promise)
+      : promise_(std::move(promise)) {
+  }
+
+  void send(CommunityId community_id, const string &query, int32 offset, int32 limit) {
+    community_id_ = community_id;
+    is_full_list_ = query.empty();
+    auto input_community = td_->community_manager_->get_input_community(community_id);
+    CHECK(input_community != nullptr);
+    send_query(G()->net_query_creator().create(
+        telegram_api::channels_getParticipants(
+            std::move(input_community), telegram_api::make_object<telegram_api::channelParticipantsKicked>(query),
+            offset, limit, 0),
+        {{community_id}}));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::channels_getParticipants>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    auto participants_ptr = result_ptr.move_as_ok();
+    LOG(INFO) << "Receive result for GetCommunityBannedParticipantsQuery: " << to_string(participants_ptr);
+    if (participants_ptr->get_id() != telegram_api::channels_channelParticipants::ID) {
+      return on_error(Status::Error(500, "Receive unexpected server response"));
+    }
+    auto participants = telegram_api::move_object_as<telegram_api::channels_channelParticipants>(participants_ptr);
+    td_->user_manager_->on_get_users(std::move(participants->users_), "GetCommunityBannedParticipantsQuery");
+    td_->chat_manager_->on_get_chats(std::move(participants->chats_), "GetCommunityBannedParticipantsQuery");
+
+    auto total_count = participants->count_;
+    vector<td_api::object_ptr<td_api::communityBannedMember>> members;
+    for (auto &participant : participants->participants_) {
+      DialogParticipant dialog_participant(std::move(participant), ChannelType::Unknown);
+      if (!dialog_participant.is_valid() || !dialog_participant.status_.is_banned()) {
+        LOG(ERROR) << "Receive " << dialog_participant << " as a banned member of " << community_id_;
+        total_count--;
+        continue;
+      }
+      members.push_back(td_api::make_object<td_api::communityBannedMember>(
+          get_message_sender_object(td_, dialog_participant.dialog_id_, "communityBannedMember"),
+          td_->user_manager_->get_user_id_object(dialog_participant.inviter_user_id_, "communityBannedMember"),
+          dialog_participant.joined_date_));
+    }
+    if (total_count < static_cast<int32>(members.size())) {
+      LOG(ERROR) << "Receive total_count = " << total_count << ", but have at least " << members.size()
+                 << " banned members in " << community_id_;
+      total_count = static_cast<int32>(members.size());
+    }
+    if (is_full_list_) {
+      td_->community_manager_->on_update_community_banned_count(community_id_, total_count);
+    }
+    promise_.set_value(td_api::make_object<td_api::communityBannedMembers>(total_count, std::move(members)));
   }
 
   void on_error(Status status) final {
@@ -2164,6 +2232,15 @@ void CommunityManager::on_update_community_administrator_count(CommunityId commu
   }
 }
 
+void CommunityManager::on_update_community_banned_count(CommunityId community_id, int32 banned_count) {
+  auto community_full = get_community_full_force(community_id, true, "on_update_community_banned_count");
+  if (community_full != nullptr && community_full->banned_count != banned_count) {
+    community_full->banned_count = banned_count;
+    community_full->is_changed = true;
+    update_community_full(community_full, community_id, "on_update_community_banned_count");
+  }
+}
+
 void CommunityManager::get_community_add_dialog_requests(
     CommunityId community_id, const string &offset, int32 limit,
     Promise<td_api::object_ptr<td_api::communityAddChatRequests>> &&promise) {
@@ -2271,6 +2348,29 @@ void CommunityManager::get_community_administrators(
     return promise.set_error(400, "Have not enough rights");
   }
   td_->create_handler<GetCommunityAdministratorsQuery>(std::move(promise))->send(community_id);
+}
+
+void CommunityManager::get_community_banned_participants(
+    CommunityId community_id, const string &query, int32 offset, int32 limit,
+    Promise<td_api::object_ptr<td_api::communityBannedMembers>> &&promise) {
+  if (limit <= 0) {
+    return promise.set_error(400, "Parameter limit must be positive");
+  }
+  if (limit > MAX_GET_COMMUNITY_BANNED_PARTICIPANTS) {
+    limit = MAX_GET_COMMUNITY_BANNED_PARTICIPANTS;
+  }
+  if (offset < 0) {
+    return promise.set_error(400, "Parameter offset must be non-negative");
+  }
+  const auto *c = get_community(community_id);
+  if (c == nullptr) {
+    return promise.set_error(400, "Community not found");
+  }
+  if (!get_community_status(c).can_restrict_members()) {
+    return promise.set_error(400, "Have not enough rights");
+  }
+  td_->create_handler<GetCommunityBannedParticipantsQuery>(std::move(promise))
+      ->send(community_id, query, offset, limit);
 }
 
 void CommunityManager::delete_community(CommunityId community_id, Promise<Unit> &&promise) {

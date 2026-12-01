@@ -4117,6 +4117,14 @@ class CliClient final : public Actor {
       CommunityId community_id;
       get_args(args, community_id);
       send_request(td_api::make_object<td_api::getCommunityAdministrators>(community_id));
+    } else if (op == "gcobm") {
+      CommunityId community_id;
+      string query;
+      int32 offset;
+      string limit;
+      get_args(args, community_id, query, offset, limit);
+      send_request(
+          td_api::make_object<td_api::getCommunityBannedMembers>(community_id, query, offset, as_limit(limit)));
     } else if (op == "DeleteCommunity") {
       CommunityId community_id;
       get_args(args, community_id);

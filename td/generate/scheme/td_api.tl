@@ -3112,6 +3112,17 @@ communityAdministrator user_id:int53 status:CommunityMemberStatus = CommunityAdm
 //@description Represents a list of administrators of a community @administrators List of the administrators
 communityAdministrators administrators:vector<communityAdministrator> = CommunityAdministrators;
 
+//@description Describes a member banned in a community
+//@member_id Identifier of the banned member
+//@banned_by_user_id Identifier of the user who banned the member
+//@ban_date Point in time (Unix timestamp) when the member was banned
+communityBannedMember member_id:MessageSender banned_by_user_id:int53 ban_date:int32 = CommunityBannedMember;
+
+//@description Represents a list of members banned in a community
+//@total_count Approximate total number of banned members found
+//@members List of the banned members
+communityBannedMembers total_count:int32 members:vector<communityBannedMember> = CommunityBannedMembers;
+
 
 //@description Contains description of user rating
 //@level The level of the user; may be negative
@@ -13517,6 +13528,13 @@ getCommunityMemberChats community_id:int53 member_id:MessageSender = CommunityMe
 
 //@description Returns the list of administrators of a community; requires administrator privileges in the community @community_id Identifier of the community
 getCommunityAdministrators community_id:int53 = CommunityAdministrators;
+
+//@description Returns members banned in a community; requires can_ban_members administrator right in the community
+//@community_id Identifier of the community
+//@query Query to search for
+//@offset Number of members to skip
+//@limit The maximum number of members to be returned; up to 200
+getCommunityBannedMembers community_id:int53 query:string offset:int32 limit:int32 = CommunityBannedMembers;
 
 //@description Deletes a community; requires owner privileges @community_id Identifier of the community
 deleteCommunity community_id:int53 = Ok;
