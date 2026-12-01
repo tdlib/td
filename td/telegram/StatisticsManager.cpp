@@ -1041,7 +1041,7 @@ void StatisticsManager::on_get_public_forwards(
     }
   }
   if (total_count < static_cast<int32>(result.size())) {
-    LOG(ERROR) << "Receive " << result.size() << " valid story sorwards out of " << total_count;
+    LOG(ERROR) << "Receive " << result.size() << " valid story forwards out of " << total_count;
     total_count = static_cast<int32>(result.size());
   }
   promise.set_value(
