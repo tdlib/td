@@ -710,6 +710,8 @@ class GetCommunityAdministratorsQuery final : public Td::ResultHandler {
           td_->user_manager_->get_user_id_object(dialog_participant.dialog_id_.get_user_id(), "communityAdministrator"),
           dialog_participant.status_.get_community_member_status_object()));
     }
+    td_->community_manager_->on_update_community_administrator_count(community_id_,
+                                                                     narrow_cast<int32>(administrators.size()));
     promise_.set_value(td_api::make_object<td_api::communityAdministrators>(std::move(administrators)));
   }
 
@@ -2151,6 +2153,15 @@ void CommunityManager::on_change_community_dialogs(CommunityId community_id, Pro
                           promise.set_value(Unit());
                         }),
                         "on_change_community_dialogs");
+}
+
+void CommunityManager::on_update_community_administrator_count(CommunityId community_id, int32 administrator_count) {
+  auto community_full = get_community_full_force(community_id, true, "on_update_community_administrator_count");
+  if (community_full != nullptr && community_full->administrator_count != administrator_count) {
+    community_full->administrator_count = administrator_count;
+    community_full->is_changed = true;
+    update_community_full(community_full, community_id, "on_update_community_administrator_count");
+  }
 }
 
 void CommunityManager::get_community_add_dialog_requests(

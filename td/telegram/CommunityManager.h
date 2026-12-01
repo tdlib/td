@@ -98,6 +98,8 @@ class CommunityManager final : public Actor {
 
   void on_change_community_dialogs(CommunityId community_id, Promise<Unit> &&promise);
 
+  void on_update_community_administrator_count(CommunityId community_id, int32 administrator_count);
+
   void get_community_add_dialog_requests(CommunityId community_id, const string &offset, int32 limit,
                                          Promise<td_api::object_ptr<td_api::communityAddChatRequests>> &&promise);
 
