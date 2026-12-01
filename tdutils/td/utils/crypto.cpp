@@ -411,10 +411,15 @@ class Evp {
 
   void decrypt(const uint8 *src, uint8 *dst, int size) {
     CHECK(size % AES_BLOCK_SIZE == 0);
+#if OPENSSL_VERSION_NUMBER >= 0x30000000L && !defined(LIBRESSL_VERSION_NUMBER)
+    int res = EVP_Cipher(ctx_, dst, src, static_cast<unsigned int>(size));
+    LOG_IF(FATAL, res != size);
+#else
     int len;
     int res = EVP_DecryptUpdate(ctx_, dst, &len, src, size);
     LOG_IF(FATAL, res != 1);
     CHECK(len == size);
+#endif
   }
 
  private:
