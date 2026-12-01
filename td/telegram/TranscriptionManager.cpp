@@ -74,6 +74,7 @@ class GetTranscriptionLangsQuery final : public Td::ResultHandler {
 
 class GetTranscriptionModelsQuery final : public Td::ResultHandler {
   Promise<td_api::object_ptr<td_api::speechRecognitionModels>> promise_;
+  int32 version_ = 0;
 
  public:
   explicit GetTranscriptionModelsQuery(Promise<td_api::object_ptr<td_api::speechRecognitionModels>> &&promise)
@@ -81,6 +82,7 @@ class GetTranscriptionModelsQuery final : public Td::ResultHandler {
   }
 
   void send(int32 version) {
+    version_ = version;
     send_query(G()->net_query_creator().create(telegram_api::messages_getTranscriptionModels(version)));
   }
 
@@ -92,7 +94,7 @@ class GetTranscriptionModelsQuery final : public Td::ResultHandler {
 
     auto models = result_ptr.move_as_ok();
     LOG(INFO) << "Receive result for GetTranscriptionModelsQuery: " << to_string(models);
-    promise_.set_value(td_->transcription_manager_->get_speech_recognition_models_object(std::move(models)));
+    promise_.set_value(td_->transcription_manager_->get_speech_recognition_models_object(version_, std::move(models)));
   }
 
   void on_error(Status status) final {
@@ -686,10 +688,11 @@ FileSourceId TranscriptionManager::get_speech_recognition_models_file_source_id(
 }
 
 td_api::object_ptr<td_api::speechRecognitionModels> TranscriptionManager::get_speech_recognition_models_object(
-    vector<telegram_api::object_ptr<telegram_api::transcriptionModel>> &&models) const {
+    int32 version, vector<telegram_api::object_ptr<telegram_api::transcriptionModel>> &&models) {
   vector<td_api::object_ptr<td_api::speechRecognitionModel>> result;
   td_api::object_ptr<td_api::document> language_detection_model;
   td_api::object_ptr<td_api::document> voice_activity_detection_model;
+  vector<FileId> file_ids;
   for (auto &model : models) {
     td::remove_if(model->languages_, [](const string &language_code) { return language_code.empty(); });
     td_api::object_ptr<td_api::document> *special_model = nullptr;
@@ -714,6 +717,7 @@ td_api::object_ptr<td_api::speechRecognitionModels> TranscriptionManager::get_sp
       LOG(ERROR) << "Receive invalid speech recognition model " << parsed_document;
       continue;
     }
+    append(file_ids, Document(Document::Type::General, parsed_document.file_id).get_file_ids(td_));
     auto document = td_->documents_manager_->get_document_object(parsed_document.file_id, PhotoFormat::Jpeg);
     if (special_model != nullptr) {
       *special_model = std::move(document);
@@ -722,6 +726,14 @@ td_api::object_ptr<td_api::speechRecognitionModels> TranscriptionManager::get_sp
           std::move(document), std::move(model->languages_), model->version_));
     }
   }
+
+  auto &registered_file_ids = speech_recognition_models_registered_file_ids_[version];
+  if (registered_file_ids != file_ids) {
+    td_->file_manager_->change_files_source(get_speech_recognition_models_file_source_id(version), registered_file_ids,
+                                            file_ids, "get_speech_recognition_models_object");
+    registered_file_ids = std::move(file_ids);
+  }
+
   return td_api::make_object<td_api::speechRecognitionModels>(std::move(result), std::move(language_detection_model),
                                                               std::move(voice_activity_detection_model));
 }

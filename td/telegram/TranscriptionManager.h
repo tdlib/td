@@ -66,7 +66,7 @@ class TranscriptionManager final : public Actor {
                                      Promise<td_api::object_ptr<td_api::speechRecognitionModels>> &&promise);
 
   td_api::object_ptr<td_api::speechRecognitionModels> get_speech_recognition_models_object(
-      vector<telegram_api::object_ptr<telegram_api::transcriptionModel>> &&models) const;
+      int32 version, vector<telegram_api::object_ptr<telegram_api::transcriptionModel>> &&models);
 
   void reload_speech_recognition_models(int32 version, Promise<Unit> &&promise);
 
@@ -177,6 +177,7 @@ class TranscriptionManager final : public Actor {
   FlatHashMap<FileUploadId, AudioFileTranscription, FileUploadIdHash> audio_file_transcriptions_;
 
   FlatHashMap<int32, FileSourceId> speech_recognition_models_file_source_ids_;
+  FlatHashMap<int32, vector<FileId>> speech_recognition_models_registered_file_ids_;
 };
 
 }  // namespace td
