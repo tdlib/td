@@ -1369,6 +1369,7 @@ void ConfigManager::process_app_config(tl_object_ptr<telegram_api::JSONValue> &c
       {"can_edit_factcheck", "can_edit_fact_check"},
       {"channel_revenue_withdrawal_enabled", "can_withdraw_chat_revenue"},
       {"message_primary_edited_date", "show_message_edit_date_by_default"},
+      {"onchain_stargift_offers_enabled", "can_send_on_chain_gift_purchase_offers"},
       {"premium_gift_attach_menu_icon", "gift_premium_from_attachment_menu"},
       {"premium_gift_text_field_icon", "gift_premium_from_input_field"},
       {"settings_display_passkeys", "can_use_login_passkey"},
