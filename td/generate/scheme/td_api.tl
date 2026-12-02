@@ -13559,7 +13559,8 @@ getGroupsInCommon user_id:int53 offset_chat_id:int53 limit:int32 = Chats;
 getChatHistory chat_id:int53 from_message_id:int53 offset:int32 limit:int32 only_local:Bool = Messages;
 
 //@description Returns messages from the news feed in reverse chronological order. The news feed contains messages from all channels joined by the current user,
-//-including the channels hidden from chat lists, or only from the channels in a chat folder
+//-including the channels hidden from chat lists, or only from the channels in a chat folder.
+//-Can be used only if getOption("is_news_feed_available"). If getOption("need_premium_for_news_feed"), then the method can be used only by Telegram Premium users
 //@chat_folder_id Identifier of the chat folder, messages from channels in which must be returned; pass 0 to get messages from all joined channels
 //@from_position Position of the message starting from which messages must be returned; pass null to get results from the newest message. Ignored if from_read_position is true
 //@from_read_position Pass true to get results starting from the position of the last read message
@@ -13573,12 +13574,14 @@ getNewsFeed chat_folder_id:int32 from_position:newsFeedPosition from_read_positi
 //@position Position of the last read message in the news feed
 readNewsFeed chat_folder_id:int32 position:newsFeedPosition = Ok;
 
-//@description Returns recommended messages from channels for the news feed. Each call returns new messages, which weren't returned before
+//@description Returns recommended messages from channels for the news feed. Each call returns new messages, which weren't returned before.
+//-Can be used only if getOption("is_news_feed_available"). If getOption("need_premium_for_news_feed"), then the method can be used only by Telegram Premium users
 //@limit The maximum number of messages to be returned; 1-200
 //@refresh Pass true if the user explicitly requested to refresh the recommendations
 getRecommendedNewsFeed limit:int32 refresh:Bool = NewsFeedRecommendations;
 
-//@description Returns recommended messages from channels for the news feed, which are relevant to a query. Each call returns new messages, which weren't returned before
+//@description Returns recommended messages from channels for the news feed, which are relevant to a query. Each call returns new messages, which weren't returned before.
+//-Can be used only if getOption("is_news_feed_available"). If getOption("need_premium_for_news_feed"), then the method can be used only by Telegram Premium users
 //@query Query to search for; must be non-empty
 //@limit The maximum number of messages to be returned; 1-200
 searchRecommendedNewsFeed query:string limit:int32 = NewsFeedRecommendations;
@@ -15600,7 +15603,8 @@ joinChat chat_id:int53 = ChatJoinResult;
 leaveChat chat_id:int53 = Ok;
 
 //@description Changes whether a channel chat is hidden from chat lists, so that only its messages are shown in the news feed.
-//-If the current user isn't a member of the channel, then the channel can only be hidden, and the user joins it
+//-If the current user isn't a member of the channel, then the channel can only be hidden, and the user joins it.
+//-Can be used only if getOption("is_news_feed_available"). If getOption("need_premium_for_news_feed"), then the method can be used only by Telegram Premium users
 //@chat_id Chat identifier of the channel
 //@is_hidden_from_chat_lists Pass true to hide the channel from chat lists; pass false to show it in chat lists
 toggleChatIsHiddenFromChatLists chat_id:int53 is_hidden_from_chat_lists:Bool = Ok;
