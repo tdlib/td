@@ -16902,7 +16902,7 @@ Status MessagesManager::view_messages(DialogId dialog_id, vector<MessageId> mess
   }
   if (pending_message_views_.count(dialog_id) != 0) {
     pending_message_views_timeout_.add_timeout_in(dialog_id.get(), MAX_MESSAGE_VIEW_DELAY);
-    if (is_dialog_history) {
+    if (is_dialog_history || source == MessageSource::NewsFeed || source == MessageSource::Story) {
       pending_message_views_[dialog_id].increment_view_counter_ = true;
     }
   }
