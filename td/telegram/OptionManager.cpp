@@ -226,6 +226,14 @@ OptionManager::OptionManager(Td *td)
   set_default_integer_option("ton_wallet_gasless_transfer_amount_min", 100000000);
   set_default_integer_option("ton_wallet_gasless_transfer_daily_count_max", 0);
   set_default_integer_option("secondary_bot_username_count_max", 2);
+  set_default_integer_option("basic_group_size_max", is_test_dc ? 50 : 200);
+  set_default_integer_option("supergroup_size_max", is_test_dc ? 500 : 200000);
+  set_default_integer_option("forwarded_message_count_max", 100);
+  set_default_integer_option("call_connect_timeout_ms", 30000);
+  set_default_integer_option("call_packet_timeout_ms", 10000);
+  set_default_integer_option("chat_folder_new_chats_update_period", is_test_dc ? 60 : 300);
+  set_default_integer_option("story_viewers_expiration_delay", 86400);
+  set_default_integer_option("gift_resale_search_gift_count_max", 5);
 
   if (options.isset("my_phone_number") || !options.isset("my_id")) {
     update_premium_options();
