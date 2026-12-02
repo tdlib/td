@@ -350,6 +350,8 @@ void NewsFeedManager::read_news_feed(int32 chat_folder_id, td_api::object_ptr<td
                                      Promise<Unit> &&promise) {
   TRY_STATUS_PROMISE(promise, check_chat_folder_id(chat_folder_id));
   TRY_RESULT_PROMISE(promise, max_position, get_input_feed_position(position));
+  td_->messages_manager_->read_news_feed_dialogs(DialogFilterId(chat_folder_id), position->date_,
+                                                 DialogId(position->chat_id_), MessageId(position->message_id_));
   td_->create_handler<ReadFeedQuery>(std::move(promise))->send(chat_folder_id, std::move(max_position));
 }
 

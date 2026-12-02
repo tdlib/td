@@ -9430,6 +9430,55 @@ void MessagesManager::read_history_inbox(DialogId dialog_id, MessageId max_messa
   }
 }
 
+void MessagesManager::read_news_feed_dialogs(DialogFilterId dialog_filter_id, int32 max_date, DialogId max_dialog_id,
+                                             MessageId max_message_id) {
+  if (td_->auth_manager_->is_bot()) {
+    return;
+  }
+
+  for (auto channel_id : td_->chat_manager_->get_joined_broadcast_channel_ids()) {
+    DialogId dialog_id(channel_id);
+    auto *d = get_dialog(dialog_id);
+    if (d == nullptr) {
+      continue;
+    }
+    if (dialog_filter_id.is_valid()) {
+      DialogFilterDialogInfo dialog_info;
+      dialog_info.dialog_id_ = dialog_id;
+      dialog_info.folder_id_ = d->folder_id;
+      dialog_info.is_muted_ = is_dialog_muted(d);
+      if (!td_->dialog_filter_manager_->need_dialog_in_news_feed(dialog_filter_id, dialog_info)) {
+        continue;
+      }
+    }
+    if (d->last_read_inbox_message_id >= d->last_new_message_id) {
+      continue;
+    }
+
+    bool is_max_dialog = dialog_id == max_dialog_id;
+    auto read_max_date = dialog_id.get() <= max_dialog_id.get() ? max_date : max_date - 1;
+    MessageId read_message_id;
+    const auto *last_message = get_message(d, d->last_message_id);
+    if (last_message != nullptr && last_message->date <= read_max_date) {
+      read_message_id = d->last_new_message_id;
+    } else {
+      read_message_id = d->ordered_messages.find_message_by_date(read_max_date, get_get_message_date(d));
+      if (read_message_id.is_valid() && !(is_max_dialog && read_message_id >= max_message_id)) {
+        auto it = d->ordered_messages.get_const_iterator(read_message_id);
+        CHECK(*it != nullptr);
+        read_message_id = (*it)->have_next() ? read_message_id.get_prev_server_message_id() : MessageId();
+      }
+    }
+    if (is_max_dialog && read_message_id > max_message_id) {
+      // messages sent at the same date after the specified message must not be read
+      read_message_id = max_message_id;
+    }
+    if (read_message_id > d->last_read_inbox_message_id) {
+      read_history_inbox(d, read_message_id, -1, "read_news_feed_dialogs");
+    }
+  }
+}
+
 void MessagesManager::read_history_inbox(Dialog *d, MessageId max_message_id, int32 unread_count, const char *source) {
   if (td_->auth_manager_->is_bot()) {
     return;
