@@ -26580,34 +26580,17 @@ bool MessagesManager::is_message_notification_disabled(const Dialog *d, const Me
 }
 
 bool MessagesManager::is_dialog_message_notification_disabled(DialogId dialog_id, int32 message_date) const {
-  switch (dialog_id.get_type()) {
-    case DialogType::User:
-      break;
-    case DialogType::Chat:
-      if (!td_->chat_manager_->get_chat_is_active(dialog_id.get_chat_id())) {
-        return true;
-      }
-      break;
-    case DialogType::Channel:
-      if (!td_->chat_manager_->get_channel_status(dialog_id.get_channel_id()).is_member() ||
-          message_date < td_->chat_manager_->get_channel_date(dialog_id.get_channel_id())) {
-        return true;
-      }
-      break;
-    case DialogType::SecretChat:
-      if (td_->user_manager_->get_secret_chat_state(dialog_id.get_secret_chat_id()) == SecretChatState::Closed) {
-        return true;
-      }
-      break;
-    case DialogType::None:
-    default:
-      UNREACHABLE();
-  }
-  if (message_date < authorization_date_) {
+  if (message_date < authorization_date_ || td_->dialog_manager_->is_dialog_removed_from_dialog_list(dialog_id)) {
     return true;
   }
-
-  return false;
+  switch (dialog_id.get_type()) {
+    case DialogType::Channel:
+      return message_date < td_->chat_manager_->get_channel_date(dialog_id.get_channel_id());
+    case DialogType::SecretChat:
+      return td_->user_manager_->get_secret_chat_state(dialog_id.get_secret_chat_id()) == SecretChatState::Closed;
+    default:
+      return false;
+  }
 }
 
 bool MessagesManager::may_need_message_notification(const Dialog *d, const Message *m) const {
