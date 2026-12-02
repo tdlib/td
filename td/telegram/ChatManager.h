@@ -219,6 +219,8 @@ class ChatManager final : public Actor {
 
   void remove_inactive_channel(ChannelId channel_id);
 
+  vector<ChannelId> get_joined_broadcast_channel_ids() const;
+
   void register_message_channels(MessageFullId message_full_id, vector<ChannelId> channel_ids);
 
   void unregister_message_channels(MessageFullId message_full_id, vector<ChannelId> channel_ids);
@@ -984,6 +986,8 @@ class ChatManager final : public Actor {
 
   bool inactive_channel_ids_inited_ = false;
   vector<ChannelId> inactive_channel_ids_;
+
+  FlatHashSet<ChannelId, ChannelIdHash> joined_broadcast_channel_ids_;
 
   FlatHashMap<ChatId, vector<Promise<Unit>>, ChatIdHash> load_chat_from_database_queries_;
   FlatHashSet<ChatId, ChatIdHash> loaded_from_database_chats_;
