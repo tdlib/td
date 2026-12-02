@@ -10053,11 +10053,12 @@ void UserManager::update_user(User *u, UserId user_id, bool from_binlog, bool fr
     u->is_being_updated = false;
   };
 
+  auto is_bot = td_->auth_manager_->is_bot();
   if (user_id == get_my_id()) {
     if (td_->option_manager_->get_option_boolean("is_premium") != u->is_premium) {
       td_->option_manager_->set_option_boolean("is_premium", u->is_premium);
       send_closure(td_->config_manager_, &ConfigManager::request_config, true);
-      if (!td_->auth_manager_->is_bot()) {
+      if (!is_bot) {
         td_->reaction_manager_->reload_reaction_list(ReactionListType::Top, "update_user is_premium");
         td_->messages_manager_->update_is_translatable(u->is_premium);
       }
@@ -10103,36 +10104,44 @@ void UserManager::update_user(User *u, UserId user_id, bool from_binlog, bool fr
     u->is_is_deleted_changed = false;
   }
   if (u->is_is_premium_changed) {
-    send_closure_later(td_->story_manager_actor_, &StoryManager::on_dialog_active_stories_order_updated,
-                       DialogId(user_id), "update_user is_premium", false);
+    if (!is_bot) {
+      send_closure_later(td_->story_manager_actor_, &StoryManager::on_dialog_active_stories_order_updated,
+                         DialogId(user_id), "update_user is_premium", false);
+    }
     u->is_is_premium_changed = false;
   }
   if (u->is_name_changed) {
     auto messages_manager = td_->messages_manager_.get();
     messages_manager->on_dialog_title_updated(DialogId(user_id));
-    for_each_secret_chat_with_user(user_id, [messages_manager](SecretChatId secret_chat_id) {
-      messages_manager->on_dialog_title_updated(DialogId(secret_chat_id));
-    });
+    if (!is_bot) {
+      for_each_secret_chat_with_user(user_id, [messages_manager](SecretChatId secret_chat_id) {
+        messages_manager->on_dialog_title_updated(DialogId(secret_chat_id));
+      });
+    }
     u->is_name_changed = false;
   }
   if (u->is_photo_changed) {
     auto messages_manager = td_->messages_manager_.get();
     messages_manager->on_dialog_photo_updated(DialogId(user_id));
-    for_each_secret_chat_with_user(user_id, [messages_manager](SecretChatId secret_chat_id) {
-      messages_manager->on_dialog_photo_updated(DialogId(secret_chat_id));
-    });
+    if (!is_bot) {
+      for_each_secret_chat_with_user(user_id, [messages_manager](SecretChatId secret_chat_id) {
+        messages_manager->on_dialog_photo_updated(DialogId(secret_chat_id));
+      });
+    }
     u->is_photo_changed = false;
   }
   if (u->is_accent_color_changed) {
     auto messages_manager = td_->messages_manager_.get();
     messages_manager->on_dialog_accent_colors_updated(DialogId(user_id));
-    for_each_secret_chat_with_user(user_id, [messages_manager](SecretChatId secret_chat_id) {
-      messages_manager->on_dialog_accent_colors_updated(DialogId(secret_chat_id));
-    });
+    if (!is_bot) {
+      for_each_secret_chat_with_user(user_id, [messages_manager](SecretChatId secret_chat_id) {
+        messages_manager->on_dialog_accent_colors_updated(DialogId(secret_chat_id));
+      });
+    }
     u->is_accent_color_changed = false;
   }
   if (u->is_phone_number_changed) {
-    if (!u->phone_number.empty() && !td_->auth_manager_->is_bot()) {
+    if (!u->phone_number.empty() && !is_bot) {
       resolved_phone_numbers_[u->phone_number] = user_id;
     }
     u->is_phone_number_changed = false;
@@ -10158,7 +10167,7 @@ void UserManager::update_user(User *u, UserId user_id, bool from_binlog, bool fr
                        DialogId(user_id), "update_user stories_hidden", false);
     u->is_stories_hidden_changed = false;
   }
-  if (!td_->auth_manager_->is_bot()) {
+  if (!is_bot) {
     if (u->restriction_reasons.empty()) {
       restricted_user_ids_.erase(user_id);
     } else {
@@ -10183,9 +10192,11 @@ void UserManager::update_user(User *u, UserId user_id, bool from_binlog, bool fr
 
     auto messages_manager = td_->messages_manager_.get();
     messages_manager->on_dialog_emoji_status_updated(DialogId(user_id));
-    for_each_secret_chat_with_user(user_id, [messages_manager](SecretChatId secret_chat_id) {
-      messages_manager->on_dialog_emoji_status_updated(DialogId(secret_chat_id));
-    });
+    if (!is_bot) {
+      for_each_secret_chat_with_user(user_id, [messages_manager](SecretChatId secret_chat_id) {
+        messages_manager->on_dialog_emoji_status_updated(DialogId(secret_chat_id));
+      });
+    }
     u->is_emoji_status_changed = false;
   } else if (u->is_emoji_status_changed) {
     LOG(DEBUG) << "Emoji status for " << user_id << " has changed";
@@ -10193,7 +10204,7 @@ void UserManager::update_user(User *u, UserId user_id, bool from_binlog, bool fr
     u->is_emoji_status_changed = false;
   }
 
-  if (u->is_deleted) {
+  if (u->is_deleted && !is_bot) {
     td_->inline_queries_manager_->remove_recent_inline_bot(user_id, Promise<>());
   }
   if (from_binlog || from_database) {

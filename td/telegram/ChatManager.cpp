@@ -5302,6 +5302,7 @@ void ChatManager::update_chat(Chat *c, ChatId chat_id, bool from_binlog, bool fr
     c->is_being_updated = false;
   };
 
+  auto is_bot = td_->auth_manager_->is_bot();
   bool need_update_chat_full = false;
   if (c->is_photo_changed) {
     td_->messages_manager_->on_dialog_photo_updated(DialogId(chat_id));
@@ -5328,7 +5329,9 @@ void ChatManager::update_chat(Chat *c, ChatId chat_id, bool from_binlog, bool fr
     c->is_default_permissions_changed = false;
   }
   if (c->is_is_active_changed) {
-    update_dialogs_for_discussion(DialogId(chat_id), is_suitable_discussion_chat(c));
+    if (!is_bot) {
+      update_dialogs_for_discussion(DialogId(chat_id), is_suitable_discussion_chat(c));
+    }
     c->is_is_active_changed = false;
     td_->messages_manager_->on_dialog_access_updated(DialogId(chat_id));
   }
@@ -5337,8 +5340,10 @@ void ChatManager::update_chat(Chat *c, ChatId chat_id, bool from_binlog, bool fr
       td_->messages_manager_->drop_dialog_pending_join_requests(DialogId(chat_id));
     }
     if (!from_database) {
-      // if the chat is empty, this can add it to a chat list or remove it from a chat list
-      send_closure_later(G()->messages_manager(), &MessagesManager::try_update_dialog_pos, DialogId(chat_id));
+      if (!is_bot) {
+        // if the chat is empty, this can add it to a chat list or remove it from a chat list
+        send_closure_later(G()->messages_manager(), &MessagesManager::try_update_dialog_pos, DialogId(chat_id));
+      }
 
       if (c->is_update_basic_group_sent) {
         // reload the chat to repair its status if it is changed back after receiving of outdated data
@@ -5462,12 +5467,12 @@ void ChatManager::update_channel(Channel *c, ChannelId channel_id, bool from_bin
       channel_unban_timeout_.cancel_timeout(channel_id.get());
     }
 
-    update_dialogs_for_discussion(DialogId(channel_id), is_suitable_discussion_channel(c));
-
-    if (!c->status.is_member()) {
-      remove_inactive_channel(channel_id);
-    }
     if (!is_bot) {
+      update_dialogs_for_discussion(DialogId(channel_id), is_suitable_discussion_channel(c));
+
+      if (!c->status.is_member()) {
+        remove_inactive_channel(channel_id);
+      }
       if (c->status.is_member() && !c->is_megagroup) {
         joined_broadcast_channel_ids_.insert(channel_id);
       } else {
@@ -5495,7 +5500,7 @@ void ChatManager::update_channel(Channel *c, ChannelId channel_id, bool from_bin
   }
   if (c->is_default_permissions_changed) {
     td_->messages_manager_->on_dialog_default_permissions_updated(DialogId(channel_id));
-    if (c->default_permissions != RestrictedRights::restrict_all()) {
+    if (!is_bot && c->default_permissions != RestrictedRights::restrict_all()) {
       td_->suggested_action_manager_->remove_dialog_suggested_action(
           SuggestedAction{SuggestedAction::Type::ConvertToGigagroup, DialogId(channel_id)});
     }
@@ -5523,7 +5528,9 @@ void ChatManager::update_channel(Channel *c, ChannelId channel_id, bool from_bin
     c->is_noforwards_changed = false;
   }
   if (c->is_is_forum_changed) {
-    update_dialogs_for_discussion(DialogId(channel_id), is_suitable_discussion_channel(c));
+    if (!is_bot) {
+      update_dialogs_for_discussion(DialogId(channel_id), is_suitable_discussion_channel(c));
+    }
     td_->messages_manager_->on_update_dialog_is_forum(DialogId(channel_id), c->is_forum, c->is_forum_tabs);
     c->is_is_forum_changed = false;
   }
@@ -5571,7 +5578,7 @@ void ChatManager::update_channel(Channel *c, ChannelId channel_id, bool from_bin
     td_->dialog_manager_->on_dialog_usernames_received(DialogId(channel_id), c->usernames, true);
   }
 
-  if (!is_channel_public(c) && !c->has_linked_channel) {
+  if (!is_bot && !is_channel_public(c) && !c->has_linked_channel) {
     send_closure_later(G()->messages_manager(), &MessagesManager::on_update_dialog_default_send_message_as_dialog_id,
                        DialogId(channel_id), DialogId(), false);
   }
@@ -7801,8 +7808,9 @@ void ChatManager::on_channel_status_changed(Channel *c, ChannelId channel_id, co
                                             const DialogParticipantStatus &new_status) {
   CHECK(c->is_update_supergroup_sent);
   bool have_channel_full = get_channel_full_const(channel_id) != nullptr;
+  bool is_bot = td_->auth_manager_->is_bot();
 
-  if (old_status.can_post_stories() != new_status.can_post_stories()) {
+  if (!is_bot && old_status.can_post_stories() != new_status.can_post_stories()) {
     td_->story_manager_->update_dialogs_to_send_stories(channel_id, new_status.can_post_stories());
   }
 
@@ -7834,7 +7842,9 @@ void ChatManager::on_channel_status_changed(Channel *c, ChannelId channel_id, co
   }
 
   if (old_status.is_member() != new_status.is_member() || new_status.is_banned()) {
-    td_->dialog_invite_link_manager_->remove_dialog_access_by_invite_link(DialogId(channel_id));
+    if (!is_bot) {
+      td_->dialog_invite_link_manager_->remove_dialog_access_by_invite_link(DialogId(channel_id));
+    }
 
     if ((new_status.is_member() || new_status.is_creator()) && have_channel_full) {
       reload_channel_full(channel_id,
@@ -7846,7 +7856,6 @@ void ChatManager::on_channel_status_changed(Channel *c, ChannelId channel_id, co
     send_closure_later(G()->messages_manager(), &MessagesManager::on_update_dialog_group_call_rights,
                        DialogId(channel_id));
   }
-  bool is_bot = td_->auth_manager_->is_bot();
   if (is_bot && old_status.is_administrator() && !new_status.is_administrator()) {
     td_->dialog_participant_manager_->drop_channel_participant_cache(channel_id);
   }
