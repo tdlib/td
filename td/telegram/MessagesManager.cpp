@@ -31511,7 +31511,7 @@ MessagesManager::Message *MessagesManager::add_message_to_dialog(Dialog *d, uniq
     }
   }
 
-  if (!from_database && !m->is_failed_to_send) {
+  if (!m->is_failed_to_send) {
     update_has_outgoing_messages(dialog_id, m);
   }
 
@@ -31750,7 +31750,7 @@ MessagesManager::Message *MessagesManager::add_scheduled_message_to_dialog(Dialo
     update_sent_message_contents(dialog_id, m);
     update_used_hashtags(dialog_id, m);
   }
-  if (!from_database && !m->is_failed_to_send) {
+  if (!m->is_failed_to_send) {
     update_has_outgoing_messages(dialog_id, m);
   }
 
@@ -35826,7 +35826,9 @@ void MessagesManager::update_has_outgoing_messages(DialogId dialog_id, const Mes
   on_dialog_updated(d->dialog_id, "update_has_outgoing_messages");
 
   if (d->dialog_id.get_type() == DialogType::User) {
-    td_->user_manager_->on_update_user_has_outgoing_messages(d->dialog_id.get_user_id());
+    // use send_closure_later because the chat can be loaded from update_user_full
+    send_closure_later(G()->user_manager(), &UserManager::on_update_user_has_outgoing_messages,
+                       d->dialog_id.get_user_id());
   }
 
   if (d->action_bar != nullptr && d->action_bar->on_outgoing_message()) {
