@@ -40,6 +40,10 @@ class SuggestedPostPrice {
     return type_ == Type::None;
   }
 
+  bool is_gram() const {
+    return type_ == Type::Ton;
+  }
+
   telegram_api::object_ptr<telegram_api::StarsAmount> get_input_stars_amount() const;
 
   td_api::object_ptr<td_api::SuggestedPostPrice> get_suggested_post_price_object() const;

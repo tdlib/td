@@ -47,6 +47,10 @@ class SuggestedPost {
     return schedule_date_;
   }
 
+  bool has_gram_price() const {
+    return price_.is_gram();
+  }
+
   telegram_api::object_ptr<telegram_api::suggestedPost> get_input_suggested_post() const;
 
   td_api::object_ptr<td_api::suggestedPostInfo> get_suggested_post_info_object(bool can_be_accepted,

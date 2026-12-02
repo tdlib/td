@@ -364,6 +364,10 @@ DraftMessage::DraftMessage(Td *td, telegram_api::object_ptr<telegram_api::draftM
   }
   message_effect_id_ = MessageEffectId(draft_message->effect_);
   suggested_post_ = SuggestedPost::get_suggested_post(std::move(draft_message->suggested_post_));
+  if (suggested_post_ != nullptr && suggested_post_->has_gram_price()) {
+    // suggested posts with a price in Grams can't be sent
+    suggested_post_ = nullptr;
+  }
 }
 
 Result<unique_ptr<DraftMessage>> DraftMessage::get_draft_message(

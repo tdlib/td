@@ -109,6 +109,9 @@ void DraftMessage::parse(ParserT &parser) {
   }
   if (has_suggested_post) {
     td::parse(suggested_post_, parser);
+    if (suggested_post_->has_gram_price()) {
+      suggested_post_ = nullptr;
+    }
   }
   if (is_rich_legacy) {
     RichMessage rich_message;
