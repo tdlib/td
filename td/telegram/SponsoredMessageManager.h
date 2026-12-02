@@ -64,7 +64,7 @@ class SponsoredMessageManager final : public Actor {
                                   Promise<td_api::object_ptr<td_api::ReportSponsoredResult>> &&promise);
 
   void get_news_feed_sponsored_messages(bool for_recommendations,
-                                        Promise<td_api::object_ptr<td_api::newsFeedSponsoredMessages>> &&promise);
+                                        Promise<td_api::object_ptr<td_api::newsfeedSponsoredMessages>> &&promise);
 
   void view_news_feed_sponsored_message(int64 local_id, Promise<Unit> &&promise);
 
@@ -122,7 +122,7 @@ class SponsoredMessageManager final : public Actor {
   td_api::object_ptr<td_api::videoMessageAdvertisements> get_video_message_advertisements_object(
       const VideoSponsoredMessages &sponsored_messages) const;
 
-  td_api::object_ptr<td_api::newsFeedSponsoredMessages> get_news_feed_sponsored_messages_object(
+  td_api::object_ptr<td_api::newsfeedSponsoredMessages> get_news_feed_sponsored_messages_object(
       const NewsFeedSponsoredMessages &sponsored_messages) const;
 
   void on_get_dialog_sponsored_messages(
@@ -148,7 +148,7 @@ class SponsoredMessageManager final : public Actor {
   FlatHashMap<int64, MessageFullId> local_id_to_message_full_id_;
   FlatHashMap<int64, unique_ptr<SponsoredContentInfo>> video_ad_infos_;
 
-  vector<Promise<td_api::object_ptr<td_api::newsFeedSponsoredMessages>>> news_feed_sponsored_messages_queries_[2];
+  vector<Promise<td_api::object_ptr<td_api::newsfeedSponsoredMessages>>> news_feed_sponsored_messages_queries_[2];
   FlatHashMap<int64, unique_ptr<SponsoredContentInfo>> news_feed_ad_infos_;
 
   MessageId current_sponsored_message_id_ = MessageId::max();

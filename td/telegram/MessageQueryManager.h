@@ -219,7 +219,7 @@ class MessageQueryManager final : public Actor {
   void send_message_view_metrics(DialogId dialog_id, MessageId message_id, int32 time_in_view_ms,
                                  int32 active_time_in_view_ms, int32 height_to_viewport_ratio_per_mille,
                                  int32 seen_range_ratio_per_mille, MessageSource source,
-                                 td_api::object_ptr<td_api::newsFeedRecommendation> &&recommendation,
+                                 td_api::object_ptr<td_api::newsfeedRecommendation> &&recommendation,
                                  Promise<Unit> &&promise);
 
   void get_message_read_date_from_server(MessageFullId message_full_id,

@@ -1339,8 +1339,8 @@ void ConfigManager::process_app_config(tl_object_ptr<telegram_api::JSONValue> &c
   int32 transcribe_audio_trial_cooldown_until = 0;
   bool need_premium_for_speech_recognition = false;
   bool is_speech_recognition_disabled = false;
-  bool need_premium_for_news_feed = false;
-  bool is_news_feed_available = false;
+  bool need_premium_for_newsfeed = false;
+  bool is_newsfeed_available = false;
   vector<string> business_features;
   bool need_premium_for_new_chat_privacy = true;
   vector<string> starref_start_param_prefixes;
@@ -1864,8 +1864,8 @@ void ConfigManager::process_app_config(tl_object_ptr<telegram_api::JSONValue> &c
       if (key == "news_feed") {
         auto mode = get_json_value_string(std::move(key_value->value_), key);
         if (mode == "enabled" || mode == "premium") {
-          need_premium_for_news_feed = mode == "premium";
-          is_news_feed_available = true;
+          need_premium_for_newsfeed = mode == "premium";
+          is_newsfeed_available = true;
         } else if (mode != "disabled") {
           LOG(ERROR) << "Receive unsupported news_feed = " << mode;
         }
@@ -2244,8 +2244,8 @@ void ConfigManager::process_app_config(tl_object_ptr<telegram_api::JSONValue> &c
   options.set_option_boolean("need_premium_for_new_chat_privacy", need_premium_for_new_chat_privacy);
   options.set_option_boolean("need_premium_for_speech_recognition", need_premium_for_speech_recognition);
   options.set_option_boolean("is_speech_recognition_disabled", is_speech_recognition_disabled);
-  options.set_option_boolean("need_premium_for_news_feed", need_premium_for_news_feed);
-  options.set_option_boolean("is_news_feed_available", is_news_feed_available);
+  options.set_option_boolean("need_premium_for_newsfeed", need_premium_for_newsfeed);
+  options.set_option_boolean("is_newsfeed_available", is_newsfeed_available);
 
   options.set_option_empty("default_ton_blockchain_config");
   options.set_option_empty("default_ton_blockchain_name");

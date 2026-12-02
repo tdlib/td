@@ -31,10 +31,10 @@
 namespace td {
 
 class GetFeedQuery final : public Td::ResultHandler {
-  Promise<td_api::object_ptr<td_api::newsFeed>> promise_;
+  Promise<td_api::object_ptr<td_api::newsfeed>> promise_;
 
  public:
-  explicit GetFeedQuery(Promise<td_api::object_ptr<td_api::newsFeed>> &&promise) : promise_(std::move(promise)) {
+  explicit GetFeedQuery(Promise<td_api::object_ptr<td_api::newsfeed>> &&promise) : promise_(std::move(promise)) {
   }
 
   void send(int32 filter_id, telegram_api::object_ptr<telegram_api::feedPosition> &&offset_position,
@@ -95,10 +95,10 @@ class ReadFeedQuery final : public Td::ResultHandler {
 };
 
 class GetForYouQuery final : public Td::ResultHandler {
-  Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> promise_;
+  Promise<td_api::object_ptr<td_api::newsfeedRecommendations>> promise_;
 
  public:
-  explicit GetForYouQuery(Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> &&promise)
+  explicit GetForYouQuery(Promise<td_api::object_ptr<td_api::newsfeedRecommendations>> &&promise)
       : promise_(std::move(promise)) {
   }
 
@@ -123,10 +123,10 @@ class GetForYouQuery final : public Td::ResultHandler {
 };
 
 class GetInterestCategoriesQuery final : public Td::ResultHandler {
-  Promise<td_api::object_ptr<td_api::newsFeedInterestCategories>> promise_;
+  Promise<td_api::object_ptr<td_api::newsfeedInterestCategories>> promise_;
 
  public:
-  explicit GetInterestCategoriesQuery(Promise<td_api::object_ptr<td_api::newsFeedInterestCategories>> &&promise)
+  explicit GetInterestCategoriesQuery(Promise<td_api::object_ptr<td_api::newsfeedInterestCategories>> &&promise)
       : promise_(std::move(promise)) {
   }
 
@@ -148,10 +148,10 @@ class GetInterestCategoriesQuery final : public Td::ResultHandler {
       case telegram_api::feed_interestCategories::ID: {
         auto interest_categories = telegram_api::move_object_as<telegram_api::feed_interestCategories>(ptr);
         auto categories = transform(std::move(interest_categories->categories_), [](auto &&category) {
-          return td_api::make_object<td_api::newsFeedInterestCategory>(
+          return td_api::make_object<td_api::newsfeedInterestCategory>(
               category->id_, std::move(category->title_), std::move(category->emoji_), category->emoji_document_id_);
         });
-        return promise_.set_value(td_api::make_object<td_api::newsFeedInterestCategories>(
+        return promise_.set_value(td_api::make_object<td_api::newsfeedInterestCategories>(
             std::move(categories), std::move(interest_categories->selected_)));
       }
       default:
@@ -262,24 +262,24 @@ Status NewsFeedManager::check_chat_folder_id(int32 chat_folder_id) {
 }
 
 Result<telegram_api::object_ptr<telegram_api::feedPosition>> NewsFeedManager::get_input_feed_position(
-    const td_api::object_ptr<td_api::newsFeedPosition> &position) {
+    const td_api::object_ptr<td_api::newsfeedPosition> &position) {
   if (position == nullptr) {
-    return Status::Error(400, "News feed position must be non-empty");
+    return Status::Error(400, "Newsfeed position must be non-empty");
   }
   DialogId dialog_id(position->chat_id_);
   if (dialog_id.get_type() != DialogType::Channel) {
-    return Status::Error(400, "Invalid news feed position chat specified");
+    return Status::Error(400, "Invalid newsfeed position chat specified");
   }
   MessageId message_id(position->message_id_);
   if (!message_id.is_server()) {
-    return Status::Error(400, "Invalid news feed position message specified");
+    return Status::Error(400, "Invalid newsfeed position message specified");
   }
   return telegram_api::make_object<telegram_api::feedPosition>(
       position->date_, telegram_api::make_object<telegram_api::peerChannel>(dialog_id.get_channel_id().get()),
       message_id.get_server_message_id().get());
 }
 
-td_api::object_ptr<td_api::newsFeedPosition> NewsFeedManager::get_news_feed_position_object(
+td_api::object_ptr<td_api::newsfeedPosition> NewsFeedManager::get_news_feed_position_object(
     const telegram_api::object_ptr<telegram_api::feedPosition> &position) const {
   if (position == nullptr) {
     return nullptr;
@@ -291,13 +291,13 @@ td_api::object_ptr<td_api::newsFeedPosition> NewsFeedManager::get_news_feed_posi
     return nullptr;
   }
   td_->dialog_manager_->force_create_dialog(dialog_id, "get_news_feed_position_object", true);
-  return td_api::make_object<td_api::newsFeedPosition>(
-      position->date_, td_->dialog_manager_->get_chat_id_object(dialog_id, "newsFeedPosition"), message_id.get());
+  return td_api::make_object<td_api::newsfeedPosition>(
+      position->date_, td_->dialog_manager_->get_chat_id_object(dialog_id, "newsfeedPosition"), message_id.get());
 }
 
-void NewsFeedManager::get_news_feed(int32 chat_folder_id, td_api::object_ptr<td_api::newsFeedPosition> &&from_position,
+void NewsFeedManager::get_news_feed(int32 chat_folder_id, td_api::object_ptr<td_api::newsfeedPosition> &&from_position,
                                     bool from_read_position, int32 offset, int32 limit,
-                                    Promise<td_api::object_ptr<td_api::newsFeed>> &&promise) {
+                                    Promise<td_api::object_ptr<td_api::newsfeed>> &&promise) {
   TRY_STATUS_PROMISE(promise, check_chat_folder_id(chat_folder_id));
   if (limit <= 0) {
     return promise.set_error(400, "Parameter limit must be positive");
@@ -325,7 +325,7 @@ void NewsFeedManager::get_news_feed(int32 chat_folder_id, td_api::object_ptr<td_
 
 void NewsFeedManager::get_channel_differences_if_needed(
     telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,
-    Promise<td_api::object_ptr<td_api::newsFeed>> &&promise) {
+    Promise<td_api::object_ptr<td_api::newsfeed>> &&promise) {
   td_->user_manager_->on_get_users(std::move(feed_messages->users_), "feed_feedMessages");
   td_->chat_manager_->on_get_chats(std::move(feed_messages->chats_), "feed_feedMessages");
 
@@ -346,7 +346,7 @@ void NewsFeedManager::get_channel_differences_if_needed(
       "get_news_feed");
 }
 
-void NewsFeedManager::read_news_feed(int32 chat_folder_id, td_api::object_ptr<td_api::newsFeedPosition> &&position,
+void NewsFeedManager::read_news_feed(int32 chat_folder_id, td_api::object_ptr<td_api::newsfeedPosition> &&position,
                                      Promise<Unit> &&promise) {
   TRY_STATUS_PROMISE(promise, check_chat_folder_id(chat_folder_id));
   TRY_RESULT_PROMISE(promise, max_position, get_input_feed_position(position));
@@ -354,7 +354,7 @@ void NewsFeedManager::read_news_feed(int32 chat_folder_id, td_api::object_ptr<td
 }
 
 void NewsFeedManager::get_recommended_news_feed(
-    int32 limit, bool refresh, Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> &&promise) {
+    int32 limit, bool refresh, Promise<td_api::object_ptr<td_api::newsfeedRecommendations>> &&promise) {
   if (limit <= 0) {
     return promise.set_error(400, "Parameter limit must be positive");
   }
@@ -365,7 +365,7 @@ void NewsFeedManager::get_recommended_news_feed(
 }
 
 void NewsFeedManager::search_recommended_news_feed(
-    const string &query, int32 limit, Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> &&promise) {
+    const string &query, int32 limit, Promise<td_api::object_ptr<td_api::newsfeedRecommendations>> &&promise) {
   if (query.empty()) {
     return promise.set_error(400, "Query must be non-empty");
   }
@@ -380,7 +380,7 @@ void NewsFeedManager::search_recommended_news_feed(
 
 void NewsFeedManager::get_channel_differences_if_needed(
     telegram_api::object_ptr<telegram_api::feed_forYouFeed> &&for_you_feed,
-    Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> &&promise) {
+    Promise<td_api::object_ptr<td_api::newsfeedRecommendations>> &&promise) {
   td_->user_manager_->on_get_users(std::move(for_you_feed->users_), "feed_forYouFeed");
   td_->chat_manager_->on_get_chats(std::move(for_you_feed->chats_), "feed_forYouFeed");
 
@@ -416,7 +416,7 @@ void NewsFeedManager::get_channel_differences_if_needed(
 }
 
 void NewsFeedManager::get_news_feed_interest_categories(
-    Promise<td_api::object_ptr<td_api::newsFeedInterestCategories>> &&promise) {
+    Promise<td_api::object_ptr<td_api::newsfeedInterestCategories>> &&promise) {
   td_->create_handler<GetInterestCategoriesQuery>(std::move(promise))->send();
 }
 
@@ -439,9 +439,9 @@ void NewsFeedManager::set_news_feed_message_interest(MessageFullId message_full_
 }
 
 void NewsFeedManager::send_news_feed_event(MessageFullId message_full_id,
-                                           const td_api::object_ptr<td_api::NewsFeedAction> &action, int32 duration_ms,
+                                           const td_api::object_ptr<td_api::NewsfeedAction> &action, int32 duration_ms,
                                            MessageSource source,
-                                           td_api::object_ptr<td_api::newsFeedRecommendation> &&recommendation,
+                                           td_api::object_ptr<td_api::newsfeedRecommendation> &&recommendation,
                                            Promise<Unit> &&promise) {
   TRY_RESULT_PROMISE(promise, news_feed_action, NewsFeedAction::get_news_feed_action(action));
   TRY_STATUS_PROMISE(promise, check_news_feed_recommendation(recommendation));
@@ -546,13 +546,13 @@ void NewsFeedManager::on_update_read_feed(telegram_api::object_ptr<telegram_api:
   send_closure(G()->td(), &Td::send_update, get_update_news_feed_read_position_object(dialog_filter_id, read_state));
 }
 
-td_api::object_ptr<td_api::updateNewsFeedReadPosition> NewsFeedManager::get_update_news_feed_read_position_object(
+td_api::object_ptr<td_api::updateNewsfeedReadPosition> NewsFeedManager::get_update_news_feed_read_position_object(
     DialogFilterId dialog_filter_id, const ReadState &read_state) const {
-  return td_api::make_object<td_api::updateNewsFeedReadPosition>(
+  return td_api::make_object<td_api::updateNewsfeedReadPosition>(
       dialog_filter_id.get(),
-      td_api::make_object<td_api::newsFeedPosition>(
+      td_api::make_object<td_api::newsfeedPosition>(
           read_state.date_,
-          td_->dialog_manager_->get_chat_id_object(read_state.dialog_id_, "updateNewsFeedReadPosition"),
+          td_->dialog_manager_->get_chat_id_object(read_state.dialog_id_, "updateNewsfeedReadPosition"),
           read_state.message_id_.get()),
       read_state.unread_count_, read_state.unread_muted_count_);
 }
@@ -564,7 +564,7 @@ void NewsFeedManager::get_current_state(vector<td_api::object_ptr<td_api::Update
 }
 
 void NewsFeedManager::on_get_feed_messages(telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,
-                                           Promise<td_api::object_ptr<td_api::newsFeed>> &&promise) {
+                                           Promise<td_api::object_ptr<td_api::newsfeed>> &&promise) {
   TRY_STATUS_PROMISE(promise, G()->close_status());
 
   vector<td_api::object_ptr<td_api::message>> messages;
@@ -574,7 +574,7 @@ void NewsFeedManager::on_get_feed_messages(telegram_api::object_ptr<telegram_api
       messages.push_back(std::move(message_object));
     }
   }
-  promise.set_value(td_api::make_object<td_api::newsFeed>(
+  promise.set_value(td_api::make_object<td_api::newsfeed>(
       std::move(messages), get_news_feed_position_object(feed_messages->read_max_position_)));
 }
 
@@ -589,10 +589,10 @@ td_api::object_ptr<td_api::message> NewsFeedManager::get_feed_message_object(
 }
 
 void NewsFeedManager::on_get_for_you_feed(telegram_api::object_ptr<telegram_api::feed_forYouFeed> &&for_you_feed,
-                                          Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> &&promise) {
+                                          Promise<td_api::object_ptr<td_api::newsfeedRecommendations>> &&promise) {
   TRY_STATUS_PROMISE(promise, G()->close_status());
 
-  vector<td_api::object_ptr<td_api::NewsFeedItem>> items;
+  vector<td_api::object_ptr<td_api::NewsfeedItem>> items;
   vector<MessageFullId> message_full_ids;
   int32 rank = 0;
   auto get_message_full_id = [](const td_api::object_ptr<td_api::message> &message) {
@@ -610,7 +610,7 @@ void NewsFeedManager::on_get_for_you_feed(telegram_api::object_ptr<telegram_api:
         auto post = get_feed_message_object(std::move(item->message_), "on_get_for_you_feed");
         message_full_ids.push_back(get_message_full_id(post));
         if (post != nullptr) {
-          items.push_back(td_api::make_object<td_api::newsFeedItemMessage>(std::move(post), rank));
+          items.push_back(td_api::make_object<td_api::newsfeedItemMessage>(std::move(post), rank));
         }
         break;
       }
@@ -630,18 +630,18 @@ void NewsFeedManager::on_get_for_you_feed(telegram_api::object_ptr<telegram_api:
           break;
         }
         if (static_cast<int32>(posts.size()) == rank - first_rank + 1) {
-          items.push_back(td_api::make_object<td_api::newsFeedItemMessageAlbum>(
+          items.push_back(td_api::make_object<td_api::newsfeedItemMessageAlbum>(
               transform(std::move(posts), [](auto &&post) { return std::move(post.second); }), first_rank));
         } else {
           // some posts of the album are unavailable; return the remaining posts separately to keep their ranks
           for (auto &post : posts) {
-            items.push_back(td_api::make_object<td_api::newsFeedItemMessage>(std::move(post.second), post.first));
+            items.push_back(td_api::make_object<td_api::newsfeedItemMessage>(std::move(post.second), post.first));
           }
         }
         break;
       }
       case telegram_api::feedItemInterestCategories::ID:
-        items.push_back(td_api::make_object<td_api::newsFeedItemInterestCategories>());
+        items.push_back(td_api::make_object<td_api::newsfeedItemInterestCategories>());
         break;
       default:
         UNREACHABLE();
@@ -650,7 +650,7 @@ void NewsFeedManager::on_get_for_you_feed(telegram_api::object_ptr<telegram_api:
   CHECK(static_cast<int32>(message_full_ids.size()) == rank);
   add_recommendation(for_you_feed->recommendation_id_, std::move(message_full_ids));
   promise.set_value(
-      td_api::make_object<td_api::newsFeedRecommendations>(for_you_feed->recommendation_id_, std::move(items)));
+      td_api::make_object<td_api::newsfeedRecommendations>(for_you_feed->recommendation_id_, std::move(items)));
 }
 
 void NewsFeedManager::add_recommendation(int64 recommendation_id, vector<MessageFullId> &&message_full_ids) {
@@ -670,7 +670,7 @@ void NewsFeedManager::add_recommendation(int64 recommendation_id, vector<Message
 }
 
 Status NewsFeedManager::check_news_feed_recommendation(
-    const td_api::object_ptr<td_api::newsFeedRecommendation> &recommendation) {
+    const td_api::object_ptr<td_api::newsfeedRecommendation> &recommendation) {
   if (recommendation != nullptr && (recommendation->recommendation_id_ == 0 || recommendation->rank_ < 0)) {
     return Status::Error(400, "Invalid recommendation specified");
   }

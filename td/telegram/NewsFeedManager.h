@@ -31,34 +31,34 @@ class NewsFeedManager final : public Actor {
  public:
   NewsFeedManager(Td *td, ActorShared<> parent);
 
-  void get_news_feed(int32 chat_folder_id, td_api::object_ptr<td_api::newsFeedPosition> &&from_position,
+  void get_news_feed(int32 chat_folder_id, td_api::object_ptr<td_api::newsfeedPosition> &&from_position,
                      bool from_read_position, int32 offset, int32 limit,
-                     Promise<td_api::object_ptr<td_api::newsFeed>> &&promise);
+                     Promise<td_api::object_ptr<td_api::newsfeed>> &&promise);
 
   void get_channel_differences_if_needed(telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,
-                                         Promise<td_api::object_ptr<td_api::newsFeed>> &&promise);
+                                         Promise<td_api::object_ptr<td_api::newsfeed>> &&promise);
 
-  void read_news_feed(int32 chat_folder_id, td_api::object_ptr<td_api::newsFeedPosition> &&position,
+  void read_news_feed(int32 chat_folder_id, td_api::object_ptr<td_api::newsfeedPosition> &&position,
                       Promise<Unit> &&promise);
 
   void get_recommended_news_feed(int32 limit, bool refresh,
-                                 Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> &&promise);
+                                 Promise<td_api::object_ptr<td_api::newsfeedRecommendations>> &&promise);
 
   void search_recommended_news_feed(const string &query, int32 limit,
-                                    Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> &&promise);
+                                    Promise<td_api::object_ptr<td_api::newsfeedRecommendations>> &&promise);
 
   void get_channel_differences_if_needed(telegram_api::object_ptr<telegram_api::feed_forYouFeed> &&for_you_feed,
-                                         Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> &&promise);
+                                         Promise<td_api::object_ptr<td_api::newsfeedRecommendations>> &&promise);
 
-  void get_news_feed_interest_categories(Promise<td_api::object_ptr<td_api::newsFeedInterestCategories>> &&promise);
+  void get_news_feed_interest_categories(Promise<td_api::object_ptr<td_api::newsfeedInterestCategories>> &&promise);
 
   void set_news_feed_interest_categories(vector<int32> &&category_ids, Promise<Unit> &&promise);
 
   void set_news_feed_message_interest(MessageFullId message_full_id, bool is_interesting, Promise<Unit> &&promise);
 
-  void send_news_feed_event(MessageFullId message_full_id, const td_api::object_ptr<td_api::NewsFeedAction> &action,
+  void send_news_feed_event(MessageFullId message_full_id, const td_api::object_ptr<td_api::NewsfeedAction> &action,
                             int32 duration_ms, MessageSource source,
-                            td_api::object_ptr<td_api::newsFeedRecommendation> &&recommendation,
+                            td_api::object_ptr<td_api::newsfeedRecommendation> &&recommendation,
                             Promise<Unit> &&promise);
 
   void on_update_read_feed(telegram_api::object_ptr<telegram_api::updateReadFeed> &&update);
@@ -68,7 +68,7 @@ class NewsFeedManager final : public Actor {
   MessageFullId get_recommended_message_full_id(int64 recommendation_id, int32 rank) const;
 
   static Status check_news_feed_recommendation(
-      const td_api::object_ptr<td_api::newsFeedRecommendation> &recommendation);
+      const td_api::object_ptr<td_api::newsfeedRecommendation> &recommendation);
 
   string get_recommendation_role(MessageFullId message_full_id, MessageSource source, int64 recommendation_id,
                                  int32 rank) const;
@@ -91,18 +91,18 @@ class NewsFeedManager final : public Actor {
   static Status check_chat_folder_id(int32 chat_folder_id);
 
   void on_get_feed_messages(telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,
-                            Promise<td_api::object_ptr<td_api::newsFeed>> &&promise);
+                            Promise<td_api::object_ptr<td_api::newsfeed>> &&promise);
 
   td_api::object_ptr<td_api::message> get_feed_message_object(telegram_api::object_ptr<telegram_api::Message> &&message,
                                                               const char *source);
 
   void on_get_for_you_feed(telegram_api::object_ptr<telegram_api::feed_forYouFeed> &&for_you_feed,
-                           Promise<td_api::object_ptr<td_api::newsFeedRecommendations>> &&promise);
+                           Promise<td_api::object_ptr<td_api::newsfeedRecommendations>> &&promise);
 
   static Result<telegram_api::object_ptr<telegram_api::feedPosition>> get_input_feed_position(
-      const td_api::object_ptr<td_api::newsFeedPosition> &position);
+      const td_api::object_ptr<td_api::newsfeedPosition> &position);
 
-  td_api::object_ptr<td_api::newsFeedPosition> get_news_feed_position_object(
+  td_api::object_ptr<td_api::newsfeedPosition> get_news_feed_position_object(
       const telegram_api::object_ptr<telegram_api::feedPosition> &position) const;
 
   struct ReadState {
@@ -113,7 +113,7 @@ class NewsFeedManager final : public Actor {
     int32 unread_muted_count_ = -1;
   };
 
-  td_api::object_ptr<td_api::updateNewsFeedReadPosition> get_update_news_feed_read_position_object(
+  td_api::object_ptr<td_api::updateNewsfeedReadPosition> get_update_news_feed_read_position_object(
       DialogFilterId dialog_filter_id, const ReadState &read_state) const;
 
   struct Recommendation {

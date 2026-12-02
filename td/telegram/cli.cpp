@@ -757,7 +757,7 @@ class CliClient final : public Actor {
       return td_api::make_object<td_api::messageSourceScreenshot>();
     }
     if (source == "nf") {
-      return td_api::make_object<td_api::messageSourceNewsFeed>();
+      return td_api::make_object<td_api::messageSourceNewsfeed>();
     }
     if (source == "st") {
       return td_api::make_object<td_api::messageSourceStory>();
@@ -768,12 +768,12 @@ class CliClient final : public Actor {
     return nullptr;
   }
 
-  static td_api::object_ptr<td_api::newsFeedRecommendation> as_news_feed_recommendation(int64 recommendation_id,
+  static td_api::object_ptr<td_api::newsfeedRecommendation> as_news_feed_recommendation(int64 recommendation_id,
                                                                                         int32 rank) {
     if (recommendation_id == 0) {
       return nullptr;
     }
-    return td_api::make_object<td_api::newsFeedRecommendation>(recommendation_id, rank);
+    return td_api::make_object<td_api::newsfeedRecommendation>(recommendation_id, rank);
   }
 
   int64 as_user_id(Slice str, bool expect_error = false) const {
@@ -4195,25 +4195,25 @@ class CliClient final : public Actor {
       ChatId chat_id;
       MessageId message_id;
       get_args(args, chat_folder_id, limit, offset, date, chat_id, message_id);
-      td_api::object_ptr<td_api::newsFeedPosition> from_position;
+      td_api::object_ptr<td_api::newsfeedPosition> from_position;
       if (date != 0) {
-        from_position = td_api::make_object<td_api::newsFeedPosition>(date, chat_id, message_id);
+        from_position = td_api::make_object<td_api::newsfeedPosition>(date, chat_id, message_id);
       }
-      send_request(td_api::make_object<td_api::getNewsFeed>(chat_folder_id, std::move(from_position), op == "gnfr",
+      send_request(td_api::make_object<td_api::getNewsfeed>(chat_folder_id, std::move(from_position), op == "gnfr",
                                                             offset, as_limit(limit)));
     } else if (op == "grnf") {
       string limit;
       bool refresh;
       get_args(args, limit, refresh);
-      send_request(td_api::make_object<td_api::getRecommendedNewsFeed>(as_limit(limit, 200), refresh));
+      send_request(td_api::make_object<td_api::getRecommendedNewsfeed>(as_limit(limit, 200), refresh));
     } else if (op == "gnfic") {
-      send_request(td_api::make_object<td_api::getNewsFeedInterestCategories>());
+      send_request(td_api::make_object<td_api::getNewsfeedInterestCategories>());
     } else if (op == "snfmi") {
       ChatId chat_id;
       MessageId message_id;
       bool is_interesting;
       get_args(args, chat_id, message_id, is_interesting);
-      send_request(td_api::make_object<td_api::setNewsFeedMessageInterest>(chat_id, message_id, is_interesting));
+      send_request(td_api::make_object<td_api::setNewsfeedMessageInterest>(chat_id, message_id, is_interesting));
     } else if (op == "snfe") {
       ChatId chat_id;
       MessageId message_id;
@@ -4223,48 +4223,48 @@ class CliClient final : public Actor {
       int64 recommendation_id;
       int32 rank;
       get_args(args, chat_id, message_id, action_type, duration_ms, source, recommendation_id, rank);
-      td_api::object_ptr<td_api::NewsFeedAction> action;
+      td_api::object_ptr<td_api::NewsfeedAction> action;
       if (action_type == "s") {
-        action = td_api::make_object<td_api::newsFeedActionShareMessage>();
+        action = td_api::make_object<td_api::newsfeedActionShareMessage>();
       } else if (action_type == "c") {
-        action = td_api::make_object<td_api::newsFeedActionCopyMessageLink>();
+        action = td_api::make_object<td_api::newsfeedActionCopyMessageLink>();
       } else if (action_type == "l" || action_type == "li") {
-        action = td_api::make_object<td_api::newsFeedActionOpenLink>(action_type == "li");
+        action = td_api::make_object<td_api::newsfeedActionOpenLink>(action_type == "li");
       } else if (action_type == "mp") {
-        action = td_api::make_object<td_api::newsFeedActionOpenMedia>(td_api::make_object<td_api::fileTypePhoto>());
+        action = td_api::make_object<td_api::newsfeedActionOpenMedia>(td_api::make_object<td_api::fileTypePhoto>());
       } else if (action_type == "mv") {
-        action = td_api::make_object<td_api::newsFeedActionOpenMedia>(td_api::make_object<td_api::fileTypeVideo>());
+        action = td_api::make_object<td_api::newsfeedActionOpenMedia>(td_api::make_object<td_api::fileTypeVideo>());
       } else if (action_type == "md") {
-        action = td_api::make_object<td_api::newsFeedActionOpenMedia>(td_api::make_object<td_api::fileTypeDocument>());
+        action = td_api::make_object<td_api::newsfeedActionOpenMedia>(td_api::make_object<td_api::fileTypeDocument>());
       } else if (action_type == "h") {
-        action = td_api::make_object<td_api::newsFeedActionHideChat>();
+        action = td_api::make_object<td_api::newsfeedActionHideChat>();
       } else if (action_type == "oc") {
-        action = td_api::make_object<td_api::newsFeedActionOpenChat>();
+        action = td_api::make_object<td_api::newsfeedActionOpenChat>();
       } else if (action_type == "iv") {
-        action = td_api::make_object<td_api::newsFeedActionOpenInstantView>();
+        action = td_api::make_object<td_api::newsfeedActionOpenInstantView>();
       } else {
-        action = td_api::make_object<td_api::newsFeedActionOpenMessage>();
+        action = td_api::make_object<td_api::newsfeedActionOpenMessage>();
       }
-      send_request(td_api::make_object<td_api::sendNewsFeedEvent>(
+      send_request(td_api::make_object<td_api::sendNewsfeedEvent>(
           chat_id, message_id, std::move(action), duration_ms, as_message_source(source),
           as_news_feed_recommendation(recommendation_id, rank)));
     } else if (op == "snfic") {
       string category_ids;
       get_args(args, category_ids);
-      send_request(td_api::make_object<td_api::setNewsFeedInterestCategories>(to_integers<int32>(category_ids)));
+      send_request(td_api::make_object<td_api::setNewsfeedInterestCategories>(to_integers<int32>(category_ids)));
     } else if (op == "srnf") {
       string limit;
       string query;
       get_args(args, limit, query);
-      send_request(td_api::make_object<td_api::searchRecommendedNewsFeed>(query, as_limit(limit, 200)));
+      send_request(td_api::make_object<td_api::searchRecommendedNewsfeed>(query, as_limit(limit, 200)));
     } else if (op == "rnf") {
       int32 chat_folder_id;
       int32 date;
       ChatId chat_id;
       MessageId message_id;
       get_args(args, chat_folder_id, date, chat_id, message_id);
-      send_request(td_api::make_object<td_api::readNewsFeed>(
-          chat_folder_id, td_api::make_object<td_api::newsFeedPosition>(date, chat_id, message_id)));
+      send_request(td_api::make_object<td_api::readNewsfeed>(
+          chat_folder_id, td_api::make_object<td_api::newsfeedPosition>(date, chat_id, message_id)));
     } else if (op == "gh" || op == "ghl" || op == "gmth" || op == "gfth") {
       ChatId chat_id;
       MessageId thread_message_id;
@@ -5674,17 +5674,17 @@ class CliClient final : public Actor {
     } else if (op == "gnfsm") {
       bool for_recommendations;
       get_args(args, for_recommendations);
-      send_request(td_api::make_object<td_api::getNewsFeedSponsoredMessages>(for_recommendations));
+      send_request(td_api::make_object<td_api::getNewsfeedSponsoredMessages>(for_recommendations));
     } else if (op == "vnfsm") {
-      send_request(td_api::make_object<td_api::viewNewsFeedSponsoredMessage>(to_integer<int64>(args)));
+      send_request(td_api::make_object<td_api::viewNewsfeedSponsoredMessage>(to_integer<int64>(args)));
     } else if (op == "cnfsm") {
-      send_request(td_api::make_object<td_api::clickNewsFeedSponsoredMessage>(to_integer<int64>(args), rand_bool(),
+      send_request(td_api::make_object<td_api::clickNewsfeedSponsoredMessage>(to_integer<int64>(args), rand_bool(),
                                                                               rand_bool()));
     } else if (op == "rnfsm") {
       int64 message_id;
       string option_id;
       get_args(args, message_id, option_id);
-      send_request(td_api::make_object<td_api::reportNewsFeedSponsoredMessage>(message_id, option_id));
+      send_request(td_api::make_object<td_api::reportNewsfeedSponsoredMessage>(message_id, option_id));
     } else if (op == "gmlink") {
       ChatId chat_id;
       MessageId message_id;

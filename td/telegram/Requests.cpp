@@ -2760,26 +2760,26 @@ void Requests::on_request(uint64 id, const td_api::reportVideoMessageAdvertiseme
                                                               std::move(promise));
 }
 
-void Requests::on_request(uint64 id, const td_api::getNewsFeedSponsoredMessages &request) {
+void Requests::on_request(uint64 id, const td_api::getNewsfeedSponsoredMessages &request) {
   CHECK_IS_USER();
   CREATE_REQUEST_PROMISE();
   td_->sponsored_message_manager_->get_news_feed_sponsored_messages(request.for_recommendations_, std::move(promise));
 }
 
-void Requests::on_request(uint64 id, const td_api::viewNewsFeedSponsoredMessage &request) {
+void Requests::on_request(uint64 id, const td_api::viewNewsfeedSponsoredMessage &request) {
   CHECK_IS_USER();
   CREATE_OK_REQUEST_PROMISE();
   td_->sponsored_message_manager_->view_news_feed_sponsored_message(request.message_id_, std::move(promise));
 }
 
-void Requests::on_request(uint64 id, const td_api::clickNewsFeedSponsoredMessage &request) {
+void Requests::on_request(uint64 id, const td_api::clickNewsfeedSponsoredMessage &request) {
   CHECK_IS_USER();
   CREATE_OK_REQUEST_PROMISE();
   td_->sponsored_message_manager_->click_news_feed_sponsored_message(request.message_id_, request.is_media_click_,
                                                                      request.from_fullscreen_, std::move(promise));
 }
 
-void Requests::on_request(uint64 id, const td_api::reportNewsFeedSponsoredMessage &request) {
+void Requests::on_request(uint64 id, const td_api::reportNewsfeedSponsoredMessage &request) {
   CHECK_IS_USER();
   CREATE_REQUEST_PROMISE();
   td_->sponsored_message_manager_->report_news_feed_sponsored_message(request.message_id_, request.option_id_,
@@ -3842,7 +3842,7 @@ void Requests::on_request(uint64 id, const td_api::getChatHistory &request) {
                  request.only_local_);
 }
 
-void Requests::on_request(uint64 id, td_api::getNewsFeed &request) {
+void Requests::on_request(uint64 id, td_api::getNewsfeed &request) {
   CHECK_IS_USER();
   CREATE_REQUEST_PROMISE();
   td_->news_feed_manager_->get_news_feed(request.chat_folder_id_, std::move(request.from_position_),
@@ -3850,45 +3850,45 @@ void Requests::on_request(uint64 id, td_api::getNewsFeed &request) {
                                          std::move(promise));
 }
 
-void Requests::on_request(uint64 id, td_api::readNewsFeed &request) {
+void Requests::on_request(uint64 id, td_api::readNewsfeed &request) {
   CHECK_IS_USER();
   CREATE_OK_REQUEST_PROMISE();
   td_->news_feed_manager_->read_news_feed(request.chat_folder_id_, std::move(request.position_), std::move(promise));
 }
 
-void Requests::on_request(uint64 id, const td_api::getRecommendedNewsFeed &request) {
+void Requests::on_request(uint64 id, const td_api::getRecommendedNewsfeed &request) {
   CHECK_IS_USER();
   CREATE_REQUEST_PROMISE();
   td_->news_feed_manager_->get_recommended_news_feed(request.limit_, request.refresh_, std::move(promise));
 }
 
-void Requests::on_request(uint64 id, td_api::searchRecommendedNewsFeed &request) {
+void Requests::on_request(uint64 id, td_api::searchRecommendedNewsfeed &request) {
   CHECK_IS_USER();
   CLEAN_INPUT_STRING(request.query_);
   CREATE_REQUEST_PROMISE();
   td_->news_feed_manager_->search_recommended_news_feed(request.query_, request.limit_, std::move(promise));
 }
 
-void Requests::on_request(uint64 id, const td_api::getNewsFeedInterestCategories &request) {
+void Requests::on_request(uint64 id, const td_api::getNewsfeedInterestCategories &request) {
   CHECK_IS_USER();
   CREATE_REQUEST_PROMISE();
   td_->news_feed_manager_->get_news_feed_interest_categories(std::move(promise));
 }
 
-void Requests::on_request(uint64 id, td_api::setNewsFeedInterestCategories &request) {
+void Requests::on_request(uint64 id, td_api::setNewsfeedInterestCategories &request) {
   CHECK_IS_USER();
   CREATE_OK_REQUEST_PROMISE();
   td_->news_feed_manager_->set_news_feed_interest_categories(std::move(request.category_ids_), std::move(promise));
 }
 
-void Requests::on_request(uint64 id, const td_api::setNewsFeedMessageInterest &request) {
+void Requests::on_request(uint64 id, const td_api::setNewsfeedMessageInterest &request) {
   CHECK_IS_USER();
   CREATE_OK_REQUEST_PROMISE();
   td_->news_feed_manager_->set_news_feed_message_interest({DialogId(request.chat_id_), MessageId(request.message_id_)},
                                                           request.is_interesting_, std::move(promise));
 }
 
-void Requests::on_request(uint64 id, td_api::sendNewsFeedEvent &request) {
+void Requests::on_request(uint64 id, td_api::sendNewsfeedEvent &request) {
   CHECK_IS_USER();
   CREATE_OK_REQUEST_PROMISE();
   td_->news_feed_manager_->send_news_feed_event(

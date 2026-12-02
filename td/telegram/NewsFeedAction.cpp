@@ -10,21 +10,21 @@
 
 namespace td {
 
-Result<NewsFeedAction> NewsFeedAction::get_news_feed_action(const td_api::object_ptr<td_api::NewsFeedAction> &action) {
+Result<NewsFeedAction> NewsFeedAction::get_news_feed_action(const td_api::object_ptr<td_api::NewsfeedAction> &action) {
   if (action == nullptr) {
     return Status::Error(400, "Action must be non-empty");
   }
   switch (action->get_id()) {
-    case td_api::newsFeedActionShareMessage::ID:
+    case td_api::newsfeedActionShareMessage::ID:
       return NewsFeedAction(Type::Share, Slice("external"));
-    case td_api::newsFeedActionCopyMessageLink::ID:
+    case td_api::newsfeedActionCopyMessageLink::ID:
       return NewsFeedAction(Type::CopyLink, Slice("copy_link"));
-    case td_api::newsFeedActionOpenLink::ID: {
-      auto is_in_app = static_cast<const td_api::newsFeedActionOpenLink *>(action.get())->is_in_app_;
+    case td_api::newsfeedActionOpenLink::ID: {
+      auto is_in_app = static_cast<const td_api::newsfeedActionOpenLink *>(action.get())->is_in_app_;
       return NewsFeedAction(Type::OpenLink, is_in_app ? Slice("in_app") : Slice("external"));
     }
-    case td_api::newsFeedActionOpenMedia::ID: {
-      const auto &file_type = static_cast<const td_api::newsFeedActionOpenMedia *>(action.get())->file_type_;
+    case td_api::newsfeedActionOpenMedia::ID: {
+      const auto &file_type = static_cast<const td_api::newsfeedActionOpenMedia *>(action.get())->file_type_;
       if (file_type == nullptr) {
         return Status::Error(400, "File type must be non-empty");
       }
@@ -46,13 +46,13 @@ Result<NewsFeedAction> NewsFeedAction::get_news_feed_action(const td_api::object
           return Status::Error(400, "Unsupported file type specified");
       }
     }
-    case td_api::newsFeedActionHideChat::ID:
+    case td_api::newsfeedActionHideChat::ID:
       return NewsFeedAction(Type::HideChat, Slice());
-    case td_api::newsFeedActionOpenChat::ID:
+    case td_api::newsfeedActionOpenChat::ID:
       return NewsFeedAction(Type::OpenChat, Slice());
-    case td_api::newsFeedActionOpenMessage::ID:
+    case td_api::newsfeedActionOpenMessage::ID:
       return NewsFeedAction(Type::OpenMessage, Slice());
-    case td_api::newsFeedActionOpenInstantView::ID:
+    case td_api::newsfeedActionOpenInstantView::ID:
       return NewsFeedAction(Type::OpenInstantView, Slice());
     default:
       UNREACHABLE();

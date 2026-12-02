@@ -26,7 +26,7 @@ class NewsFeedAction {
   friend StringBuilder &operator<<(StringBuilder &string_builder, const NewsFeedAction &action);
 
  public:
-  static Result<NewsFeedAction> get_news_feed_action(const td_api::object_ptr<td_api::NewsFeedAction> &action);
+  static Result<NewsFeedAction> get_news_feed_action(const td_api::object_ptr<td_api::NewsfeedAction> &action);
 
   bool is_chat_action() const {
     return type_ == Type::HideChat || type_ == Type::OpenChat;

@@ -4253,7 +4253,7 @@ void MessageQueryManager::send_message_view_metrics(DialogId dialog_id, MessageI
                                                     int32 active_time_in_view_ms,
                                                     int32 height_to_viewport_ratio_per_mille,
                                                     int32 seen_range_ratio_per_mille, MessageSource source,
-                                                    td_api::object_ptr<td_api::newsFeedRecommendation> &&recommendation,
+                                                    td_api::object_ptr<td_api::newsfeedRecommendation> &&recommendation,
                                                     Promise<Unit> &&promise) {
   TRY_STATUS_PROMISE(promise, td_->dialog_manager_->check_dialog_access(dialog_id, true, AccessRights::Read,
                                                                         "send_message_view_metrics"));

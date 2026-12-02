@@ -499,12 +499,12 @@ td_api::object_ptr<td_api::videoMessageAdvertisements> SponsoredMessageManager::
       std::move(advertisements), sponsored_messages.start_delay, sponsored_messages.between_delay);
 }
 
-td_api::object_ptr<td_api::newsFeedSponsoredMessages> SponsoredMessageManager::get_news_feed_sponsored_messages_object(
+td_api::object_ptr<td_api::newsfeedSponsoredMessages> SponsoredMessageManager::get_news_feed_sponsored_messages_object(
     const NewsFeedSponsoredMessages &sponsored_messages) const {
   auto messages = transform(sponsored_messages.messages, [this](const SponsoredMessage &message) {
     return get_sponsored_message_object(DialogId(), message);
   });
-  return td_api::make_object<td_api::newsFeedSponsoredMessages>(
+  return td_api::make_object<td_api::newsfeedSponsoredMessages>(
       std::move(messages), sponsored_messages.messages_before_first, sponsored_messages.messages_between);
 }
 
@@ -980,7 +980,7 @@ void SponsoredMessageManager::report_video_advertisement(
 }
 
 void SponsoredMessageManager::get_news_feed_sponsored_messages(
-    bool for_recommendations, Promise<td_api::object_ptr<td_api::newsFeedSponsoredMessages>> &&promise) {
+    bool for_recommendations, Promise<td_api::object_ptr<td_api::newsfeedSponsoredMessages>> &&promise) {
   auto &queries = news_feed_sponsored_messages_queries_[for_recommendations];
   queries.push_back(std::move(promise));
   if (queries.size() == 1) {
@@ -1068,7 +1068,7 @@ void SponsoredMessageManager::on_get_news_feed_sponsored_messages(
         ads.messages_before_first = ads.messages_between;
       }
       if (sponsored_messages->start_delay_ != 0 || sponsored_messages->between_delay_ != 0) {
-        LOG(ERROR) << "Receive delay for news feed sponsored messages";
+        LOG(ERROR) << "Receive delay for newsfeed sponsored messages";
       }
       break;
     }

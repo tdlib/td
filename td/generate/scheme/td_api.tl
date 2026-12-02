@@ -3567,7 +3567,7 @@ basicGroupFullInfo photo:chatPhoto description:string creator_user_id:int53 memb
 //@has_location True, if the supergroup is connected to a location, i.e., the supergroup is a location-based supergroup
 //@sign_messages True, if messages sent to the channel contain the name of the sender. This field is only applicable to channels
 //@show_message_sender True, if messages sent to the channel have information about the sender user. This field is only applicable to channels
-//@is_hidden_from_chat_lists True, if the channel isn't shown in chat lists, because the current user joined it only for the news feed. This field is only applicable to channels
+//@is_hidden_from_chat_lists True, if the channel isn't shown in chat lists, because the current user joined it only for the newsfeed. This field is only applicable to channels
 //@join_to_send_messages True, if users need to join the supergroup before they can send messages. May be false only for discussion supergroups and channel direct messages groups
 //@join_by_request True, if all users directly joining the supergroup need to be approved by supergroup administrators
 //@is_slow_mode_enabled True, if the slow mode is enabled in the supergroup
@@ -4074,84 +4074,84 @@ messageCalendar total_count:int32 days:vector<messageCalendarDay> = MessageCalen
 //@counts Approximate number of messages for each of the requested filters in the same order; -1 for the numbers of messages, which are unknown locally, if only local data was requested
 chatMessageCounts counts:vector<int32> = ChatMessageCounts;
 
-//@description Describes a position in the news feed
+//@description Describes a position in the newsfeed
 //@date Point in time (Unix timestamp) when the message was sent
 //@chat_id Identifier of the channel chat, which sent the message
 //@message_id Identifier of the message
-newsFeedPosition date:int32 chat_id:int53 message_id:int53 = NewsFeedPosition;
+newsfeedPosition date:int32 chat_id:int53 message_id:int53 = NewsfeedPosition;
 
-//@description Contains a part of the news feed
-//@messages List of messages in the news feed
-//@read_position Position of the last read message in the news feed; may be null if unknown
-newsFeed messages:vector<message> read_position:newsFeedPosition = NewsFeed;
+//@description Contains a part of the newsfeed
+//@messages List of messages in the newsfeed
+//@read_position Position of the last read message in the newsfeed; may be null if unknown
+newsfeed messages:vector<message> read_position:newsfeedPosition = Newsfeed;
 
 
-//@class NewsFeedItem @description Describes an item in the list of recommended messages from the news feed
+//@class NewsfeedItem @description Describes an item in the list of recommended messages from the newsfeed
 
 //@description A message
 //@message The message
 //@recommendation_rank 1-based rank of the message in the list of recommended messages
-newsFeedItemMessage message:message recommendation_rank:int32 = NewsFeedItem;
+newsfeedItemMessage message:message recommendation_rank:int32 = NewsfeedItem;
 
 //@description An album of messages
 //@messages The messages in the album in the order of increasing message identifiers
 //@first_recommendation_rank 1-based rank of the first message of the album in the list of recommended messages; the other messages of the album have consecutive ranks
-newsFeedItemMessageAlbum messages:vector<message> first_recommendation_rank:int32 = NewsFeedItem;
+newsfeedItemMessageAlbum messages:vector<message> first_recommendation_rank:int32 = NewsfeedItem;
 
-//@description A block for choosing interest categories of the user. Use getNewsFeedInterestCategories to get the list of available interest categories
-newsFeedItemInterestCategories = NewsFeedItem;
+//@description A block for choosing interest categories of the user. Use getNewsfeedInterestCategories to get the list of available interest categories
+newsfeedItemInterestCategories = NewsfeedItem;
 
 
-//@description Contains a list of recommended messages from the news feed
+//@description Contains a list of recommended messages from the newsfeed
 //@recommendation_id Unique identifier of the list of recommendations
 //@items The list of recommended items
-newsFeedRecommendations recommendation_id:int64 items:vector<NewsFeedItem> = NewsFeedRecommendations;
+newsfeedRecommendations recommendation_id:int64 items:vector<NewsfeedItem> = NewsfeedRecommendations;
 
-//@description Describes a message recommendation from the news feed
+//@description Describes a message recommendation from the newsfeed
 //@recommendation_id Identifier of the list of recommendations
 //@rank Rank of the recommended message in the list of recommendations
-newsFeedRecommendation recommendation_id:int64 rank:int32 = NewsFeedRecommendation;
+newsfeedRecommendation recommendation_id:int64 rank:int32 = NewsfeedRecommendation;
 
-//@description Describes an interest category of the user, which is used to recommend messages for the news feed
+//@description Describes an interest category of the user, which is used to recommend messages for the newsfeed
 //@id Unique identifier of the category
 //@title Title of the category
 //@emoji Emoji corresponding to the category; may be empty
 //@custom_emoji_id Identifier of the custom emoji corresponding to the category; 0 if none
-newsFeedInterestCategory id:int32 title:string emoji:string custom_emoji_id:int64 = NewsFeedInterestCategory;
+newsfeedInterestCategory id:int32 title:string emoji:string custom_emoji_id:int64 = NewsfeedInterestCategory;
 
 //@description Contains a list of interest categories
 //@categories List of available interest categories
 //@selected_category_ids Identifiers of the interest categories chosen by the current user
-newsFeedInterestCategories categories:vector<newsFeedInterestCategory> selected_category_ids:vector<int32> = NewsFeedInterestCategories;
+newsfeedInterestCategories categories:vector<newsfeedInterestCategory> selected_category_ids:vector<int32> = NewsfeedInterestCategories;
 
 
-//@class NewsFeedAction @description Describes an action with a message or a chat from the news feed, which can't be observed by the server
+//@class NewsfeedAction @description Describes an action with a message or a chat from the newsfeed, which can't be observed by the server
 
 //@description The message was shared outside of the app
-newsFeedActionShareMessage = NewsFeedAction;
+newsfeedActionShareMessage = NewsfeedAction;
 
 //@description A link to the message was copied
-newsFeedActionCopyMessageLink = NewsFeedAction;
+newsfeedActionCopyMessageLink = NewsfeedAction;
 
 //@description A link from the message was opened
 //@is_in_app Pass true if the link was opened in the in-app browser; pass false if the link was opened in an external browser
-newsFeedActionOpenLink is_in_app:Bool = NewsFeedAction;
+newsfeedActionOpenLink is_in_app:Bool = NewsfeedAction;
 
 //@description A media from the message was opened
 //@file_type Type of the opened file; must be one of fileTypeAnimation, fileTypeAudio, fileTypeDocument, fileTypePhoto, fileTypeVideo, fileTypeVideoNote, or fileTypeVoiceNote
-newsFeedActionOpenMedia file_type:FileType = NewsFeedAction;
+newsfeedActionOpenMedia file_type:FileType = NewsfeedAction;
 
-//@description The chat was hidden in the news feed
-newsFeedActionHideChat = NewsFeedAction;
+//@description The chat was hidden in the newsfeed
+newsfeedActionHideChat = NewsfeedAction;
 
-//@description The chat was opened from the news feed
-newsFeedActionOpenChat = NewsFeedAction;
+//@description The chat was opened from the newsfeed
+newsfeedActionOpenChat = NewsfeedAction;
 
 //@description The message was opened in the chat
-newsFeedActionOpenMessage = NewsFeedAction;
+newsfeedActionOpenMessage = NewsfeedAction;
 
 //@description An Instant View of a link from the message was opened
-newsFeedActionOpenInstantView = NewsFeedAction;
+newsfeedActionOpenInstantView = NewsfeedAction;
 
 
 //@description Describes a message from a business account as received by a bot
@@ -4195,8 +4195,8 @@ messageSourceNotification = MessageSource;
 //@description The message was screenshotted; the source must be used only if the message content was visible during the screenshot
 messageSourceScreenshot = MessageSource;
 
-//@description The message is from the news feed, including recommended messages
-messageSourceNewsFeed = MessageSource;
+//@description The message is from the newsfeed, including recommended messages
+messageSourceNewsfeed = MessageSource;
 
 //@description The message is from a story, for example, the message was reposted to a story
 messageSourceStory = MessageSource;
@@ -4213,9 +4213,9 @@ advertisementSponsor url:string photo:photo info:string = AdvertisementSponsor;
 
 //@description Describes a sponsored message
 //@message_id Message identifier; unique for the chat to which the sponsored message belongs among both ordinary and sponsored messages,
-//-or unique among all sponsored messages from the news feed
+//-or unique among all sponsored messages from the newsfeed
 //@is_recommended True, if the message needs to be labeled as "recommended" instead of "sponsored"
-//@can_be_reported True, if the message can be reported to Telegram moderators through reportChatSponsoredMessage or reportNewsFeedSponsoredMessage
+//@can_be_reported True, if the message can be reported to Telegram moderators through reportChatSponsoredMessage or reportNewsfeedSponsoredMessage
 //@content Content of the message. Currently, can only be of the types messageText, messageAnimation, messagePhoto, or messageVideo. Video messages can be viewed fullscreen.
 //-The content must be fully downloaded before the message is shown
 //@sponsor Information about the sponsor of the message
@@ -4231,11 +4231,11 @@ sponsoredMessage message_id:int53 is_recommended:Bool can_be_reported:Bool conte
 //@messages_between The minimum number of messages between shown sponsored messages, or 0 if only one sponsored message must be shown after all ordinary messages
 sponsoredMessages messages:vector<sponsoredMessage> messages_between:int32 = SponsoredMessages;
 
-//@description Contains a list of sponsored messages to be shown in the news feed
+//@description Contains a list of sponsored messages to be shown in the newsfeed
 //@messages List of sponsored messages
-//@messages_before_first The minimum number of messages from the news feed to be shown before the first sponsored message
-//@messages_between The minimum number of messages from the news feed to be shown between sponsored messages. Sponsored messages must be shown at least two screens apart
-newsFeedSponsoredMessages messages:vector<sponsoredMessage> messages_before_first:int32 messages_between:int32 = NewsFeedSponsoredMessages;
+//@messages_before_first The minimum number of messages from the newsfeed to be shown before the first sponsored message
+//@messages_between The minimum number of messages from the newsfeed to be shown between sponsored messages. Sponsored messages must be shown at least two screens apart
+newsfeedSponsoredMessages messages:vector<sponsoredMessage> messages_before_first:int32 messages_between:int32 = NewsfeedSponsoredMessages;
 
 //@description Describes a sponsored chat
 //@unique_id Unique identifier of this result
@@ -12064,12 +12064,12 @@ updateChatHasWelcomeMessages chat_id:int53 has_welcome_messages:Bool = Update;
 //@are_tags_enabled True, if folder tags are enabled
 updateChatFolders chat_folders:vector<chatFolderInfo> main_chat_list_position:int32 are_tags_enabled:Bool = Update;
 
-//@description The position of the last read message or the number of unread messages in the news feed has changed
-//@chat_folder_id Identifier of the chat folder, to which the news feed belongs; 0 for the news feed of all joined channels
+//@description The position of the last read message or the number of unread messages in the newsfeed has changed
+//@chat_folder_id Identifier of the chat folder, to which the newsfeed belongs; 0 for the newsfeed of all joined channels
 //@read_position The new position of the last read message
-//@unread_count The number of unread messages in the news feed; -1 if unknown
-//@unread_muted_count The number of unread messages from muted channels in the news feed; -1 if unknown
-updateNewsFeedReadPosition chat_folder_id:int32 read_position:newsFeedPosition unread_count:int32 unread_muted_count:int32 = Update;
+//@unread_count The number of unread messages in the newsfeed; -1 if unknown
+//@unread_muted_count The number of unread messages from muted channels in the newsfeed; -1 if unknown
+updateNewsfeedReadPosition chat_folder_id:int32 read_position:newsfeedPosition unread_count:int32 unread_muted_count:int32 = Update;
 
 //@description The number of online group members has changed. This update with a non-zero number of online group members is sent only for currently opened chats.
 //-There is no guarantee that it is sent just after the number of online users has changed
@@ -13558,55 +13558,55 @@ getGroupsInCommon user_id:int53 offset_chat_id:int53 limit:int32 = Chats;
 //@only_local Pass true to get only messages that are available without sending network requests
 getChatHistory chat_id:int53 from_message_id:int53 offset:int32 limit:int32 only_local:Bool = Messages;
 
-//@description Returns messages from the news feed in reverse chronological order. The news feed contains messages from all channels joined by the current user,
+//@description Returns messages from the newsfeed in reverse chronological order. The newsfeed contains messages from all channels joined by the current user,
 //-including the channels hidden from chat lists, or only from the channels in a chat folder.
-//-Can be used only if getOption("is_news_feed_available"). If getOption("need_premium_for_news_feed"), then the method can be used only by Telegram Premium users
+//-Can be used only if getOption("is_newsfeed_available"). If getOption("need_premium_for_newsfeed"), then the method can be used only by Telegram Premium users
 //@chat_folder_id Identifier of the chat folder, messages from channels in which must be returned; pass 0 to get messages from all joined channels
 //@from_position Position of the message starting from which messages must be returned; pass null to get results from the newest message. Ignored if from_read_position is true
 //@from_read_position Pass true to get results starting from the position of the last read message
 //@offset Specify 0 to get results from exactly the specified position or a negative number from -99 to -1 to get additionally -offset newer messages
 //@limit The maximum number of messages to be returned; must be positive and can't be greater than 100. If the offset is negative, then the limit must be
 //-greater than or equal to -offset. For optimal performance, the number of returned messages is chosen by the server and can be smaller than the specified limit
-getNewsFeed chat_folder_id:int32 from_position:newsFeedPosition from_read_position:Bool offset:int32 limit:int32 = NewsFeed;
+getNewsfeed chat_folder_id:int32 from_position:newsfeedPosition from_read_position:Bool offset:int32 limit:int32 = Newsfeed;
 
-//@description Marks messages in the news feed as read up to the specified position
+//@description Marks messages in the newsfeed as read up to the specified position
 //@chat_folder_id Identifier of the chat folder, messages from channels in which are read; pass 0 to read messages from all joined channels
-//@position Position of the last read message in the news feed
-readNewsFeed chat_folder_id:int32 position:newsFeedPosition = Ok;
+//@position Position of the last read message in the newsfeed
+readNewsfeed chat_folder_id:int32 position:newsfeedPosition = Ok;
 
-//@description Returns recommended messages from channels for the news feed. Each call returns new messages, which weren't returned before.
-//-Can be used only if getOption("is_news_feed_available"). If getOption("need_premium_for_news_feed"), then the method can be used only by Telegram Premium users
+//@description Returns recommended messages from channels for the newsfeed. Each call returns new messages, which weren't returned before.
+//-Can be used only if getOption("is_newsfeed_available"). If getOption("need_premium_for_newsfeed"), then the method can be used only by Telegram Premium users
 //@limit The maximum number of messages to be returned; 1-200
 //@refresh Pass true if the user explicitly requested to refresh the recommendations
-getRecommendedNewsFeed limit:int32 refresh:Bool = NewsFeedRecommendations;
+getRecommendedNewsfeed limit:int32 refresh:Bool = NewsfeedRecommendations;
 
-//@description Returns recommended messages from channels for the news feed, which are relevant to a query. Each call returns new messages, which weren't returned before.
-//-Can be used only if getOption("is_news_feed_available"). If getOption("need_premium_for_news_feed"), then the method can be used only by Telegram Premium users
+//@description Returns recommended messages from channels for the newsfeed, which are relevant to a query. Each call returns new messages, which weren't returned before.
+//-Can be used only if getOption("is_newsfeed_available"). If getOption("need_premium_for_newsfeed"), then the method can be used only by Telegram Premium users
 //@query Query to search for; must be non-empty
 //@limit The maximum number of messages to be returned; 1-200
-searchRecommendedNewsFeed query:string limit:int32 = NewsFeedRecommendations;
+searchRecommendedNewsfeed query:string limit:int32 = NewsfeedRecommendations;
 
-//@description Returns the list of interest categories, which are used to recommend messages for the news feed, and the categories chosen by the current user
-getNewsFeedInterestCategories = NewsFeedInterestCategories;
+//@description Returns the list of interest categories, which are used to recommend messages for the newsfeed, and the categories chosen by the current user
+getNewsfeedInterestCategories = NewsfeedInterestCategories;
 
-//@description Changes the list of interest categories chosen by the current user, which are used to recommend messages for the news feed
+//@description Changes the list of interest categories chosen by the current user, which are used to recommend messages for the newsfeed
 //@category_ids Identifiers of the chosen interest categories; replaces the previously chosen categories
-setNewsFeedInterestCategories category_ids:vector<int32> = Ok;
+setNewsfeedInterestCategories category_ids:vector<int32> = Ok;
 
-//@description Informs the server whether a recommended message from the news feed is interesting for the current user. The information is used to improve recommendations
+//@description Informs the server whether a recommended message from the newsfeed is interesting for the current user. The information is used to improve recommendations
 //@chat_id Identifier of the channel chat, which sent the message
 //@message_id Identifier of the message
 //@is_interesting Pass true if the message is interesting for the user; pass false if the message isn't interesting for the user
-setNewsFeedMessageInterest chat_id:int53 message_id:int53 is_interesting:Bool = Ok;
+setNewsfeedMessageInterest chat_id:int53 message_id:int53 is_interesting:Bool = Ok;
 
-//@description Informs TDLib about an action with a message or a chat from the news feed, which can't be observed by the server
+//@description Informs TDLib about an action with a message or a chat from the newsfeed, which can't be observed by the server
 //@chat_id Identifier of the channel chat
-//@message_id Identifier of the message; pass 0 for newsFeedActionHideChat and newsFeedActionOpenChat if the action isn't related to a message
+//@message_id Identifier of the message; pass 0 for newsfeedActionHideChat and newsfeedActionOpenChat if the action isn't related to a message
 //@action The action
 //@duration_ms Duration of the action, in milliseconds; for example, time before returning to the app after a link was opened, or duration of media viewing; 0 if unknown
 //@source Source of the action; pass null if unknown
-//@recommendation The news feed recommendation, which led to the action; pass null if the action isn't related to a recommendation
-sendNewsFeedEvent chat_id:int53 message_id:int53 action:NewsFeedAction duration_ms:int32 source:MessageSource recommendation:newsFeedRecommendation = Ok;
+//@recommendation The newsfeed recommendation, which led to the action; pass null if the action isn't related to a recommendation
+sendNewsfeedEvent chat_id:int53 message_id:int53 action:NewsfeedAction duration_ms:int32 source:MessageSource recommendation:newsfeedRecommendation = Ok;
 
 //@description Returns messages in a message thread of a message. Can be used only if messageProperties.can_get_message_thread == true.
 //-The message thread of a channel message is in the channel's linked supergroup.
@@ -13846,26 +13846,26 @@ clickVideoMessageAdvertisement advertisement_unique_id:int53 = Ok;
 //@option_id Option identifier chosen by the user; leave empty for the initial request
 reportVideoMessageAdvertisement advertisement_unique_id:int53 option_id:bytes = ReportSponsoredResult;
 
-//@description Returns sponsored messages to be shown in the news feed. If all received sponsored messages were shown, then the method must be called again to receive more
-//-sponsored messages. If no sponsored messages were received, then the method must not be called again until the news feed is reopened. If no sponsored message was shown before
-//-the end of the news feed, then the first one must be shown after the last message
-//@for_recommendations Pass true to get sponsored messages for the news feed returned by getRecommendedNewsFeed; pass false to get them for the news feed returned by getNewsFeed
-getNewsFeedSponsoredMessages for_recommendations:Bool = NewsFeedSponsoredMessages;
+//@description Returns sponsored messages to be shown in the newsfeed. If all received sponsored messages were shown, then the method must be called again to receive more
+//-sponsored messages. If no sponsored messages were received, then the method must not be called again until the newsfeed is reopened. If no sponsored message was shown before
+//-the end of the newsfeed, then the first one must be shown after the last message
+//@for_recommendations Pass true to get sponsored messages for the newsfeed returned by getRecommendedNewsfeed; pass false to get them for the newsfeed returned by getNewsfeed
+getNewsfeedSponsoredMessages for_recommendations:Bool = NewsfeedSponsoredMessages;
 
-//@description Informs TDLib that the user viewed a sponsored message from the news feed @message_id Identifier of the sponsored message
-viewNewsFeedSponsoredMessage message_id:int53 = Ok;
+//@description Informs TDLib that the user viewed a sponsored message from the newsfeed @message_id Identifier of the sponsored message
+viewNewsfeedSponsoredMessage message_id:int53 = Ok;
 
-//@description Informs TDLib that the user opened the sponsored chat from a sponsored message in the news feed via the button, the name, the chat photo,
+//@description Informs TDLib that the user opened the sponsored chat from a sponsored message in the newsfeed via the button, the name, the chat photo,
 //-a mention in the sponsored message text, or the media in the sponsored message
 //@message_id Identifier of the sponsored message
 //@is_media_click Pass true if the media was clicked in the sponsored message
 //@from_fullscreen Pass true if the user expanded the video from the sponsored message fullscreen before the click
-clickNewsFeedSponsoredMessage message_id:int53 is_media_click:Bool from_fullscreen:Bool = Ok;
+clickNewsfeedSponsoredMessage message_id:int53 is_media_click:Bool from_fullscreen:Bool = Ok;
 
-//@description Reports a sponsored message from the news feed to Telegram moderators
+//@description Reports a sponsored message from the newsfeed to Telegram moderators
 //@message_id Identifier of the sponsored message
 //@option_id Option identifier chosen by the user; leave empty for the initial request
-reportNewsFeedSponsoredMessage message_id:int53 option_id:bytes = ReportSponsoredResult;
+reportNewsfeedSponsoredMessage message_id:int53 option_id:bytes = ReportSponsoredResult;
 
 
 //@description Removes an active notification from the notification list. Needs to be called only if the notification is removed by the current user
@@ -15228,8 +15228,8 @@ listenToAudio audio_file_id:int32 duration:int32 = Ok;
 //-0 if the full message height is unknown
 //@seen_range_ratio_per_mille The ratio of the viewed message height to the full message height in 1/1000 fractions; 0-1000; 0 if the full message height is unknown
 //@source Source of the message view; pass null if unknown
-//@recommendation The news feed recommendation, which led to the message view; pass null if the view isn't related to a recommendation
-sendMessageViewMetrics chat_id:int53 message_id:int53 time_in_view_ms:int32 active_time_in_view_ms:int32 height_to_viewport_ratio_per_mille:int32 seen_range_ratio_per_mille:int32 source:MessageSource recommendation:newsFeedRecommendation = Ok;
+//@recommendation The newsfeed recommendation, which led to the message view; pass null if the view isn't related to a recommendation
+sendMessageViewMetrics chat_id:int53 message_id:int53 time_in_view_ms:int32 active_time_in_view_ms:int32 height_to_viewport_ratio_per_mille:int32 seen_range_ratio_per_mille:int32 source:MessageSource recommendation:newsfeedRecommendation = Ok;
 
 //@description Returns an HTTPS or a tg: link with the given type. Can be called before authorization
 //@type Expected type of the link
@@ -15602,9 +15602,9 @@ joinChat chat_id:int53 = ChatJoinResult;
 //@description Removes the current user from chat members. Private and secret chats can't be left using this method @chat_id Chat identifier
 leaveChat chat_id:int53 = Ok;
 
-//@description Changes whether a channel chat is hidden from chat lists, so that only its messages are shown in the news feed.
+//@description Changes whether a channel chat is hidden from chat lists, so that only its messages are shown in the newsfeed.
 //-If the current user isn't a member of the channel, then the channel can only be hidden, and the user joins it.
-//-Can be used only if getOption("is_news_feed_available"). If getOption("need_premium_for_news_feed"), then the method can be used only by Telegram Premium users
+//-Can be used only if getOption("is_newsfeed_available"). If getOption("need_premium_for_newsfeed"), then the method can be used only by Telegram Premium users
 //@chat_id Chat identifier of the channel
 //@is_hidden_from_chat_lists Pass true to hide the channel from chat lists; pass false to show it in chat lists
 toggleChatIsHiddenFromChatLists chat_id:int53 is_hidden_from_chat_lists:Bool = Ok;

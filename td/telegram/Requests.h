@@ -318,13 +318,13 @@ class Requests {
 
   void on_request(uint64 id, const td_api::reportVideoMessageAdvertisement &request);
 
-  void on_request(uint64 id, const td_api::getNewsFeedSponsoredMessages &request);
+  void on_request(uint64 id, const td_api::getNewsfeedSponsoredMessages &request);
 
-  void on_request(uint64 id, const td_api::viewNewsFeedSponsoredMessage &request);
+  void on_request(uint64 id, const td_api::viewNewsfeedSponsoredMessage &request);
 
-  void on_request(uint64 id, const td_api::clickNewsFeedSponsoredMessage &request);
+  void on_request(uint64 id, const td_api::clickNewsfeedSponsoredMessage &request);
 
-  void on_request(uint64 id, const td_api::reportNewsFeedSponsoredMessage &request);
+  void on_request(uint64 id, const td_api::reportNewsfeedSponsoredMessage &request);
 
   void on_request(uint64 id, td_api::getMessageLink &request);
 
@@ -582,21 +582,21 @@ class Requests {
 
   void on_request(uint64 id, const td_api::getChatHistory &request);
 
-  void on_request(uint64 id, td_api::getNewsFeed &request);
+  void on_request(uint64 id, td_api::getNewsfeed &request);
 
-  void on_request(uint64 id, td_api::readNewsFeed &request);
+  void on_request(uint64 id, td_api::readNewsfeed &request);
 
-  void on_request(uint64 id, const td_api::getRecommendedNewsFeed &request);
+  void on_request(uint64 id, const td_api::getRecommendedNewsfeed &request);
 
-  void on_request(uint64 id, td_api::searchRecommendedNewsFeed &request);
+  void on_request(uint64 id, td_api::searchRecommendedNewsfeed &request);
 
-  void on_request(uint64 id, const td_api::getNewsFeedInterestCategories &request);
+  void on_request(uint64 id, const td_api::getNewsfeedInterestCategories &request);
 
-  void on_request(uint64 id, td_api::setNewsFeedInterestCategories &request);
+  void on_request(uint64 id, td_api::setNewsfeedInterestCategories &request);
 
-  void on_request(uint64 id, const td_api::setNewsFeedMessageInterest &request);
+  void on_request(uint64 id, const td_api::setNewsfeedMessageInterest &request);
 
-  void on_request(uint64 id, td_api::sendNewsFeedEvent &request);
+  void on_request(uint64 id, td_api::sendNewsfeedEvent &request);
 
   void on_request(uint64 id, const td_api::deleteChatHistory &request);
 
