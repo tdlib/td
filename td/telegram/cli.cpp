@@ -724,6 +724,58 @@ class CliClient final : public Actor {
     return to_integer<int32>(trim(str));
   }
 
+  static td_api::object_ptr<td_api::MessageSource> as_message_source(Slice source) {
+    source = trim(source);
+    if (source == "h") {
+      return td_api::make_object<td_api::messageSourceChatHistory>();
+    }
+    if (source == "t") {
+      return td_api::make_object<td_api::messageSourceMessageThreadHistory>();
+    }
+    if (source == "ft") {
+      return td_api::make_object<td_api::messageSourceForumTopicHistory>();
+    }
+    if (source == "f") {
+      return td_api::make_object<td_api::messageSourceDirectMessagesChatTopicHistory>();
+    }
+    if (source == "p") {
+      return td_api::make_object<td_api::messageSourceHistoryPreview>();
+    }
+    if (source == "cl") {
+      return td_api::make_object<td_api::messageSourceChatList>();
+    }
+    if (source == "s") {
+      return td_api::make_object<td_api::messageSourceSearch>();
+    }
+    if (source == "el") {
+      return td_api::make_object<td_api::messageSourceChatEventLog>();
+    }
+    if (source == "n") {
+      return td_api::make_object<td_api::messageSourceNotification>();
+    }
+    if (source == "ss") {
+      return td_api::make_object<td_api::messageSourceScreenshot>();
+    }
+    if (source == "nf") {
+      return td_api::make_object<td_api::messageSourceNewsFeed>();
+    }
+    if (source == "st") {
+      return td_api::make_object<td_api::messageSourceStory>();
+    }
+    if (source == "o") {
+      return td_api::make_object<td_api::messageSourceOther>();
+    }
+    return nullptr;
+  }
+
+  static td_api::object_ptr<td_api::newsFeedRecommendation> as_news_feed_recommendation(int64 recommendation_id,
+                                                                                        int32 rank) {
+    if (recommendation_id == 0) {
+      return nullptr;
+    }
+    return td_api::make_object<td_api::newsFeedRecommendation>(recommendation_id, rank);
+  }
+
   int64 as_user_id(Slice str, bool expect_error = false) const {
     str = trim(str);
     if (str == "me") {
@@ -4167,7 +4219,10 @@ class CliClient final : public Actor {
       MessageId message_id;
       string action_type;
       int32 duration_ms;
-      get_args(args, chat_id, message_id, action_type, duration_ms);
+      string source;
+      int64 recommendation_id;
+      int32 rank;
+      get_args(args, chat_id, message_id, action_type, duration_ms, source, recommendation_id, rank);
       td_api::object_ptr<td_api::NewsFeedAction> action;
       if (action_type == "s") {
         action = td_api::make_object<td_api::newsFeedActionShareMessage>();
@@ -4190,8 +4245,9 @@ class CliClient final : public Actor {
       } else {
         action = td_api::make_object<td_api::newsFeedActionOpenMessage>();
       }
-      send_request(td_api::make_object<td_api::sendNewsFeedEvent>(chat_id, message_id, std::move(action), duration_ms,
-                                                                  nullptr, nullptr));
+      send_request(td_api::make_object<td_api::sendNewsFeedEvent>(
+          chat_id, message_id, std::move(action), duration_ms, as_message_source(source),
+          as_news_feed_recommendation(recommendation_id, rank)));
     } else if (op == "snfic") {
       string category_ids;
       get_args(args, category_ids);
@@ -9182,11 +9238,14 @@ class CliClient final : public Actor {
       int32 active_time_in_view_ms;
       int32 height_to_viewport_ratio_per_mille;
       int32 seen_range_ratio_per_mille;
+      string source;
+      int64 recommendation_id;
+      int32 rank;
       get_args(args, chat_id, message_id, time_in_view_ms, active_time_in_view_ms, height_to_viewport_ratio_per_mille,
-               seen_range_ratio_per_mille);
+               seen_range_ratio_per_mille, source, recommendation_id, rank);
       send_request(td_api::make_object<td_api::sendMessageViewMetrics>(
           chat_id, message_id, time_in_view_ms, active_time_in_view_ms, height_to_viewport_ratio_per_mille,
-          seen_range_ratio_per_mille, nullptr, nullptr));
+          seen_range_ratio_per_mille, as_message_source(source), as_news_feed_recommendation(recommendation_id, rank)));
     } else if (op == "gilt") {
       const string &link = args;
       send_request(td_api::make_object<td_api::getInternalLinkType>(link));
