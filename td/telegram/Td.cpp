@@ -1046,6 +1046,9 @@ void Td::process_binlog_events(TdDb::OpenedDatabase &&events) {
   send_closure_later(messages_manager_actor_, &MessagesManager::on_binlog_events,
                      std::move(events.to_messages_manager));
 
+  send_closure_later(news_feed_manager_actor_, &NewsFeedManager::on_binlog_events,
+                     std::move(events.to_news_feed_manager));
+
   send_closure_later(story_manager_actor_, &StoryManager::on_binlog_events, std::move(events.to_story_manager));
 
   send_closure_later(notification_manager_actor_, &NotificationManager::on_binlog_events,

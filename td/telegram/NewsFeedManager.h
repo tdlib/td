@@ -25,6 +25,8 @@
 
 namespace td {
 
+struct BinlogEvent;
+
 class Td;
 
 class NewsFeedManager final : public Actor {
@@ -63,6 +65,8 @@ class NewsFeedManager final : public Actor {
 
   void on_update_read_feed(telegram_api::object_ptr<telegram_api::updateReadFeed> &&update);
 
+  void on_binlog_events(vector<BinlogEvent> &&events);
+
   void get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const;
 
   MessageFullId get_recommended_message_full_id(int64 recommendation_id, int32 rank) const;
@@ -90,6 +94,14 @@ class NewsFeedManager final : public Actor {
 
   static Status check_chat_folder_id(int32 chat_folder_id);
 
+  class ReadNewsfeedOnServerLogEvent;
+
+  static uint64 save_read_news_feed_on_server_log_event(DialogFilterId dialog_filter_id, int32 date, DialogId dialog_id,
+                                                        MessageId message_id);
+
+  void read_news_feed_on_server(DialogFilterId dialog_filter_id, int32 date, DialogId dialog_id, MessageId message_id,
+                                uint64 log_event_id, Promise<Unit> &&promise);
+
   void on_get_feed_messages(telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,
                             Promise<td_api::object_ptr<td_api::newsfeed>> &&promise);
 
@@ -99,7 +111,12 @@ class NewsFeedManager final : public Actor {
   void on_get_for_you_feed(telegram_api::object_ptr<telegram_api::feed_forYouFeed> &&for_you_feed,
                            Promise<td_api::object_ptr<td_api::newsfeedRecommendations>> &&promise);
 
-  static Result<telegram_api::object_ptr<telegram_api::feedPosition>> get_input_feed_position(
+  static Status check_feed_position(const td_api::object_ptr<td_api::newsfeedPosition> &position);
+
+  static telegram_api::object_ptr<telegram_api::feedPosition> get_input_feed_position(int32 date, DialogId dialog_id,
+                                                                                      MessageId message_id);
+
+  static telegram_api::object_ptr<telegram_api::feedPosition> get_input_feed_position(
       const td_api::object_ptr<td_api::newsfeedPosition> &position);
 
   td_api::object_ptr<td_api::newsfeedPosition> get_news_feed_position_object(

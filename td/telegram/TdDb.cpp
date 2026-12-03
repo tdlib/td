@@ -137,6 +137,9 @@ Status init_binlog(Binlog &binlog, string path, BinlogKeyValue<Binlog> &binlog_p
       case LogEvent::HandlerType::SendQuickReplyShortcutMessages:
         events.to_messages_manager.push_back(event.clone());
         break;
+      case LogEvent::HandlerType::ReadNewsfeedOnServer:
+        events.to_news_feed_manager.push_back(event.clone());
+        break;
       case LogEvent::HandlerType::DeleteStoryOnServer:
       case LogEvent::HandlerType::ReadStoriesOnServer:
       case LogEvent::HandlerType::LoadDialogExpiringStories:
