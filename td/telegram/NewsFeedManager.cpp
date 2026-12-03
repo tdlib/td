@@ -371,7 +371,6 @@ void NewsFeedManager::read_news_feed(int32 chat_folder_id, td_api::object_ptr<td
   DialogFilterId dialog_filter_id(chat_folder_id);
   DialogId dialog_id(position->chat_id_);
   MessageId message_id(position->message_id_);
-  td_->messages_manager_->read_news_feed_dialogs(dialog_filter_id, position->date_, dialog_id, message_id);
   read_news_feed_on_server(dialog_filter_id, position->date_, dialog_id, message_id, 0, std::move(promise));
 }
 
