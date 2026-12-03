@@ -128,6 +128,21 @@ class NewsFeedManager final : public Actor {
     MessageId message_id_;
     int32 unread_count_ = -1;
     int32 unread_muted_count_ = -1;
+
+    // returns true, if the read position is older than the specified position
+    bool is_before(int32 date, DialogId dialog_id, MessageId message_id) const {
+      if (dialog_id_ == dialog_id) {
+        return message_id_ < message_id;
+      }
+      if (date_ != date) {
+        return date_ < date;
+      }
+      return dialog_id_.get() < dialog_id.get();
+    }
+
+    bool is_equal(int32 date, DialogId dialog_id, MessageId message_id) const {
+      return date_ == date && dialog_id_ == dialog_id && message_id_ == message_id;
+    }
   };
 
   td_api::object_ptr<td_api::updateNewsfeedReadPosition> get_update_news_feed_read_position_object(

@@ -371,6 +371,15 @@ void NewsFeedManager::read_news_feed(int32 chat_folder_id, td_api::object_ptr<td
   DialogFilterId dialog_filter_id(chat_folder_id);
   DialogId dialog_id(position->chat_id_);
   MessageId message_id(position->message_id_);
+  auto &read_state = read_states_[dialog_filter_id];
+  if (read_state.is_before(position->date_, dialog_id, message_id)) {
+    read_state.date_ = position->date_;
+    read_state.dialog_id_ = dialog_id;
+    read_state.message_id_ = message_id;
+    read_state.unread_count_ = -1;
+    read_state.unread_muted_count_ = -1;
+    send_closure(G()->td(), &Td::send_update, get_update_news_feed_read_position_object(dialog_filter_id, read_state));
+  }
   read_news_feed_on_server(dialog_filter_id, position->date_, dialog_id, message_id, 0, std::move(promise));
 }
 
@@ -622,13 +631,25 @@ void NewsFeedManager::on_update_read_feed(telegram_api::object_ptr<telegram_api:
     return;
   }
   DialogFilterId dialog_filter_id(chat_folder_id);
+  auto date = update->max_position_->date_;
+  DialogId dialog_id(update->max_position_->peer_);
+  MessageId message_id(ServerMessageId(update->max_position_->id_));
+  bool has_unread_count = (update->flags_ & telegram_api::updateReadFeed::UNREAD_COUNT_MASK) != 0;
   auto &read_state = read_states_[dialog_filter_id];
-  read_state.date_ = update->max_position_->date_;
-  read_state.dialog_id_ = DialogId(update->max_position_->peer_);
-  read_state.message_id_ = MessageId(ServerMessageId(update->max_position_->id_));
-  if ((update->flags_ & telegram_api::updateReadFeed::UNREAD_COUNT_MASK) != 0) {
+  if (!read_state.is_before(date, dialog_id, message_id) &&
+      !(has_unread_count && read_state.is_equal(date, dialog_id, message_id))) {
+    // the update is outdated or doesn't change anything
+    return;
+  }
+  read_state.date_ = date;
+  read_state.dialog_id_ = dialog_id;
+  read_state.message_id_ = message_id;
+  if (has_unread_count) {
     read_state.unread_count_ = max(update->unread_count_, 0);
     read_state.unread_muted_count_ = max(update->unread_muted_count_, 0);
+  } else {
+    read_state.unread_count_ = -1;
+    read_state.unread_muted_count_ = -1;
   }
   send_closure(G()->td(), &Td::send_update, get_update_news_feed_read_position_object(dialog_filter_id, read_state));
 }
