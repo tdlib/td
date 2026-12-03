@@ -194,12 +194,11 @@ int64 get_notification_sound_ringtone_id(const unique_ptr<NotificationSound> &no
       return 0;
     case NotificationSoundType::Local:
       return -1;
-    case NotificationSoundType::Ringtone: {
+    case NotificationSoundType::Ringtone:
       return static_cast<const NotificationSoundRingtone *>(notification_sound.get())->ringtone_id_;
-      default:
-        UNREACHABLE();
-        return -1;
-    }
+    default:
+      UNREACHABLE();
+      return -1;
   }
 }
 
