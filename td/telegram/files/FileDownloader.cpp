@@ -74,6 +74,10 @@ Result<bool> FileDownloader::should_restart_part(Part part, const NetQueryPtr &n
   switch (narrow_cast<QueryType>(UniqueId::extract_key(net_query->id()))) {
     case QueryType::Default: {
       if (net_query->ok_tl_constructor() == telegram_api::upload_fileCdnRedirect::ID) {
+        if (!encryption_key_.empty()) {
+          return Status::Error("Can't download already encrypted files from CDN");
+        }
+
         TRY_RESULT(file_base, fetch_result<telegram_api::upload_getFile>(net_query->ok()));
         CHECK(file_base->get_id() == telegram_api::upload_fileCdnRedirect::ID);
         auto file = move_tl_object_as<telegram_api::upload_fileCdnRedirect>(file_base);
@@ -154,7 +158,7 @@ Result<NetQueryPtr> FileDownloader::start_part(Part part, int32 part_count, int6
     bool cdn_supported = false;
 #if !TD_EMSCRIPTEN
     // CDN is supported, unless we use domains instead of IPs from a browser
-    if (streaming_offset == 0) {
+    if (streaming_offset == 0 && encryption_key_.empty()) {
       cdn_supported = true;
     }
 #endif
