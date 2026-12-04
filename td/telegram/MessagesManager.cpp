@@ -10925,7 +10925,6 @@ void MessagesManager::delete_secret_messages(SecretChatId secret_chat_id, std::v
 void MessagesManager::finish_delete_secret_messages(DialogId dialog_id, std::vector<int64> random_ids,
                                                     Promise<Unit> &&promise) {
   LOG(INFO) << "Delete messages with random_ids " << random_ids << " in " << dialog_id;
-  promise.set_value(Unit());  // TODO: set after event is saved
 
   Dialog *d = get_dialog(dialog_id);
   CHECK(d != nullptr);
@@ -10945,6 +10944,8 @@ void MessagesManager::finish_delete_secret_messages(DialogId dialog_id, std::vec
     }
   }
   do_delete_dialog_messages(d, to_delete_message_ids, true, "finish_delete_secret_messages");
+
+  promise.set_value(Unit());
 }
 
 void MessagesManager::delete_secret_chat_history(SecretChatId secret_chat_id, bool remove_from_dialog_list,
@@ -32170,29 +32171,30 @@ void MessagesManager::delete_message_from_database(Dialog *d, MessageId message_
 void MessagesManager::do_delete_message_log_event(const DeleteMessageLogEvent &log_event) const {
   CHECK(G()->use_message_database());
 
-  Promise<Unit> db_promise;
+  auto log_event_id = log_event.id_;
+  if (log_event_id == 0) {
+    log_event_id =
+        binlog_add(G()->td_db()->get_binlog(), LogEvent::HandlerType::DeleteMessage, get_log_event_storer(log_event));
+  }
+
+  Promise<Unit> db_promise =
+      PromiseCreator::lambda([log_event_id, context_weak_ptr = get_context_weak_ptr()](Result<Unit> result) {
+        auto context = context_weak_ptr.lock();
+        if (result.is_error() || context == nullptr) {
+          return;
+        }
+        CHECK(context->get_id() == Global::ID);
+        auto global = static_cast<Global *>(context.get());
+        if (global->close_flag()) {
+          return;
+        }
+
+        binlog_erase(global->td_db()->get_binlog(), log_event_id);
+      });
+
   if (!log_event.file_ids_.empty()) {
-    auto log_event_id = log_event.id_;
-    if (log_event_id == 0) {
-      log_event_id =
-          binlog_add(G()->td_db()->get_binlog(), LogEvent::HandlerType::DeleteMessage, get_log_event_storer(log_event));
-    }
-
     MultiPromiseActorSafe mpas{"DeleteMessageMultiPromiseActor"};
-    mpas.add_promise(
-        PromiseCreator::lambda([log_event_id, context_weak_ptr = get_context_weak_ptr()](Result<Unit> result) {
-          auto context = context_weak_ptr.lock();
-          if (result.is_error() || context == nullptr) {
-            return;
-          }
-          CHECK(context->get_id() == Global::ID);
-          auto global = static_cast<Global *>(context.get());
-          if (global->close_flag()) {
-            return;
-          }
-
-          binlog_erase(global->td_db()->get_binlog(), log_event_id);
-        }));
+    mpas.add_promise(std::move(db_promise));
 
     auto lock = mpas.get_promise();
     for (auto file_id : log_event.file_ids_) {
