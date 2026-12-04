@@ -39,11 +39,11 @@
 namespace td {
 
 class GetFeedQuery final : public Td::ResultHandler {
-  Promise<td_api::object_ptr<td_api::newsfeed>> promise_;
+  Promise<td_api::object_ptr<td_api::messages>> promise_;
   DialogFilterId dialog_filter_id_;
 
  public:
-  explicit GetFeedQuery(Promise<td_api::object_ptr<td_api::newsfeed>> &&promise) : promise_(std::move(promise)) {
+  explicit GetFeedQuery(Promise<td_api::object_ptr<td_api::messages>> &&promise) : promise_(std::move(promise)) {
   }
 
   void send(DialogFilterId dialog_filter_id, telegram_api::object_ptr<telegram_api::feedPosition> &&offset_position,
@@ -321,7 +321,7 @@ td_api::object_ptr<td_api::newsfeedPosition> NewsFeedManager::get_news_feed_posi
 
 void NewsFeedManager::get_news_feed(int32 chat_folder_id, td_api::object_ptr<td_api::newsfeedPosition> &&from_position,
                                     bool from_read_position, int32 offset, int32 limit,
-                                    Promise<td_api::object_ptr<td_api::newsfeed>> &&promise) {
+                                    Promise<td_api::object_ptr<td_api::messages>> &&promise) {
   TRY_STATUS_PROMISE(promise, check_chat_folder_id(chat_folder_id));
   if (limit <= 0) {
     return promise.set_error(400, "Parameter limit must be positive");
@@ -350,7 +350,7 @@ void NewsFeedManager::get_news_feed(int32 chat_folder_id, td_api::object_ptr<td_
 
 void NewsFeedManager::get_channel_differences_if_needed(
     DialogFilterId dialog_filter_id, telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,
-    Promise<td_api::object_ptr<td_api::newsfeed>> &&promise) {
+    Promise<td_api::object_ptr<td_api::messages>> &&promise) {
   td_->user_manager_->on_get_users(std::move(feed_messages->users_), "feed_feedMessages");
   td_->chat_manager_->on_get_chats(std::move(feed_messages->chats_), "feed_feedMessages");
 
@@ -666,26 +666,26 @@ void NewsFeedManager::get_current_state(vector<td_api::object_ptr<td_api::Update
 
 void NewsFeedManager::on_get_feed_messages(DialogFilterId dialog_filter_id,
                                            telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,
-                                           Promise<td_api::object_ptr<td_api::newsfeed>> &&promise) {
+                                           Promise<td_api::object_ptr<td_api::messages>> &&promise) {
   TRY_STATUS_PROMISE(promise, G()->close_status());
 
-  vector<td_api::object_ptr<td_api::message>> messages;
+  vector<MessageFullId> message_full_ids;
   for (auto &message : feed_messages->messages_) {
-    auto message_object = get_feed_message_object(std::move(message), "on_get_feed_messages");
-    if (message_object != nullptr) {
-      messages.push_back(std::move(message_object));
+    auto message_full_id =
+        td_->messages_manager_->on_get_message(DialogId(), std::move(message), false, false, "on_get_feed_messages");
+    if (message_full_id != MessageFullId()) {
+      message_full_ids.push_back(message_full_id);
     }
   }
   if (get_news_feed_position_object(feed_messages->read_max_position_) != nullptr) {
     on_update_read_state(dialog_filter_id, ReadState(feed_messages->read_max_position_));
   }
-  promise.set_value(td_api::make_object<td_api::newsfeed>(std::move(messages)));
+  promise.set_value(td_->messages_manager_->get_messages_object(-1, message_full_ids, true, "on_get_feed_messages"));
 }
 
 td_api::object_ptr<td_api::message> NewsFeedManager::get_feed_message_object(
     telegram_api::object_ptr<telegram_api::Message> &&message, const char *source) {
-  auto dialog_id = DialogId::get_message_dialog_id(message);
-  auto message_full_id = td_->messages_manager_->on_get_message(dialog_id, std::move(message), false, false, source);
+  auto message_full_id = td_->messages_manager_->on_get_message(DialogId(), std::move(message), false, false, source);
   if (message_full_id == MessageFullId()) {
     return nullptr;
   }

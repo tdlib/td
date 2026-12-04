@@ -36,11 +36,11 @@ class NewsFeedManager final : public Actor {
 
   void get_news_feed(int32 chat_folder_id, td_api::object_ptr<td_api::newsfeedPosition> &&from_position,
                      bool from_read_position, int32 offset, int32 limit,
-                     Promise<td_api::object_ptr<td_api::newsfeed>> &&promise);
+                     Promise<td_api::object_ptr<td_api::messages>> &&promise);
 
   void get_channel_differences_if_needed(DialogFilterId dialog_filter_id,
                                          telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,
-                                         Promise<td_api::object_ptr<td_api::newsfeed>> &&promise);
+                                         Promise<td_api::object_ptr<td_api::messages>> &&promise);
 
   void read_news_feed(int32 chat_folder_id, td_api::object_ptr<td_api::newsfeedPosition> &&position,
                       Promise<Unit> &&promise);
@@ -140,7 +140,7 @@ class NewsFeedManager final : public Actor {
 
   void on_get_feed_messages(DialogFilterId dialog_filter_id,
                             telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,
-                            Promise<td_api::object_ptr<td_api::newsfeed>> &&promise);
+                            Promise<td_api::object_ptr<td_api::messages>> &&promise);
 
   td_api::object_ptr<td_api::message> get_feed_message_object(telegram_api::object_ptr<telegram_api::Message> &&message,
                                                               const char *source);

@@ -4079,9 +4079,6 @@ chatMessageCounts counts:vector<int32> = ChatMessageCounts;
 //@message_id Identifier of the message
 newsfeedPosition date:int32 chat_id:int53 message_id:int53 = NewsfeedPosition;
 
-//@description Contains a part of the newsfeed @messages List of messages in the newsfeed
-newsfeed messages:vector<message> = Newsfeed;
-
 
 //@class NewsfeedItem @description Describes an item in the list of recommended messages from the newsfeed
 
@@ -13562,7 +13559,7 @@ getChatHistory chat_id:int53 from_message_id:int53 offset:int32 limit:int32 only
 //@offset Specify 0 to get results from exactly the specified position or a negative number from -99 to -1 to get additionally -offset newer messages
 //@limit The maximum number of messages to be returned; must be positive and can't be greater than 100. If the offset is negative, then the limit must be
 //-greater than or equal to -offset. For optimal performance, the number of returned messages is chosen by the server and can be smaller than the specified limit
-getNewsfeed chat_folder_id:int32 from_position:newsfeedPosition from_read_position:Bool offset:int32 limit:int32 = Newsfeed;
+getNewsfeed chat_folder_id:int32 from_position:newsfeedPosition from_read_position:Bool offset:int32 limit:int32 = Messages;
 
 //@description Marks messages in the newsfeed as read up to the specified position
 //@chat_folder_id Identifier of the chat folder whose newsfeed is read; pass 0 to read the newsfeed of all joined channels
