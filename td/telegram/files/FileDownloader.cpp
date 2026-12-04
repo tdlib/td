@@ -98,7 +98,7 @@ Result<bool> FileDownloader::should_restart_part(Part part, const NetQueryPtr &n
         cdn_dc_id_ = DcId::external(file->dc_id_);
         cdn_encryption_key_ = file->encryption_key_.as_slice().str();
         cdn_encryption_iv_ = file->encryption_iv_.as_slice().str();
-        add_hash_info(file->file_hashes_);
+        TRY_STATUS(add_hash_info(file->file_hashes_));
         if (cdn_encryption_iv_.size() != 16 || cdn_encryption_key_.size() != 32) {
           return Status::Error("Wrong CTR key or IV size");
         }
@@ -109,7 +109,7 @@ Result<bool> FileDownloader::should_restart_part(Part part, const NetQueryPtr &n
     }
     case QueryType::ReuploadCDN: {
       TRY_RESULT(file_hashes, fetch_result<telegram_api::upload_reuploadCdnFile>(net_query->ok()));
-      add_hash_info(file_hashes);
+      TRY_STATUS(add_hash_info(file_hashes));
       LOG(DEBUG) << "Part " << part.id << " was reuploaded to CDN";
       return true;
     }
@@ -329,8 +329,7 @@ Status FileDownloader::process_check_query(NetQueryPtr net_query) {
   has_hash_query_ = false;
   TRY_STATUS(check_net_query(net_query));
   TRY_RESULT(file_hashes, fetch_result<telegram_api::upload_getFileHashes>(std::move(net_query)));
-  add_hash_info(file_hashes);
-  return Status::OK();
+  return add_hash_info(file_hashes);
 }
 
 Status FileDownloader::check_loop(int64 checked_prefix_size, int64 ready_prefix_size, bool is_ready) {
@@ -408,11 +407,11 @@ Status FileDownloader::check_loop(int64 checked_prefix_size, int64 ready_prefix_
   return Status::OK();
 }
 
-void FileDownloader::add_hash_info(const std::vector<telegram_api::object_ptr<telegram_api::fileHash>> &hashes) {
+Status FileDownloader::add_hash_info(const std::vector<telegram_api::object_ptr<telegram_api::fileHash>> &hashes) {
   for (auto &hash : hashes) {
     if (hash->limit_ <= 0 || hash->offset_ < 0) {
       LOG(ERROR) << "Receive invalid file hash";
-      continue;
+      return Status::Error(400, "Receive invalid file hash");
     }
     HashInfo hash_info;
     hash_info.size = hash->limit_;
@@ -420,6 +419,7 @@ void FileDownloader::add_hash_info(const std::vector<telegram_api::object_ptr<te
     hash_info.hash = hash->hash_.as_slice().str();
     hash_info_.insert(std::move(hash_info));
   }
+  return Status::OK();
 }
 
 void FileDownloader::try_release_fd() {
