@@ -3566,7 +3566,7 @@ basicGroupFullInfo photo:chatPhoto description:string creator_user_id:int53 memb
 //@has_location True, if the supergroup is connected to a location, i.e., the supergroup is a location-based supergroup
 //@sign_messages True, if messages sent to the channel contain the name of the sender. This field is only applicable to channels
 //@show_message_sender True, if messages sent to the channel have information about the sender user. This field is only applicable to channels
-//@is_hidden_from_chat_lists True, if the channel isn't shown in chat lists, because the current user joined it only for the newsfeed. This field is only applicable to channels
+//@is_hidden_from_chat_lists True, if the channel isn't shown in chat lists because the current user joined it only for the newsfeed. This field is only applicable to channels
 //@join_to_send_messages True, if users need to join the supergroup before they can send messages. May be false only for discussion supergroups and channel direct messages groups
 //@join_by_request True, if all users directly joining the supergroup need to be approved by supergroup administrators
 //@is_slow_mode_enabled True, if the slow mode is enabled in the supergroup
@@ -4075,7 +4075,7 @@ chatMessageCounts counts:vector<int32> = ChatMessageCounts;
 
 //@description Describes a position in the newsfeed
 //@date Point in time (Unix timestamp) when the message was sent
-//@chat_id Identifier of the channel chat, which sent the message
+//@chat_id Identifier of the channel chat that sent the message
 //@message_id Identifier of the message
 newsfeedPosition date:int32 chat_id:int53 message_id:int53 = NewsfeedPosition;
 
@@ -4124,7 +4124,7 @@ newsfeedInterestCategory id:int32 title:string emoji:string custom_emoji_id:int6
 newsfeedInterestCategories categories:vector<newsfeedInterestCategory> selected_category_ids:vector<int32> = NewsfeedInterestCategories;
 
 
-//@class NewsfeedAction @description Describes an action with a message or a chat from the newsfeed, which can't be observed by the server
+//@class NewsfeedAction @description Describes an action with a message or a chat from the newsfeed that can't be observed by the server
 
 //@description The message was shared outside of the app
 newsfeedActionShareMessage = NewsfeedAction;
@@ -4136,7 +4136,7 @@ newsfeedActionCopyMessageLink = NewsfeedAction;
 //@is_in_app Pass true if the link was opened in the in-app browser; pass false if the link was opened in an external browser
 newsfeedActionOpenLink is_in_app:Bool = NewsfeedAction;
 
-//@description A media from the message was opened
+//@description A media file from the message was opened
 //@file_type Type of the opened file; must be one of fileTypeAnimation, fileTypeAudio, fileTypeDocument, fileTypePhoto, fileTypeVideo, fileTypeVideoNote, or fileTypeVoiceNote
 newsfeedActionOpenMedia file_type:FileType = NewsfeedAction;
 
@@ -4197,7 +4197,7 @@ messageSourceScreenshot = MessageSource;
 //@description The message is from the newsfeed, including recommended messages
 messageSourceNewsfeed = MessageSource;
 
-//@description The message is from a story, for example, the message was reposted to a story
+//@description The message is from a story; for example, the message was reposted to a story
 messageSourceStory = MessageSource;
 
 //@description The message is from some other source
@@ -13558,7 +13558,7 @@ getChatHistory chat_id:int53 from_message_id:int53 offset:int32 limit:int32 only
 //@description Returns messages from the newsfeed in reverse chronological order. The newsfeed contains messages from all channels joined by the current user,
 //-including the channels hidden from chat lists, or only from the channels in a chat folder.
 //-Can be used only if getOption("is_newsfeed_available"). If getOption("need_premium_for_newsfeed"), then the method can be used only by Telegram Premium users
-//@chat_folder_id Identifier of the chat folder, messages from channels in which must be returned; pass 0 to get messages from all joined channels
+//@chat_folder_id Identifier of the chat folder from whose channels messages must be returned; pass 0 to get messages from all joined channels
 //@from_position Position of the message starting from which messages must be returned; pass null to get results from the newest message. Ignored if from_read_position is true
 //@from_read_position Pass true to get results starting from the position of the last read message
 //@offset Specify 0 to get results from exactly the specified position or a negative number from -99 to -1 to get additionally -offset newer messages
@@ -13567,17 +13567,17 @@ getChatHistory chat_id:int53 from_message_id:int53 offset:int32 limit:int32 only
 getNewsfeed chat_folder_id:int32 from_position:newsfeedPosition from_read_position:Bool offset:int32 limit:int32 = Newsfeed;
 
 //@description Marks messages in the newsfeed as read up to the specified position
-//@chat_folder_id Identifier of the chat folder, messages from channels in which are read; pass 0 to read messages from all joined channels
+//@chat_folder_id Identifier of the chat folder whose newsfeed is read; pass 0 to read the newsfeed of all joined channels
 //@position Position of the last read message in the newsfeed
 readNewsfeed chat_folder_id:int32 position:newsfeedPosition = Ok;
 
-//@description Returns recommended messages from channels for the newsfeed. Each call returns new messages, which weren't returned before.
-//-Can be used only if getOption("is_newsfeed_available"). If getOption("need_premium_for_newsfeed"), then the method can be used only by Telegram Premium users
+//@description Returns recommended messages from channels for the newsfeed. Can be used only if getOption("is_newsfeed_available").
+//-If getOption("need_premium_for_newsfeed"), then the method can be used only by Telegram Premium users
 //@limit The maximum number of messages to be returned; 1-200
 //@refresh Pass true if the user explicitly requested to refresh the recommendations
 getRecommendedNewsfeed limit:int32 refresh:Bool = NewsfeedRecommendations;
 
-//@description Returns recommended messages from channels for the newsfeed, which are relevant to a query. Each call returns new messages, which weren't returned before.
+//@description Returns recommended messages from channels for the newsfeed that are relevant to a query. Each call returns new messages, which weren't returned before.
 //-Can be used only if getOption("is_newsfeed_available"). If getOption("need_premium_for_newsfeed"), then the method can be used only by Telegram Premium users
 //@query Query to search for; must be non-empty
 //@limit The maximum number of messages to be returned; 1-200
@@ -13590,19 +13590,19 @@ getNewsfeedInterestCategories = NewsfeedInterestCategories;
 //@category_ids Identifiers of the chosen interest categories; replaces the previously chosen categories
 setNewsfeedInterestCategories category_ids:vector<int32> = Ok;
 
-//@description Informs the server whether a recommended message from the newsfeed is interesting for the current user. The information is used to improve recommendations
-//@chat_id Identifier of the channel chat, which sent the message
+//@description Informs the server whether a recommended message from the newsfeed is interesting to the current user. The information is used to improve recommendations
+//@chat_id Identifier of the channel chat that sent the message
 //@message_id Identifier of the message
-//@is_interesting Pass true if the message is interesting for the user; pass false if the message isn't interesting for the user
+//@is_interesting Pass true if the message is interesting to the user; pass false if the message isn't interesting to the user
 setNewsfeedMessageInterest chat_id:int53 message_id:int53 is_interesting:Bool = Ok;
 
-//@description Informs TDLib about an action with a message or a chat from the newsfeed, which can't be observed by the server
+//@description Informs TDLib about an action with a message or a chat from the newsfeed that can't be observed by the server
 //@chat_id Identifier of the channel chat
 //@message_id Identifier of the message; pass 0 for newsfeedActionHideChat and newsfeedActionOpenChat if the action isn't related to a message
 //@action The action
-//@duration_ms Duration of the action, in milliseconds; for example, time before returning to the app after a link was opened, or duration of media viewing; 0 if unknown
+//@duration_ms Duration of the action, in milliseconds; for example, the time before returning to the app after a link was opened or the duration of media viewing; 0 if unknown
 //@source Source of the action; pass null if unknown
-//@recommendation The newsfeed recommendation, which led to the action; pass null if the action isn't related to a recommendation
+//@recommendation The newsfeed recommendation that led to the action; pass null if the action isn't related to a recommendation
 sendNewsfeedEvent chat_id:int53 message_id:int53 action:NewsfeedAction duration_ms:int32 source:MessageSource recommendation:newsfeedRecommendation = Ok;
 
 //@description Returns messages in a message thread of a message. Can be used only if messageProperties.can_get_message_thread == true.
@@ -14025,7 +14025,7 @@ recognizeSpeech chat_id:int53 message_id:int53 = Ok;
 //@is_good Pass true if the speech recognition is good
 rateSpeechRecognition chat_id:int53 message_id:int53 is_good:Bool = Ok;
 
-//@description Recognizes speech in an audio file and returns the recognized text; for Telegram Premium users only, unless speech recognition trial is available;
+//@description Recognizes speech in an audio file and returns the recognized text; for Telegram Premium users only, unless a speech recognition trial is available;
 //-must not be used in secret chats. The file must be in OGG format with the Opus codec and must have a size of up to 1 MB
 //@audio_file The audio file
 //@recognition_id Unique identifier of the speech recognition, which will be used in updateSpeechRecognitionInFile to send partially recognized text; pass 0 if partial results aren't needed
@@ -15225,7 +15225,7 @@ listenToAudio audio_file_id:int32 duration:int32 = Ok;
 //-0 if the full message height is unknown
 //@seen_range_ratio_per_mille The ratio of the viewed message height to the full message height in 1/1000 fractions; 0-1000; 0 if the full message height is unknown
 //@source Source of the message view; pass null if unknown
-//@recommendation The newsfeed recommendation, which led to the message view; pass null if the view isn't related to a recommendation
+//@recommendation The newsfeed recommendation that led to the message view; pass null if the view isn't related to a recommendation
 sendMessageViewMetrics chat_id:int53 message_id:int53 time_in_view_ms:int32 active_time_in_view_ms:int32 height_to_viewport_ratio_per_mille:int32 seen_range_ratio_per_mille:int32 source:MessageSource recommendation:newsfeedRecommendation = Ok;
 
 //@description Returns an HTTPS or a tg: link with the given type. Can be called before authorization
@@ -15599,9 +15599,9 @@ joinChat chat_id:int53 = ChatJoinResult;
 //@description Removes the current user from chat members. Private and secret chats can't be left using this method @chat_id Chat identifier
 leaveChat chat_id:int53 = Ok;
 
-//@description Changes whether a channel chat is hidden from chat lists, so that only its messages are shown in the newsfeed.
-//-If the current user isn't a member of the channel, then the channel can only be hidden, and the user joins it.
-//-Can be used only if getOption("is_newsfeed_available"). If getOption("need_premium_for_newsfeed"), then the method can be used only by Telegram Premium users
+//@description Changes whether a channel chat is hidden from chat lists, so that its messages are shown only in the newsfeed.
+//-Can be used to join a channel to show it only in the newsfeed. Can be used only if getOption("is_newsfeed_available").
+//-If getOption("need_premium_for_newsfeed"), then the method can be used only by Telegram Premium users
 //@chat_id Chat identifier of the channel
 //@is_hidden_from_chat_lists Pass true to hide the channel from chat lists; pass false to show it in chat lists
 toggleChatIsHiddenFromChatLists chat_id:int53 is_hidden_from_chat_lists:Bool = Ok;
@@ -17735,7 +17735,7 @@ getUpgradedGiftsPromotionalAnimation = Animation;
 setGiftResalePrice received_gift_id:string price:GiftResalePrice = Ok;
 
 //@description Returns upgraded gifts that can be bought from other owners using sendResoldGift or getGiftOnChainPurchaseTransaction.
-//-If more than one gift identifier is specified, then rarity of the attributes in giftsForResale.models, giftsForResale.symbols, and giftsForResale.backdrops
+//-If more than one gift identifier is specified, then the rarity of the attributes in giftsForResale.models, giftsForResale.symbols, and giftsForResale.backdrops
 //-is upgradedGiftAttributeRarityPerMille with per_mille == 0 and must not be shown
 //@gift_ids Identifiers of the regular gifts that were upgraded to unique gifts; 1-getOption("gift_resale_search_gift_count_max") identifiers
 //@query Query to search for in names of models, symbols, and backdrops of the gifts; may be empty to return all gifts
@@ -17998,7 +17998,7 @@ getDefaultMessageAutoDeleteTime = MessageAutoDeleteTime;
 //@description Removes a chat action bar without any other action @chat_id Chat identifier
 removeChatActionBar chat_id:int53 = Ok;
 
-//@description Removes the spam mark from a chat, which was automatically marked as spam. The chat is moved to the main chat list and its notification settings are reset to default
+//@description Removes the spam mark from a chat that was automatically marked as spam. The chat is moved to the main chat list and its notification settings are reset to the default
 //@chat_id Chat identifier
 markChatAsNotSpam chat_id:int53 = Ok;
 
@@ -18151,7 +18151,7 @@ getTonWalletCardBackgroundGiftCollectionNames = UpgradedGiftCollectionNames;
 setTonWalletCardStickers stickers:vector<inputTonWalletCardSticker> background_nft_address:string = TonWalletCard;
 
 //@description Returns information about staking of TON Grams from the TON wallet of the current user; can be used only if getOption("can_use_ton_wallet_staking").
-//-The information may be up to 2 minutes old. The method must be called again in 3-5 seconds after a staking transaction is sent
+//-The information may be up to 2 minutes old. The method must be called again 3-5 seconds after a staking transaction is sent
 getTonWalletStakingInfo = TonWalletStakingInfo;
 
 //@description Returns a transaction for staking of TON Grams from the TON wallet of the current user; can be used only if getOption("can_use_ton_wallet_staking").
@@ -18161,7 +18161,7 @@ getTonWalletStakingInfo = TonWalletStakingInfo;
 getTonWalletStakeTransaction amount:int64 stake_all:Bool = TonWalletStakingTransaction;
 
 //@description Returns a transaction for withdrawal of staked TON Grams to the TON wallet of the current user; can be used only if getOption("can_use_ton_wallet_staking").
-//-The withdrawn TON Grams are either received immediately, or added to tonWalletStakingInfo.pending_amount and received automatically after the end of the current staking round
+//-The withdrawn TON Grams are either received immediately or added to tonWalletStakingInfo.pending_amount and received automatically after the end of the current staking round
 //@amount The amount to withdraw, in the smallest units of TON Grams. Ignored if withdraw_all is true
 //@withdraw_all Pass true to withdraw all staked TON Grams
 getTonWalletUnstakeTransaction amount:int64 withdraw_all:Bool = TonWalletStakingTransaction;
