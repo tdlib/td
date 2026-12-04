@@ -31990,12 +31990,14 @@ class MessagesManager::DeleteMessageLogEvent {
   LogEvent::Id id_{0};
   MessageFullId message_full_id_;
   std::vector<FileId> file_ids_;
+  bool is_permanently_deleted_ = false;
 
   template <class StorerT>
   void store(StorerT &storer) const {
     bool has_file_ids = !file_ids_.empty();
     BEGIN_STORE_FLAGS();
     STORE_FLAG(has_file_ids);
+    STORE_FLAG(is_permanently_deleted_);
     END_STORE_FLAGS();
 
     td::store(message_full_id_, storer);
@@ -32009,6 +32011,7 @@ class MessagesManager::DeleteMessageLogEvent {
     bool has_file_ids;
     BEGIN_PARSE_FLAGS();
     PARSE_FLAG(has_file_ids);
+    PARSE_FLAG(is_permanently_deleted_);
     END_PARSE_FLAGS();
 
     td::parse(message_full_id_, parser);
@@ -32157,6 +32160,7 @@ void MessagesManager::delete_message_from_database(Dialog *d, MessageId message_
     DeleteMessageLogEvent log_event;
 
     log_event.message_full_id_ = {d->dialog_id, message_id};
+    log_event.is_permanently_deleted_ = is_permanently_deleted;
 
     if (need_delete_files) {
       log_event.file_ids_ = get_message_file_ids(m);
@@ -36303,14 +36307,16 @@ void MessagesManager::on_binlog_events(vector<BinlogEvent> &&events) {
         log_event_parse(log_event, event.get_data()).ensure();
         log_event.id_ = event.id_;
 
-        Dialog *d = get_dialog_force(log_event.message_full_id_.get_dialog_id(), "DeleteMessageLogEvent");
-        if (d != nullptr) {
-          auto message_id = log_event.message_full_id_.get_message_id();
-          if (message_id.is_valid_scheduled() && message_id.is_scheduled_server()) {
-            add_dialog_scheduled_messages(d)->deleted_scheduled_server_message_ids_.insert(
-                message_id.get_scheduled_server_message_id());
-          } else if (message_id != MessageId()) {
-            d->deleted_message_ids.insert(message_id);
+        if (log_event.is_permanently_deleted_) {
+          Dialog *d = get_dialog_force(log_event.message_full_id_.get_dialog_id(), "DeleteMessageLogEvent");
+          if (d != nullptr) {
+            auto message_id = log_event.message_full_id_.get_message_id();
+            if (message_id.is_valid_scheduled() && message_id.is_scheduled_server()) {
+              add_dialog_scheduled_messages(d)->deleted_scheduled_server_message_ids_.insert(
+                  message_id.get_scheduled_server_message_id());
+            } else if (message_id != MessageId()) {
+              d->deleted_message_ids.insert(message_id);
+            }
           }
         }
 
