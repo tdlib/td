@@ -410,7 +410,10 @@ Status FileDownloader::check_loop(int64 checked_prefix_size, int64 ready_prefix_
 
 void FileDownloader::add_hash_info(const std::vector<telegram_api::object_ptr<telegram_api::fileHash>> &hashes) {
   for (auto &hash : hashes) {
-    //LOG(ERROR) << "ADD HASH " << hash->offset_ << "->" << hash->limit_;
+    if (hash->limit_ <= 0 || hash->offset_ < 0) {
+      LOG(ERROR) << "Receive invalid file hash";
+      continue;
+    }
     HashInfo hash_info;
     hash_info.size = hash->limit_;
     hash_info.offset = hash->offset_;
