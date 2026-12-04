@@ -11089,7 +11089,7 @@ void MessagesManager::on_get_secret_message(SecretChatId secret_chat_id, UserId 
 
   if (message->random_id_ == 0) {
     LOG(ERROR) << "Ignore secret message with random_id == 0";
-    return promise.set_error(400, "Invalid random_id");
+    return promise.set_value(Unit());
   }
 
   auto pending_secret_message = make_unique<PendingSecretMessage>();
@@ -11112,8 +11112,7 @@ void MessagesManager::on_get_secret_message(SecretChatId secret_chat_id, UserId 
   }
   if (d == nullptr) {
     LOG(ERROR) << "Ignore secret message in unknown " << message_info.dialog_id;
-    pending_secret_message->success_promise.set_error(500, "Chat not found");
-    return;
+    return pending_secret_message->success_promise.set_value(Unit());
   }
 
   pending_secret_message_ids_[message_info.dialog_id][message_info.random_id] = message_id;
@@ -11199,8 +11198,7 @@ void MessagesManager::on_secret_chat_screenshot_taken(SecretChatId secret_chat_i
   }
   if (d == nullptr) {
     LOG(ERROR) << "Ignore secret message in unknown " << message_info.dialog_id;
-    pending_secret_message->success_promise.set_error(500, "Chat not found");
-    return;
+    return pending_secret_message->success_promise.set_value(Unit());
   }
 
   add_secret_message(std::move(pending_secret_message));
@@ -11237,8 +11235,7 @@ void MessagesManager::on_secret_chat_ttl_changed(SecretChatId secret_chat_id, Us
   }
   if (d == nullptr) {
     LOG(ERROR) << "Ignore secret message in unknown " << message_info.dialog_id;
-    pending_secret_message->success_promise.set_error(500, "Chat not found");
-    return;
+    return pending_secret_message->success_promise.set_value(Unit());
   }
 
   add_secret_message(std::move(pending_secret_message));
