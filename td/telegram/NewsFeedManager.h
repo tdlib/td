@@ -38,7 +38,8 @@ class NewsFeedManager final : public Actor {
                      bool from_read_position, int32 offset, int32 limit,
                      Promise<td_api::object_ptr<td_api::newsfeed>> &&promise);
 
-  void get_channel_differences_if_needed(telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,
+  void get_channel_differences_if_needed(DialogFilterId dialog_filter_id,
+                                         telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,
                                          Promise<td_api::object_ptr<td_api::newsfeed>> &&promise);
 
   void read_news_feed(int32 chat_folder_id, td_api::object_ptr<td_api::newsfeedPosition> &&position,
@@ -135,7 +136,10 @@ class NewsFeedManager final : public Actor {
   void read_news_feed_on_server(DialogFilterId dialog_filter_id, const ReadState &read_state, uint64 log_event_id,
                                 Promise<Unit> &&promise);
 
-  void on_get_feed_messages(telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,
+  void on_update_read_state(DialogFilterId dialog_filter_id, const ReadState &new_read_state);
+
+  void on_get_feed_messages(DialogFilterId dialog_filter_id,
+                            telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,
                             Promise<td_api::object_ptr<td_api::newsfeed>> &&promise);
 
   td_api::object_ptr<td_api::message> get_feed_message_object(telegram_api::object_ptr<telegram_api::Message> &&message,
