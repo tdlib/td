@@ -2085,14 +2085,15 @@ Status SecretChatActor::on_inbound_action(secret_api::decryptedMessageActionRequ
     if (pfs_state_.exchange_id > request_key.exchange_id_) {
       LOG(INFO) << "RequestKey: silently abort their request";
       return Status::OK();
-    } else {
-      pfs_state_.state = PfsState::Empty;
-      if (pfs_state_.exchange_id == request_key.exchange_id_) {
-        context_->secret_chat_db()->set_value(pfs_state_);
-        LOG(WARNING) << "RequestKey: silently abort both requests (almost impossible)";
-        return Status::OK();
-      }
     }
+    bool is_request_sent = pfs_state_.state == PfsState::WaitRequestResponse;
+    pfs_state_.state = PfsState::Empty;
+    if (is_request_sent && pfs_state_.exchange_id == request_key.exchange_id_) {
+      context_->secret_chat_db()->set_value(pfs_state_);
+      LOG(WARNING) << "RequestKey: silently abort both requests (almost impossible)";
+      return Status::OK();
+    }
+    // our request has a smaller identifier or wasn't sent yet, so accept their request
   }
 
   if (pfs_state_.state != PfsState::Empty) {
