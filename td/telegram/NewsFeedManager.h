@@ -126,8 +126,6 @@ class NewsFeedManager final : public Actor {
     int32 date_ = 0;
     DialogId dialog_id_;
     MessageId message_id_;
-    int32 unread_count_ = -1;
-    int32 unread_muted_count_ = -1;
 
     // returns true, if the read position is older than the specified position
     bool is_before(int32 date, DialogId dialog_id, MessageId message_id) const {
@@ -138,10 +136,6 @@ class NewsFeedManager final : public Actor {
         return date_ < date;
       }
       return dialog_id_.get() < dialog_id.get();
-    }
-
-    bool is_equal(int32 date, DialogId dialog_id, MessageId message_id) const {
-      return date_ == date && dialog_id_ == dialog_id && message_id_ == message_id;
     }
   };
 
