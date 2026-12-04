@@ -15604,7 +15604,7 @@ leaveChat chat_id:int53 = Ok;
 //-If getOption("need_premium_for_newsfeed"), then the method can be used only by Telegram Premium users
 //@chat_id Chat identifier of the channel
 //@is_hidden_from_chat_lists Pass true to hide the channel from chat lists; pass false to show it in chat lists
-toggleChatIsHiddenFromChatLists chat_id:int53 is_hidden_from_chat_lists:Bool = Ok;
+toggleChatIsHiddenFromChatLists chat_id:int53 is_hidden_from_chat_lists:Bool = ChatJoinResult;
 
 //@description Adds a new member to a chat; requires can_invite_users member right. Members can't be added to private or secret chats. Returns information about members who weren't added
 //@chat_id Chat identifier

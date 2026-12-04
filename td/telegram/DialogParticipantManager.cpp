@@ -2289,7 +2289,7 @@ void DialogParticipantManager::join_dialog(DialogId dialog_id,
     case DialogType::Chat:
       return join_chat(dialog_id.get_chat_id(), std::move(promise));
     case DialogType::Channel:
-      return join_channel(dialog_id.get_channel_id(), std::move(promise));
+      return join_channel(dialog_id.get_channel_id(), false, std::move(promise));
     case DialogType::SecretChat:
       return promise.set_error(400, "Can't join secret chats");
     case DialogType::None:
@@ -2651,7 +2651,7 @@ void DialogParticipantManager::delete_chat_participant(ChatId chat_id, UserId us
   td_->create_handler<DeleteChatUserQuery>(std::move(promise))->send(chat_id, std::move(input_user), revoke_messages);
 }
 
-void DialogParticipantManager::join_channel(ChannelId channel_id,
+void DialogParticipantManager::join_channel(ChannelId channel_id, bool for_news,
                                             Promise<td_api::object_ptr<td_api::ChatJoinResult>> &&promise) {
   if (!td_->chat_manager_->have_channel(channel_id)) {
     return promise.set_error(400, "Chat info not found");
@@ -2668,7 +2668,7 @@ void DialogParticipantManager::join_channel(ChannelId channel_id,
     return on_join_dialog(DialogId(channel_id), std::move(promise));
   }
 
-  auto &queries = join_channel_queries_[channel_id];
+  auto &queries = join_channel_queries_[for_news][channel_id];
   queries.push_back(std::move(promise));
   if (queries.size() == 1u) {
     auto new_status = my_status;
@@ -2679,19 +2679,18 @@ void DialogParticipantManager::join_channel(ChannelId channel_id,
       speculative_add_channel_user(channel_id, td_->user_manager_->get_my_id(), new_status, my_status);
     }
     auto query_promise = PromiseCreator::lambda(
-        [actor_id = actor_id(this), channel_id, was_speculatively_updated, old_status = std::move(my_status),
+        [actor_id = actor_id(this), channel_id, for_news, was_speculatively_updated, old_status = std::move(my_status),
          new_status = std::move(new_status)](
             Result<telegram_api::object_ptr<telegram_api::messages_ChatInviteJoinResult>> result) mutable {
-          send_closure(actor_id, &DialogParticipantManager::on_join_channel, channel_id, was_speculatively_updated,
-                       std::move(old_status), std::move(new_status), std::move(result));
+          send_closure(actor_id, &DialogParticipantManager::on_join_channel, channel_id, for_news,
+                       was_speculatively_updated, std::move(old_status), std::move(new_status), std::move(result));
         });
-    td_->create_handler<JoinChannelQuery>(std::move(query_promise))->send(channel_id, false);
+    td_->create_handler<JoinChannelQuery>(std::move(query_promise))->send(channel_id, for_news);
   }
 }
 
-void DialogParticipantManager::toggle_dialog_is_hidden_from_chat_lists(DialogId dialog_id,
-                                                                       bool is_hidden_from_chat_lists,
-                                                                       Promise<Unit> &&promise) {
+void DialogParticipantManager::toggle_dialog_is_hidden_from_chat_lists(
+    DialogId dialog_id, bool is_hidden_from_chat_lists, Promise<td_api::object_ptr<td_api::ChatJoinResult>> &&promise) {
   TRY_STATUS_PROMISE(promise, td_->dialog_manager_->check_dialog_access(dialog_id, false, AccessRights::Read,
                                                                         "toggle_dialog_is_hidden_from_chat_lists"));
   if (!td_->dialog_manager_->is_broadcast_channel(dialog_id)) {
@@ -2704,36 +2703,39 @@ void DialogParticipantManager::toggle_dialog_is_hidden_from_chat_lists(DialogId 
   }
   if (my_status.is_member()) {
     if (td_->chat_manager_->get_channel_is_in_news(channel_id) == is_hidden_from_chat_lists) {
-      return promise.set_value(Unit());
+      return on_join_dialog(dialog_id, std::move(promise));
     }
   } else if (!is_hidden_from_chat_lists) {
     return promise.set_error(400, "The chat must be joined first");
   }
 
-  auto reload_promise = PromiseCreator::lambda([actor_id = td_->chat_manager_actor_.get(), channel_id,
-                                                promise = std::move(promise)](Result<Unit> result) mutable {
-    if (result.is_error()) {
-      return promise.set_error(result.move_as_error());
-    }
-    send_closure(actor_id, &ChatManager::reload_channel, channel_id, std::move(promise),
-                 "toggle_dialog_is_hidden_from_chat_lists");
-  });
   if (my_status.is_member()) {
-    td_->create_handler<EditChannelNewsQuery>(std::move(reload_promise))->send(channel_id, is_hidden_from_chat_lists);
-  } else {
     auto query_promise = PromiseCreator::lambda(
-        [promise = std::move(reload_promise)](
-            Result<telegram_api::object_ptr<telegram_api::messages_ChatInviteJoinResult>> result) mutable {
+        [actor_id = actor_id(this), channel_id, promise = std::move(promise)](Result<Unit> result) mutable {
           if (result.is_error()) {
             return promise.set_error(result.move_as_error());
           }
-          if (result.ok()->get_id() != telegram_api::messages_chatInviteJoinResultOk::ID) {
-            return promise.set_error(400, "The chat can't be joined");
-          }
-          promise.set_value(Unit());
+          send_closure(actor_id, &DialogParticipantManager::reload_joined_channel, channel_id, std::move(promise));
         });
-    td_->create_handler<JoinChannelQuery>(std::move(query_promise))->send(channel_id, true);
+    td_->create_handler<EditChannelNewsQuery>(std::move(query_promise))->send(channel_id, is_hidden_from_chat_lists);
+  } else {
+    join_channel(channel_id, true, std::move(promise));
   }
+}
+
+void DialogParticipantManager::reload_joined_channel(ChannelId channel_id,
+                                                     Promise<td_api::object_ptr<td_api::ChatJoinResult>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
+  td_->chat_manager_->reload_channel(
+      channel_id,
+      PromiseCreator::lambda(
+          [actor_id = actor_id(this), channel_id, promise = std::move(promise)](Result<Unit> result) mutable {
+            if (result.is_error()) {
+              return promise.set_error(result.move_as_error());
+            }
+            send_closure(actor_id, &DialogParticipantManager::on_join_dialog, DialogId(channel_id), std::move(promise));
+          }),
+      "reload_joined_channel");
 }
 
 void DialogParticipantManager::add_channel_participant(
@@ -2750,7 +2752,7 @@ void DialogParticipantManager::add_channel_participant(
   TRY_RESULT_PROMISE(promise, input_user, td_->user_manager_->get_input_user(user_id));
 
   if (user_id == td_->user_manager_->get_my_id()) {
-    join_channel(channel_id,
+    join_channel(channel_id, false,
                  [promise = std::move(promise)](Result<td_api::object_ptr<td_api::ChatJoinResult>> result) mutable {
                    if (result.is_error()) {
                      promise.set_error(result.move_as_error());
@@ -2787,16 +2789,17 @@ td_api::object_ptr<td_api::ChatJoinResult> DialogParticipantManager::get_chat_jo
 }
 
 void DialogParticipantManager::on_join_channel(
-    ChannelId channel_id, bool was_speculatively_updated, DialogParticipantStatus &&old_status,
+    ChannelId channel_id, bool for_news, bool was_speculatively_updated, DialogParticipantStatus &&old_status,
     DialogParticipantStatus &&new_status,
     Result<telegram_api::object_ptr<telegram_api::messages_ChatInviteJoinResult>> &&result) {
   G()->ignore_result_if_closing(result);
 
-  auto it = join_channel_queries_.find(channel_id);
-  CHECK(it != join_channel_queries_.end());
+  auto &join_channel_queries = join_channel_queries_[for_news];
+  auto it = join_channel_queries.find(channel_id);
+  CHECK(it != join_channel_queries.end());
   auto promises = std::move(it->second);
   CHECK(!promises.empty());
-  join_channel_queries_.erase(it);
+  join_channel_queries.erase(it);
 
   if (result.is_ok()) {
     auto join_result_ptr = result.move_as_ok();
