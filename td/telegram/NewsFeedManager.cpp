@@ -281,19 +281,14 @@ Status NewsFeedManager::check_feed_position(const td_api::object_ptr<td_api::new
   return Status::OK();
 }
 
-telegram_api::object_ptr<telegram_api::feedPosition> NewsFeedManager::get_input_feed_position(int32 date,
-                                                                                              DialogId dialog_id,
-                                                                                              MessageId message_id) {
-  CHECK(dialog_id.get_type() == DialogType::Channel);
-  CHECK(message_id.is_server());
-  return telegram_api::make_object<telegram_api::feedPosition>(
-      date, telegram_api::make_object<telegram_api::peerChannel>(dialog_id.get_channel_id().get()),
-      message_id.get_server_message_id().get());
-}
-
 telegram_api::object_ptr<telegram_api::feedPosition> NewsFeedManager::get_input_feed_position(
-    const td_api::object_ptr<td_api::newsfeedPosition> &position) {
-  return get_input_feed_position(position->date_, DialogId(position->chat_id_), MessageId(position->message_id_));
+    const ReadState &read_state) {
+  CHECK(read_state.dialog_id_.get_type() == DialogType::Channel);
+  CHECK(read_state.message_id_.is_server());
+  return telegram_api::make_object<telegram_api::feedPosition>(
+      read_state.date_,
+      telegram_api::make_object<telegram_api::peerChannel>(read_state.dialog_id_.get_channel_id().get()),
+      read_state.message_id_.get_server_message_id().get());
 }
 
 td_api::object_ptr<td_api::newsfeedPosition> NewsFeedManager::get_news_feed_position_object(
@@ -335,7 +330,7 @@ void NewsFeedManager::get_news_feed(int32 chat_folder_id, td_api::object_ptr<td_
   telegram_api::object_ptr<telegram_api::feedPosition> offset_position;
   if (!from_read_position && from_position != nullptr) {
     TRY_STATUS_PROMISE(promise, check_feed_position(from_position));
-    offset_position = get_input_feed_position(from_position);
+    offset_position = get_input_feed_position(ReadState(from_position));
   }
   td_->create_handler<GetFeedQuery>(std::move(promise))
       ->send(chat_folder_id, std::move(offset_position), from_read_position, offset, limit);
@@ -369,33 +364,40 @@ void NewsFeedManager::read_news_feed(int32 chat_folder_id, td_api::object_ptr<td
   TRY_STATUS_PROMISE(promise, check_chat_folder_id(chat_folder_id));
   TRY_STATUS_PROMISE(promise, check_feed_position(position));
   DialogFilterId dialog_filter_id(chat_folder_id);
-  DialogId dialog_id(position->chat_id_);
-  MessageId message_id(position->message_id_);
+  ReadState new_read_state(position);
   auto &read_state = read_states_[dialog_filter_id];
-  if (read_state.is_before(position->date_, dialog_id, message_id)) {
-    read_state.date_ = position->date_;
-    read_state.dialog_id_ = dialog_id;
-    read_state.message_id_ = message_id;
+  if (read_state.is_before(new_read_state)) {
+    read_state = new_read_state;
     send_closure(G()->td(), &Td::send_update, get_update_news_feed_read_position_object(dialog_filter_id, read_state));
   }
-  read_news_feed_on_server(dialog_filter_id, position->date_, dialog_id, message_id, 0, std::move(promise));
+  read_news_feed_on_server(dialog_filter_id, new_read_state, 0, std::move(promise));
+}
+
+template <class StorerT>
+void NewsFeedManager::ReadState::store(StorerT &storer) const {
+  td::store(date_, storer);
+  td::store(dialog_id_, storer);
+  td::store(message_id_, storer);
+}
+
+template <class ParserT>
+void NewsFeedManager::ReadState::parse(ParserT &parser) {
+  td::parse(date_, parser);
+  td::parse(dialog_id_, parser);
+  td::parse(message_id_, parser);
 }
 
 class NewsFeedManager::ReadNewsfeedOnServerLogEvent {
  public:
   DialogFilterId dialog_filter_id_;
-  int32 date_ = 0;
-  DialogId dialog_id_;
-  MessageId message_id_;
+  ReadState read_state_;
 
   template <class StorerT>
   void store(StorerT &storer) const {
     BEGIN_STORE_FLAGS();
     END_STORE_FLAGS();
     td::store(dialog_filter_id_, storer);
-    td::store(date_, storer);
-    td::store(dialog_id_, storer);
-    td::store(message_id_, storer);
+    td::store(read_state_, storer);
   }
 
   template <class ParserT>
@@ -403,27 +405,25 @@ class NewsFeedManager::ReadNewsfeedOnServerLogEvent {
     BEGIN_PARSE_FLAGS();
     END_PARSE_FLAGS();
     td::parse(dialog_filter_id_, parser);
-    td::parse(date_, parser);
-    td::parse(dialog_id_, parser);
-    td::parse(message_id_, parser);
+    td::parse(read_state_, parser);
   }
 };
 
-uint64 NewsFeedManager::save_read_news_feed_on_server_log_event(DialogFilterId dialog_filter_id, int32 date,
-                                                                DialogId dialog_id, MessageId message_id) {
-  ReadNewsfeedOnServerLogEvent log_event{dialog_filter_id, date, dialog_id, message_id};
+uint64 NewsFeedManager::save_read_news_feed_on_server_log_event(DialogFilterId dialog_filter_id,
+                                                                const ReadState &read_state) {
+  ReadNewsfeedOnServerLogEvent log_event{dialog_filter_id, read_state};
   return binlog_add(G()->td_db()->get_binlog(), LogEvent::HandlerType::ReadNewsfeedOnServer,
                     get_log_event_storer(log_event));
 }
 
-void NewsFeedManager::read_news_feed_on_server(DialogFilterId dialog_filter_id, int32 date, DialogId dialog_id,
-                                               MessageId message_id, uint64 log_event_id, Promise<Unit> &&promise) {
+void NewsFeedManager::read_news_feed_on_server(DialogFilterId dialog_filter_id, const ReadState &read_state,
+                                               uint64 log_event_id, Promise<Unit> &&promise) {
   if (log_event_id == 0 && G()->use_message_database()) {
-    log_event_id = save_read_news_feed_on_server_log_event(dialog_filter_id, date, dialog_id, message_id);
+    log_event_id = save_read_news_feed_on_server_log_event(dialog_filter_id, read_state);
   }
 
   td_->create_handler<ReadFeedQuery>(get_erase_log_event_promise(log_event_id, std::move(promise)))
-      ->send(dialog_filter_id.get(), get_input_feed_position(date, dialog_id, message_id));
+      ->send(dialog_filter_id.get(), get_input_feed_position(read_state));
 }
 
 void NewsFeedManager::on_binlog_events(vector<BinlogEvent> &&events) {
@@ -437,8 +437,7 @@ void NewsFeedManager::on_binlog_events(vector<BinlogEvent> &&events) {
         ReadNewsfeedOnServerLogEvent log_event;
         log_event_parse(log_event, event.get_data()).ensure();
 
-        read_news_feed_on_server(log_event.dialog_filter_id_, log_event.date_, log_event.dialog_id_,
-                                 log_event.message_id_, event.id_, Auto());
+        read_news_feed_on_server(log_event.dialog_filter_id_, log_event.read_state_, event.id_, Auto());
         break;
       }
       default:
@@ -629,17 +628,13 @@ void NewsFeedManager::on_update_read_feed(telegram_api::object_ptr<telegram_api:
     return;
   }
   DialogFilterId dialog_filter_id(chat_folder_id);
-  auto date = update->max_position_->date_;
-  DialogId dialog_id(update->max_position_->peer_);
-  MessageId message_id(ServerMessageId(update->max_position_->id_));
+  ReadState new_read_state(update->max_position_);
   auto &read_state = read_states_[dialog_filter_id];
-  if (!read_state.is_before(date, dialog_id, message_id)) {
+  if (!read_state.is_before(new_read_state)) {
     // the update is outdated or doesn't change anything
     return;
   }
-  read_state.date_ = date;
-  read_state.dialog_id_ = dialog_id;
-  read_state.message_id_ = message_id;
+  read_state = new_read_state;
   send_closure(G()->td(), &Td::send_update, get_update_news_feed_read_position_object(dialog_filter_id, read_state));
 }
 

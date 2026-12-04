@@ -11,6 +11,7 @@
 #include "td/telegram/MessageFullId.h"
 #include "td/telegram/MessageId.h"
 #include "td/telegram/MessageSource.h"
+#include "td/telegram/ServerMessageId.h"
 #include "td/telegram/td_api.h"
 #include "td/telegram/telegram_api.h"
 
@@ -90,17 +91,49 @@ class NewsFeedManager final : public Actor {
 
   void timeout_expired() final;
 
+  struct ReadState {
+    int32 date_ = 0;
+    DialogId dialog_id_;
+    MessageId message_id_;
+
+    ReadState() = default;
+
+    explicit ReadState(const td_api::object_ptr<td_api::newsfeedPosition> &position)
+        : date_(position->date_), dialog_id_(position->chat_id_), message_id_(position->message_id_) {
+    }
+
+    explicit ReadState(const telegram_api::object_ptr<telegram_api::feedPosition> &position)
+        : date_(position->date_), dialog_id_(position->peer_), message_id_(ServerMessageId(position->id_)) {
+    }
+
+    // returns true, if the read position is older than the other position
+    bool is_before(const ReadState &other) const {
+      if (dialog_id_ == other.dialog_id_) {
+        return message_id_ < other.message_id_;
+      }
+      if (date_ != other.date_) {
+        return date_ < other.date_;
+      }
+      return dialog_id_.get() < other.dialog_id_.get();
+    }
+
+    template <class StorerT>
+    void store(StorerT &storer) const;
+
+    template <class ParserT>
+    void parse(ParserT &parser);
+  };
+
   void send_pending_feed_events();
 
   static Status check_chat_folder_id(int32 chat_folder_id);
 
   class ReadNewsfeedOnServerLogEvent;
 
-  static uint64 save_read_news_feed_on_server_log_event(DialogFilterId dialog_filter_id, int32 date, DialogId dialog_id,
-                                                        MessageId message_id);
+  static uint64 save_read_news_feed_on_server_log_event(DialogFilterId dialog_filter_id, const ReadState &read_state);
 
-  void read_news_feed_on_server(DialogFilterId dialog_filter_id, int32 date, DialogId dialog_id, MessageId message_id,
-                                uint64 log_event_id, Promise<Unit> &&promise);
+  void read_news_feed_on_server(DialogFilterId dialog_filter_id, const ReadState &read_state, uint64 log_event_id,
+                                Promise<Unit> &&promise);
 
   void on_get_feed_messages(telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,
                             Promise<td_api::object_ptr<td_api::newsfeed>> &&promise);
@@ -113,31 +146,10 @@ class NewsFeedManager final : public Actor {
 
   static Status check_feed_position(const td_api::object_ptr<td_api::newsfeedPosition> &position);
 
-  static telegram_api::object_ptr<telegram_api::feedPosition> get_input_feed_position(int32 date, DialogId dialog_id,
-                                                                                      MessageId message_id);
-
-  static telegram_api::object_ptr<telegram_api::feedPosition> get_input_feed_position(
-      const td_api::object_ptr<td_api::newsfeedPosition> &position);
+  static telegram_api::object_ptr<telegram_api::feedPosition> get_input_feed_position(const ReadState &read_state);
 
   td_api::object_ptr<td_api::newsfeedPosition> get_news_feed_position_object(
       const telegram_api::object_ptr<telegram_api::feedPosition> &position) const;
-
-  struct ReadState {
-    int32 date_ = 0;
-    DialogId dialog_id_;
-    MessageId message_id_;
-
-    // returns true, if the read position is older than the specified position
-    bool is_before(int32 date, DialogId dialog_id, MessageId message_id) const {
-      if (dialog_id_ == dialog_id) {
-        return message_id_ < message_id;
-      }
-      if (date_ != date) {
-        return date_ < date;
-      }
-      return dialog_id_.get() < dialog_id.get();
-    }
-  };
 
   td_api::object_ptr<td_api::updateNewsfeedReadPosition> get_update_news_feed_read_position_object(
       DialogFilterId dialog_filter_id, const ReadState &read_state) const;
