@@ -116,7 +116,6 @@
 
 #include "td/db/binlog/BinlogEvent.h"
 #include "td/db/binlog/BinlogHelper.h"
-#include "td/db/SqliteKeyValue.h"
 #include "td/db/SqliteKeyValueAsync.h"
 
 #include "td/actor/SleepActor.h"
@@ -35331,7 +35330,6 @@ void MessagesManager::on_get_channel_difference(DialogId dialog_id, int32 reques
   if (d == nullptr) {
     d = add_dialog_for_new_message(dialog_id, have_new_messages, &need_update_dialog_pos, "on_get_channel_difference");
   }
-  // forum topics must be processed after the chat is created, because ForumTopicInfo force-creates the chat
   td_->forum_topic_manager_->on_get_forum_topic_infos(dialog_id, std::move(forum_topics), "on_get_channel_difference");
 
   int32 cur_pts = d->pts <= 0 ? 1 : d->pts;

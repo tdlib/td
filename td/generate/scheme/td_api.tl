@@ -1867,8 +1867,7 @@ tonWalletMessage destination_address:string gram_amount:int64 send_mode:int32 bo
 //-The final fine will be known after the cancellation is executed on the TON blockchain
 giftOnChainPurchaseOfferTransaction offer_address:string expiration_date:int32 message:tonWalletMessage gasless_message:tonWalletMessage rent_budget_amount:int64 execution_allowance_amount:int64 forward_amount:int64 fine_amount:int64 = GiftOnChainPurchaseOfferTransaction;
 
-//@class GiftOnChainSaleTransaction @description Describes a transaction that must be sent from the TON wallet of the current user to buy an upgraded gift on-chain,
-//-put it up for sale, change its price, or cancel its sale
+//@class GiftOnChainSaleTransaction @description Describes a transaction that must be sent from the TON wallet of the current user
 
 //@description The transaction for a gift sold on-chain on Fragment. The transaction consists of one message, which must be sent to nft_address
 //-with gram_amount attached and with payload as the message body. Use sendTonWalletTransaction to send the transaction
@@ -4112,7 +4111,7 @@ newsfeedRecommendations recommendation_id:int64 items:vector<NewsfeedItem> = New
 //@rank Rank of the recommended message in the list of recommendations
 newsfeedRecommendation recommendation_id:int64 rank:int32 = NewsfeedRecommendation;
 
-//@description Describes an interest category of the user, which is used to recommend messages for the newsfeed
+//@description Describes an interest category of the user that is used to recommend messages for the newsfeed
 //@id Unique identifier of the category
 //@title Title of the category
 //@emoji Emoji corresponding to the category; may be empty
@@ -12065,7 +12064,7 @@ updateChatHasWelcomeMessages chat_id:int53 has_welcome_messages:Bool = Update;
 updateChatFolders chat_folders:vector<chatFolderInfo> main_chat_list_position:int32 are_tags_enabled:Bool = Update;
 
 //@description The position of the last read message in the newsfeed has changed
-//@chat_folder_id Identifier of the chat folder, to which the newsfeed belongs; 0 for the newsfeed of all joined channels
+//@chat_folder_id Identifier of the chat folder to which the newsfeed belongs; 0 for the newsfeed of all joined channels
 //@read_position The new position of the last read message
 updateNewsfeedReadPosition chat_folder_id:int32 read_position:newsfeedPosition = Update;
 
@@ -18115,8 +18114,8 @@ disableTonWalletBackupWithProof proof:tonWalletOwnershipProof = Ok;
 sendTonWalletTransfer user_id:int53 address:string amount:int64 comment:string is_comment_encrypted:Bool sending_id:int32 regular_transfer_data:bytes gasless_transfer_data:bytes = TonWalletTransferResult;
 
 //@description Sends a transaction signed by the application from the TON wallet of the current user without adding a message about it to any chat;
-//-can be used only if getOption("can_use_ton_wallet"). Use the method to send transactions described by upgradedGiftDepositInfo, giftOnChainPurchaseOfferTransaction,
-//-GiftOnChainSaleTransaction, and tonWalletStakingTransaction objects
+//-can be used only if getOption("can_use_ton_wallet"). Use the method to send transactions described by GiftOnChainSaleTransaction, giftOnChainPurchaseOfferTransaction,
+//-tonWalletStakingTransaction, and upgradedGiftDepositInfo objects
 //@regular_transaction_data Serialized signed data for a regular transaction
 //@gasless_transaction_data Serialized signed data for a gasless transaction; pass an empty string to force a regular transaction
 sendTonWalletTransaction regular_transaction_data:bytes gasless_transaction_data:bytes = TonWalletTransferResult;

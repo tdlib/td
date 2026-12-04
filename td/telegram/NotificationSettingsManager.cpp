@@ -43,7 +43,6 @@
 #include "td/utils/buffer.h"
 #include "td/utils/logging.h"
 #include "td/utils/MimeType.h"
-#include "td/utils/misc.h"
 #include "td/utils/PathView.h"
 #include "td/utils/Random.h"
 #include "td/utils/tl_helpers.h"

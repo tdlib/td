@@ -27,6 +27,8 @@
 #include "td/utils/ScopeGuard.h"
 #include "td/utils/tl_helpers.h"
 
+#include <utility>
+
 namespace td {
 
 class GetAutoSaveSettingsQuery final : public Td::ResultHandler {

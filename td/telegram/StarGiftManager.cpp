@@ -2323,7 +2323,6 @@ class GetResaleStarGiftsQuery final : public Td::ResultHandler {
             const td_api::object_ptr<td_api::GiftForResaleOrder> &order, bool reverse_order, bool for_craft,
             bool for_stars, bool for_ton, bool for_fragment, const vector<StarGiftAttributeId> &attribute_ids,
             const string &offset, int32 limit) {
-    int32 flags = 0;
     auto order_id = order->get_id();
     auto sort_by_price = order_id == td_api::giftForResaleOrderPrice::ID;
     auto sort_by_num = order_id == td_api::giftForResaleOrderNumber::ID;
@@ -2333,6 +2332,7 @@ class GetResaleStarGiftsQuery final : public Td::ResultHandler {
         return on_error(Status::Error(
             400, "Can't search for gifts for crafting or sold on Fragment with the specified parameters"));
       }
+      int32 flags = 0;
       if (offset.empty() && attributes.empty()) {
         flags |= telegram_api::payments_getResaleStarGiftsMerged::ATTRIBUTES_HASH_MASK;
       }
@@ -2340,6 +2340,7 @@ class GetResaleStarGiftsQuery final : public Td::ResultHandler {
           flags, sort_by_price, sort_by_num, reverse_order, for_stars, for_ton, 0, vector<int64>(gift_ids),
           std::move(attributes), query, offset, limit)));
     } else {
+      int32 flags = 0;
       if (offset.empty() && attributes.empty()) {
         flags |= telegram_api::payments_getResaleStarGifts::ATTRIBUTES_HASH_MASK;
       }

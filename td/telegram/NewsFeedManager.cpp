@@ -8,7 +8,6 @@
 
 #include "td/telegram/AccessRights.h"
 #include "td/telegram/AuthManager.h"
-#include "td/telegram/ChannelId.h"
 #include "td/telegram/ChatManager.h"
 #include "td/telegram/DialogFilterId.h"
 #include "td/telegram/DialogId.h"
@@ -34,6 +33,8 @@
 #include "td/utils/logging.h"
 #include "td/utils/Random.h"
 #include "td/utils/tl_helpers.h"
+
+#include <utility>
 
 namespace td {
 
