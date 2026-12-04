@@ -1175,6 +1175,11 @@ Status SecretChatActor::do_inbound_message_decrypted(unique_ptr<log_event::Inbou
   auto state_id = inbound_message_states_.create();
   InboundMessageState &state = *inbound_message_states_.get(state_id);
 
+  if (message->date <= 0) {
+    LOG(ERROR) << "Wrong date = " << message->date << " received in a secret chat message";
+    message->date = 1;
+  }
+
   // save log event
   auto log_event_id = message->log_event_id();
   bool need_sync = false;
