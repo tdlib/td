@@ -242,6 +242,9 @@ Result<size_t> FileDownloader::process_part(Part part, NetQueryPtr net_query) {
 
   auto padded_size = part.size;
   if (encryption_key_.is_secret()) {
+    if ((bytes.size() & 15) != 0) {
+      return Status::Error("Part size must be divisible by 16");
+    }
     padded_size = (part.size + 15) & ~15;
   }
   if (bytes.size() > padded_size) {
