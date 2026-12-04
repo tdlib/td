@@ -11694,7 +11694,7 @@ std::pair<DialogId, unique_ptr<MessagesManager::Message>> MessagesManager::creat
       LOG(ERROR) << "Wrong " << ttl << " received in " << message_id << " in " << dialog_id;
       ttl = {};
     } else {
-      ttl.ensure_at_least(get_message_content_duration(message_info.content.get(), td) + 1);
+      ttl.ensure_bigger(get_message_content_duration(message_info.content.get(), td));
     }
   }
 

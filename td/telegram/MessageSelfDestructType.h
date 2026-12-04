@@ -43,7 +43,7 @@ class MessageSelfDestructType {
 
   bool is_secret_message_content(MessageContentType content_type);
 
-  void ensure_at_least(int32 ttl);
+  void ensure_bigger(int32 ttl);
 
   static Result<MessageSelfDestructType> get_message_self_destruct_type(
       td_api::object_ptr<td_api::MessageSelfDestructType> &&self_destruct_type);
