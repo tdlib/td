@@ -4079,10 +4079,8 @@ chatMessageCounts counts:vector<int32> = ChatMessageCounts;
 //@message_id Identifier of the message
 newsfeedPosition date:int32 chat_id:int53 message_id:int53 = NewsfeedPosition;
 
-//@description Contains a part of the newsfeed
-//@messages List of messages in the newsfeed
-//@read_position Position of the last read message in the newsfeed; may be null if unknown
-newsfeed messages:vector<message> read_position:newsfeedPosition = Newsfeed;
+//@description Contains a part of the newsfeed @messages List of messages in the newsfeed
+newsfeed messages:vector<message> = Newsfeed;
 
 
 //@class NewsfeedItem @description Describes an item in the list of recommended messages from the newsfeed

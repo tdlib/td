@@ -676,11 +676,10 @@ void NewsFeedManager::on_get_feed_messages(DialogFilterId dialog_filter_id,
       messages.push_back(std::move(message_object));
     }
   }
-  auto read_position = get_news_feed_position_object(feed_messages->read_max_position_);
-  if (read_position != nullptr) {
+  if (get_news_feed_position_object(feed_messages->read_max_position_) != nullptr) {
     on_update_read_state(dialog_filter_id, ReadState(feed_messages->read_max_position_));
   }
-  promise.set_value(td_api::make_object<td_api::newsfeed>(std::move(messages), std::move(read_position)));
+  promise.set_value(td_api::make_object<td_api::newsfeed>(std::move(messages)));
 }
 
 td_api::object_ptr<td_api::message> NewsFeedManager::get_feed_message_object(
