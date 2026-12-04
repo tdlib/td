@@ -1761,9 +1761,14 @@ Status SecretChatActor::on_update_chat(telegram_api::encryptedChatRequested &upd
     LOG(INFO) << "Unexpected encryptedChatRequested ignored: " << to_string(update);
     return Status::OK();
   }
+  auto user_id = UserId(update.admin_id_);
+  if (!user_id.is_valid()) {
+    return Status::Error(400, "Invalid secret chat creator received");
+  }
+
   auth_state_.state = State::SendAccept;
   auth_state_.x = 1;
-  auth_state_.user_id = UserId(update.admin_id_);
+  auth_state_.user_id = user_id;
   auth_state_.date = context_->unix_time();
   TRY_STATUS(save_common_info(update));
   auth_state_.handshake.set_g_a(update.g_a_.as_slice());
