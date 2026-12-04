@@ -13577,8 +13577,8 @@ readNewsfeed chat_folder_id:int32 position:newsfeedPosition = Ok;
 //@refresh Pass true if the user explicitly requested to refresh the recommendations
 getRecommendedNewsfeed limit:int32 refresh:Bool = NewsfeedRecommendations;
 
-//@description Returns recommended messages from channels for the newsfeed that are relevant to a query. Each call returns new messages, which weren't returned before.
-//-Can be used only if getOption("is_newsfeed_available"). If getOption("need_premium_for_newsfeed"), then the method can be used only by Telegram Premium users
+//@description Returns recommended messages from channels for the newsfeed that are relevant to a query. Can be used only if getOption("is_newsfeed_available").
+//-If getOption("need_premium_for_newsfeed"), then the method can be used only by Telegram Premium users
 //@query Query to search for; must be non-empty
 //@limit The maximum number of messages to be returned; 1-200
 searchRecommendedNewsfeed query:string limit:int32 = NewsfeedRecommendations;
