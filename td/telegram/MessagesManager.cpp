@@ -8481,8 +8481,7 @@ void MessagesManager::on_messages_deleted(DialogId dialog_id, const vector<Messa
   Dialog *d = get_dialog(dialog_id);
   CHECK(d != nullptr);
   for (auto &message_id : message_ids) {
-    CHECK(message_id.is_valid());
-    d->deleted_message_ids.insert(message_id);
+    add_deleted_message_id(d, message_id, nullptr);
   }
 }
 
@@ -8515,16 +8514,6 @@ void MessagesManager::on_failed_ephemeral_message_deletion(DialogId dialog_id,
   }
   // the message can't be reloaded from the server, but it can be received again
   d->deleted_ephemeral_message_ids.erase(ephemeral_message_id);
-}
-
-void MessagesManager::on_scheduled_messages_deleted(DialogId dialog_id, const vector<MessageId> &message_ids) {
-  Dialog *d = get_dialog(dialog_id);
-  CHECK(d != nullptr);
-  auto *scheduled_messages = add_dialog_scheduled_messages(d);
-  for (auto &message_id : message_ids) {
-    CHECK(message_id.is_scheduled_server());
-    scheduled_messages->deleted_scheduled_server_message_ids_.insert(message_id.get_scheduled_server_message_id());
-  }
 }
 
 void MessagesManager::on_failed_scheduled_message_deletion(DialogId dialog_id, const vector<MessageId> &message_ids) {

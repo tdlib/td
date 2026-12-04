@@ -6060,7 +6060,7 @@ void MessageQueryManager::on_binlog_events(vector<BinlogEvent> &&events) {
           break;
         }
 
-        td_->messages_manager_->on_scheduled_messages_deleted(dialog_id, log_event.message_ids_);
+        td_->messages_manager_->on_messages_deleted(dialog_id, log_event.message_ids_);
 
         delete_scheduled_messages_on_server(dialog_id, std::move(log_event.message_ids_), event.id_, Auto());
         break;
