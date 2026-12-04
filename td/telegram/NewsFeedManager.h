@@ -144,7 +144,7 @@ class NewsFeedManager final : public Actor {
   void on_get_for_you_feed(telegram_api::object_ptr<telegram_api::feed_forYouFeed> &&for_you_feed,
                            Promise<td_api::object_ptr<td_api::newsfeedRecommendations>> &&promise);
 
-  static Status check_feed_position(const td_api::object_ptr<td_api::newsfeedPosition> &position);
+  Result<ReadState> check_feed_position(const td_api::object_ptr<td_api::newsfeedPosition> &position) const;
 
   static telegram_api::object_ptr<telegram_api::feedPosition> get_input_feed_position(const ReadState &read_state);
 

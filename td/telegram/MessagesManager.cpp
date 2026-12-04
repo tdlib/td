@@ -11089,8 +11089,7 @@ void MessagesManager::on_get_secret_message(SecretChatId secret_chat_id, UserId 
 
   if (message->random_id_ == 0) {
     LOG(ERROR) << "Ignore secret message with random_id == 0";
-    promise.set_error(400, "Invalid random_id");
-    return;
+    return promise.set_error(400, "Invalid random_id");
   }
 
   auto pending_secret_message = make_unique<PendingSecretMessage>();

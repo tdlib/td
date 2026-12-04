@@ -269,17 +269,25 @@ Status NewsFeedManager::check_chat_folder_id(int32 chat_folder_id) {
   return Status::OK();
 }
 
-Status NewsFeedManager::check_feed_position(const td_api::object_ptr<td_api::newsfeedPosition> &position) {
+Result<NewsFeedManager::ReadState> NewsFeedManager::check_feed_position(
+    const td_api::object_ptr<td_api::newsfeedPosition> &position) const {
   if (position == nullptr) {
     return Status::Error(400, "Newsfeed position must be non-empty");
   }
-  if (DialogId(position->chat_id_).get_type() != DialogType::Channel) {
+  if (position->date_ <= 0) {
+    return Status::Error(400, "Invalid newsfeed position date specified");
+  }
+  DialogId dialog_id(position->chat_id_);
+  if (!td_->dialog_manager_->have_dialog_force(dialog_id, "check_feed_position")) {
+    return Status::Error(400, "Chat not found");
+  }
+  if (!td_->dialog_manager_->is_broadcast_channel(dialog_id)) {
     return Status::Error(400, "Invalid newsfeed position chat specified");
   }
   if (!MessageId(position->message_id_).is_server()) {
     return Status::Error(400, "Invalid newsfeed position message specified");
   }
-  return Status::OK();
+  return ReadState(position);
 }
 
 telegram_api::object_ptr<telegram_api::feedPosition> NewsFeedManager::get_input_feed_position(
@@ -330,8 +338,8 @@ void NewsFeedManager::get_news_feed(int32 chat_folder_id, td_api::object_ptr<td_
 
   telegram_api::object_ptr<telegram_api::feedPosition> offset_position;
   if (!from_read_position && from_position != nullptr) {
-    TRY_STATUS_PROMISE(promise, check_feed_position(from_position));
-    offset_position = get_input_feed_position(ReadState(from_position));
+    TRY_RESULT_PROMISE(promise, read_state, check_feed_position(from_position));
+    offset_position = get_input_feed_position(read_state);
   }
   td_->create_handler<GetFeedQuery>(std::move(promise))
       ->send(chat_folder_id, std::move(offset_position), from_read_position, offset, limit);
@@ -363,9 +371,8 @@ void NewsFeedManager::get_channel_differences_if_needed(
 void NewsFeedManager::read_news_feed(int32 chat_folder_id, td_api::object_ptr<td_api::newsfeedPosition> &&position,
                                      Promise<Unit> &&promise) {
   TRY_STATUS_PROMISE(promise, check_chat_folder_id(chat_folder_id));
-  TRY_STATUS_PROMISE(promise, check_feed_position(position));
+  TRY_RESULT_PROMISE(promise, new_read_state, check_feed_position(position));
   DialogFilterId dialog_filter_id(chat_folder_id);
-  ReadState new_read_state(position);
   auto &read_state = read_states_[dialog_filter_id];
   if (read_state.is_before(new_read_state)) {
     read_state = new_read_state;
