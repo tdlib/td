@@ -32072,6 +32072,21 @@ bool MessagesManager::need_delete_message_files(DialogId dialog_id, const Messag
   return true;
 }
 
+void MessagesManager::add_deleted_message_id(Dialog *d, MessageId message_id, const Message *m) {
+  CHECK(message_id.is_valid() || message_id.is_valid_scheduled());
+  if (message_id.is_scheduled() && message_id.is_valid_scheduled() && message_id.is_scheduled_server()) {
+    add_dialog_scheduled_messages(d)->deleted_scheduled_server_message_ids_.insert(
+        message_id.get_scheduled_server_message_id());
+  } else {
+    // don't store failed to send message identifiers for bots to reduce memory usage
+    if (m == nullptr || !td_->auth_manager_->is_bot() || !m->is_failed_to_send) {
+      d->deleted_message_ids.insert(message_id);
+      send_closure_later(actor_id(this), &MessagesManager::update_message_max_reply_media_timestamp_in_replied_messages,
+                         d->dialog_id, message_id);
+    }
+  }
+}
+
 void MessagesManager::delete_message_from_database(Dialog *d, MessageId message_id, const Message *m,
                                                    bool is_permanently_deleted, const char *source) {
   CHECK(d != nullptr);
@@ -32099,18 +32114,7 @@ void MessagesManager::delete_message_from_database(Dialog *d, MessageId message_
   }
 
   if (is_permanently_deleted) {
-    if (message_id.is_scheduled() && message_id.is_valid_scheduled() && message_id.is_scheduled_server()) {
-      add_dialog_scheduled_messages(d)->deleted_scheduled_server_message_ids_.insert(
-          message_id.get_scheduled_server_message_id());
-    } else {
-      // don't store failed to send message identifiers for bots to reduce memory usage
-      if (m == nullptr || !td_->auth_manager_->is_bot() || !m->is_failed_to_send) {
-        d->deleted_message_ids.insert(message_id);
-        send_closure_later(actor_id(this),
-                           &MessagesManager::update_message_max_reply_media_timestamp_in_replied_messages, d->dialog_id,
-                           message_id);
-      }
-    }
+    add_deleted_message_id(d, message_id, m);
 
     if (message_id.is_any_server()) {
       auto old_message_id = update_message_ids_.get(d->dialog_id, message_id);
@@ -36310,13 +36314,7 @@ void MessagesManager::on_binlog_events(vector<BinlogEvent> &&events) {
         if (log_event.is_permanently_deleted_) {
           Dialog *d = get_dialog_force(log_event.message_full_id_.get_dialog_id(), "DeleteMessageLogEvent");
           if (d != nullptr) {
-            auto message_id = log_event.message_full_id_.get_message_id();
-            if (message_id.is_valid_scheduled() && message_id.is_scheduled_server()) {
-              add_dialog_scheduled_messages(d)->deleted_scheduled_server_message_ids_.insert(
-                  message_id.get_scheduled_server_message_id());
-            } else if (message_id != MessageId()) {
-              d->deleted_message_ids.insert(message_id);
-            }
+            add_deleted_message_id(d, log_event.message_full_id_.get_message_id(), nullptr);
           }
         }
 
