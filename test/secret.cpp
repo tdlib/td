@@ -692,7 +692,7 @@ class Master final : public Actor {
       CHECK(crc64(data.as_slice()) == crc);
       auto event = make_unique<log_event::InboundSecretMessage>();
       event->chat_id = chat_id;
-      event->date = 0;
+      event->date = 1;
       event->encrypted_message = std::move(data);
       event->promise = PromiseCreator::lambda(
           [actor_id = actor_id(this), chat_id, data = event->encrypted_message.copy(), crc](Result<> result) mutable {
