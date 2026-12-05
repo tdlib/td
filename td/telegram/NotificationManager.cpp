@@ -3280,7 +3280,7 @@ Status NotificationManager::process_push_notification_payload(string payload, bo
   }
 
   if (loc_key == "STORY_DELETED") {
-    if (dialog_id.get_type() != DialogType::SecretChat) {
+    if (dialog_id.get_type() == DialogType::SecretChat) {
       return Status::Error("Receive STORY_DELETED in a secret chat");
     }
     TRY_RESULT(server_story_ids_str, custom.get_required_string_field("story_id"));
