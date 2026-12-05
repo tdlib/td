@@ -1156,11 +1156,17 @@ void SecretChatActor::update_seq_no_state(const T &new_seq_no_state) {
 }
 
 void SecretChatActor::do_inbound_message_decrypted_pending(unique_ptr<log_event::InboundSecretMessage> message) {
-  // Just save log event if necessary
   auto log_event_id = message->log_event_id();
-
-  // QTS
   auto qts_promise = std::move(message->promise);
+  auto seq_no = message->decrypted_message_layer->out_seq_no_ / 2;
+  if (pending_inbound_messages_.count(seq_no) != 0) {
+    LOG(INFO) << "Drop duplicate PENDING secret message " << tag("seq_no", seq_no) << tag("message", *message);
+    if (log_event_id != 0) {
+      binlog_erase(context_->binlog(), log_event_id);
+    }
+    qts_promise.set_value(Unit());
+    return;
+  }
 
   if (log_event_id == 0) {
     message->is_pending = true;
@@ -1174,7 +1180,6 @@ void SecretChatActor::do_inbound_message_decrypted_pending(unique_ptr<log_event:
   }
   LOG(INFO) << "Inbound PENDING secret message start " << tag("log_event_id", log_event_id) << tag("message", *message);
 
-  auto seq_no = message->decrypted_message_layer->out_seq_no_ / 2;
   pending_inbound_messages_[seq_no] = std::move(message);
 }
 
