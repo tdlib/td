@@ -294,8 +294,9 @@ Status Binlog::close(bool need_sync) {
     flush("close");
   }
 
-  fd_.lock(FileFd::LockFlags::Unlock, path_, 1).ensure();
+  fd_.lock(FileFd::LockFlags::Unlock, string(), 1).ensure();
   fd_.close();
+  FileFd::remove_local_lock(path_);
   path_.clear();
   info_.is_opened = false;
   need_sync_ = false;
@@ -686,6 +687,7 @@ Status Binlog::do_reindex() {
   // finish_reindex
   auto status = unlink(path_);
   LOG_IF(FATAL, status.is_error()) << "Failed to unlink old binlog: " << status;
+  old_fd.lock(FileFd::LockFlags::Unlock, string(), 1).ignore();
   old_fd.close();  // now we can close old file and release the system lock
   status = rename(new_path, path_);
   FileFd::remove_local_lock(new_path);  // now we can release local lock for temporary file
