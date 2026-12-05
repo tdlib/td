@@ -138,6 +138,10 @@ void SecretChatActor::on_result_resendable(NetQueryPtr net_query, Promise<NetQue
 }
 
 void SecretChatActor::replay_close_chat(unique_ptr<log_event::CloseSecretChat> event) {
+  if (close_flag_ && auth_state_.state == State::Empty) {
+    binlog_erase(context_->binlog(), event->log_event_id());
+    return;
+  }
   do_close_chat_impl(event->delete_history, event->is_already_discarded, event->log_event_id(), Promise<Unit>());
 }
 
@@ -167,10 +171,12 @@ void SecretChatActor::add_inbound_message(unique_ptr<log_event::InboundSecretMes
 
 void SecretChatActor::replay_inbound_message(unique_ptr<log_event::InboundSecretMessage> message) {
   if (close_flag_) {
+    binlog_erase(context_->binlog(), message->log_event_id());
     return;
   }
   if (auth_state_.state != State::Ready) {
     LOG(ERROR) << "Ignore unexpected replay inbound message: " << tag("message", *message);
+    binlog_erase(context_->binlog(), message->log_event_id());
     return;
   }
 
@@ -190,10 +196,12 @@ void SecretChatActor::replay_inbound_message(unique_ptr<log_event::InboundSecret
 
 void SecretChatActor::replay_outbound_message(unique_ptr<log_event::OutboundSecretMessage> message) {
   if (close_flag_) {
+    binlog_erase(context_->binlog(), message->log_event_id());
     return;
   }
   if (auth_state_.state != State::Ready) {
     LOG(ERROR) << "Ignore unexpected replay outbound message: " << tag("message", *message);
+    binlog_erase(context_->binlog(), message->log_event_id());
     return;
   }
   CHECK(!binlog_replay_finish_flag_);
@@ -430,6 +438,9 @@ void SecretChatActor::send_action(tl_object_ptr<secret_api::DecryptedMessageActi
 }
 
 void SecretChatActor::binlog_replay_finish() {
+  if (close_flag_ && auth_state_.state == State::Empty) {
+    return stop();
+  }
   on_his_in_seq_no_updated();
   LOG(INFO) << "Binlog replay is finished with SeqNoState " << seq_no_state_;
   LOG(INFO) << "Binlog replay is finished with PfsState " << pfs_state_;
@@ -654,6 +665,10 @@ void SecretChatActor::cancel_chat(bool delete_history, bool is_already_discarded
   outbound_message_states_.for_each(
       [&](auto state_id, auto &state) { to_delete.push_back(state.message->log_event_id()); });
   inbound_message_states_.for_each([&](auto state_id, auto &state) { to_delete.push_back(state.log_event_id); });
+  for (auto &it : pending_inbound_messages_) {
+    to_delete.push_back(it.second->log_event_id());
+  }
+  pending_inbound_messages_.clear();
 
   // TODO: It must be a transaction
   for (auto id : to_delete) {
@@ -1864,7 +1879,9 @@ void SecretChatActor::start_up() {
   }
   if (!can_be_empty_ && auth_state_.state == State::Empty) {
     LOG(INFO) << "Skip creation of empty secret chat " << auth_state_.id;
-    return stop();
+    // wait for the end of binlog replay to erase log events of the chat
+    close_flag_ = true;
+    return;
   }
   if (auth_state_.state == State::Closed) {
     close_flag_ = true;
