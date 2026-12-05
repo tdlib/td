@@ -2059,7 +2059,7 @@ void UpdatesManager::process_get_difference_updates(
 
   for (auto &encrypted_message : new_encrypted_messages) {
     send_closure(td_->secret_chats_manager_, &SecretChatsManager::on_new_message, std::move(encrypted_message),
-                 Promise<Unit>());
+                 add_qts(0));
   }
 
   process_updates(std::move(other_updates), true, Promise<Unit>());
