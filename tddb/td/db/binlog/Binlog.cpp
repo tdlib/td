@@ -220,7 +220,11 @@ Status Binlog::init(string path, const Callback &callback, DbKey db_key, DbKey o
 
   if ((!db_key_.is_empty() && !db_key_used_) || (db_key_.is_empty() && encryption_type_ != EncryptionType::None)) {
     aes_ctr_key_salt_ = string();
-    do_reindex();
+    status = do_reindex();
+    if (status.is_error()) {
+      close().ignore();
+      return status;
+    }
   }
 
   info_.is_opened = true;
@@ -250,7 +254,7 @@ void Binlog::add_event(BinlogEvent &&event) {
     if (need_reindex(50000, 5) || need_reindex(100000, 4) || need_reindex(300000, 3) || need_reindex(500000, 2)) {
       LOG(INFO) << tag("fd_size", format::as_size(fd_size))
                 << tag("total events size", format::as_size(processor_->total_raw_events_size()));
-      do_reindex();
+      do_reindex().ignore();
     }
   }
 }
@@ -305,10 +309,17 @@ void Binlog::close(Promise<> promise) {
   promise.set_value({});
 }
 
-void Binlog::change_key(DbKey new_db_key) {
+Status Binlog::change_key(DbKey new_db_key) {
+  auto old_db_key = std::move(db_key_);
+  auto old_aes_ctr_key_salt = std::move(aes_ctr_key_salt_);
   db_key_ = std::move(new_db_key);
   aes_ctr_key_salt_ = string();
-  do_reindex();
+  auto status = do_reindex();
+  if (status.is_error()) {
+    db_key_ = std::move(old_db_key);
+    aes_ctr_key_salt_ = std::move(old_aes_ctr_key_salt);
+  }
+  return status;
 }
 
 Status Binlog::close_and_destroy() {
@@ -630,7 +641,7 @@ void Binlog::reset_encryption() {
       BinlogDebugInfo{__FILE__, __LINE__}));
 }
 
-void Binlog::do_reindex() {
+Status Binlog::do_reindex() {
   flush_events_buffer(true);
   // start reindex
   CHECK(state_ == State::Run);
@@ -648,7 +659,7 @@ void Binlog::do_reindex() {
   auto r_opened_file = open_binlog(new_path, FileFd::Flags::Write | FileFd::Flags::Create | FileFd::Truncate);
   if (r_opened_file.is_error()) {
     LOG(ERROR) << "Can't open new binlog for regenerate: " << r_opened_file.error();
-    return;
+    return r_opened_file.move_as_error();
   }
   auto old_fd = std::move(fd_);  // can't close fd_ now, because it will release file lock
   fd_ = BufferedFdBase<FileFd>(r_opened_file.move_as_ok());
@@ -722,6 +733,7 @@ void Binlog::do_reindex() {
     aes_ctr_state_ = aes_xcode_byte_flow_.move_aes_ctr_state();
   }
   update_write_encryption();
+  return Status::OK();
 }
 
 string Binlog::debug_get_binlog_data(int64 begin_offset, int64 end_offset) {

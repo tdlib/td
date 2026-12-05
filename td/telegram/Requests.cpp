@@ -2051,7 +2051,14 @@ void Requests::on_request(uint64 id, const td_api::setTdlibParameters &request) 
 
 void Requests::on_request(uint64 id, td_api::setDatabaseEncryptionKey &request) {
   CREATE_OK_REQUEST_PROMISE();
-  G()->td_db()->get_binlog()->change_key(TdDb::as_db_key(std::move(request.new_encryption_key_)), std::move(promise));
+  auto query_promise = PromiseCreator::lambda([promise = std::move(promise)](Result<Unit> result) mutable {
+    if (result.is_error()) {
+      return promise.set_error(400, result.error().public_message());
+    }
+    promise.set_value(Unit());
+  });
+  G()->td_db()->get_binlog()->change_key(TdDb::as_db_key(std::move(request.new_encryption_key_)),
+                                         std::move(query_promise));
 }
 
 void Requests::on_request(uint64 id, const td_api::getAuthorizationState &request) {

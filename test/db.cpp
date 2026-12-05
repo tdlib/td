@@ -84,8 +84,8 @@ TEST(DB, binlog_encryption) {
     binlog.add_raw_event(td::BinlogEvent::create_raw(binlog.next_event_id(), 1, 0, td::create_storer(long_data)),
                          td::BinlogDebugInfo{__FILE__, __LINE__});
     LOG(INFO) << "SET PASSWORD";
-    binlog.change_key(cucumber);
-    binlog.change_key(hello);
+    binlog.change_key(cucumber).ensure();
+    binlog.change_key(hello).ensure();
     LOG(INFO) << "OK";
     binlog.add_raw_event(td::BinlogEvent::create_raw(binlog.next_event_id(), 1, 0, td::create_storer("CCCC")),
                          td::BinlogDebugInfo{__FILE__, __LINE__});
