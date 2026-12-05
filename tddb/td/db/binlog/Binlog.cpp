@@ -177,9 +177,7 @@ Binlog::~Binlog() {
 }
 
 Result<FileFd> Binlog::open_binlog(const string &path, int32 flags) {
-  TRY_RESULT(fd, FileFd::open(path, flags));
-  TRY_STATUS(fd.lock(FileFd::LockFlags::Write, path, 100));
-  return std::move(fd);
+  return FileFd::open_locked(path, flags, 100);
 }
 
 Status Binlog::init(string path, const Callback &callback, DbKey db_key, DbKey old_db_key, int32 dummy,
