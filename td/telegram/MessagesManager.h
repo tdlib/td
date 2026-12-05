@@ -2388,7 +2388,9 @@ class MessagesManager final : public Actor {
                                           NotificationId prev_last_notification_id,
                                           Result<vector<Notification>> result);
 
-  void do_delete_message_log_event(const DeleteMessageLogEvent &log_event) const;
+  void do_delete_message_log_event(const DeleteMessageLogEvent &log_event);
+
+  void on_delete_message_log_event_finished(MessageFullId message_full_id, uint64 log_event_id);
 
   int64 get_message_reply_to_random_id(const Dialog *d, const Message *m) const;
 
@@ -3359,11 +3361,14 @@ class MessagesManager final : public Actor {
   FlatHashMap<int64, MessageFullId> being_sent_messages_;  // message_random_id -> message
 
   MessageHashMap<MessageId> update_message_ids_;  // new_message_id -> temporary_id
+
   FlatHashMap<EphemeralMessageFullId, MessageId, EphemeralMessageFullIdHash> update_ephemeral_message_ids_;
 
   FlatHashMap<MessageFullId, MessageId, MessageFullIdHash> messages_to_restore_;  // new_message_id -> temporary_id
 
   FlatHashMap<MessageFullId, vector<Promise<Unit>>, MessageFullIdHash> awaited_message_full_ids_;
+
+  MessageHashMap<vector<uint64>> delete_message_log_event_ids_;
 
   const char *debug_add_message_to_dialog_fail_reason_ = "";
 

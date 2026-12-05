@@ -31870,6 +31870,14 @@ void MessagesManager::add_message_to_database(const Dialog *d, const Message *m,
   CHECK(m != nullptr);
   MessageId message_id = m->message_id;
 
+  if (delete_message_log_event_ids_.count(d->dialog_id, message_id) > 0) {
+    // the message is added again, so its pending deletions must not be repeated after restart
+    for (auto log_event_id : delete_message_log_event_ids_.get(d->dialog_id, message_id)) {
+      binlog_erase(G()->td_db()->get_binlog(), log_event_id);
+    }
+    delete_message_log_event_ids_.erase(d->dialog_id, message_id);
+  }
+
   if (message_id.is_scheduled()) {
     LOG(INFO) << "Add " << MessageFullId(d->dialog_id, message_id) << " to database from " << source;
 
@@ -32165,7 +32173,7 @@ void MessagesManager::delete_message_from_database(Dialog *d, MessageId message_
   on_message_deleted_from_database(d, m, source);
 }
 
-void MessagesManager::do_delete_message_log_event(const DeleteMessageLogEvent &log_event) const {
+void MessagesManager::do_delete_message_log_event(const DeleteMessageLogEvent &log_event) {
   CHECK(G()->use_message_database());
 
   auto log_event_id = log_event.id_;
@@ -32174,19 +32182,14 @@ void MessagesManager::do_delete_message_log_event(const DeleteMessageLogEvent &l
         binlog_add(G()->td_db()->get_binlog(), LogEvent::HandlerType::DeleteMessage, get_log_event_storer(log_event));
   }
 
-  Promise<Unit> db_promise =
-      PromiseCreator::lambda([log_event_id, context_weak_ptr = get_context_weak_ptr()](Result<Unit> result) {
-        auto context = context_weak_ptr.lock();
-        if (result.is_error() || context == nullptr) {
-          return;
-        }
-        CHECK(context->get_id() == Global::ID);
-        auto global = static_cast<Global *>(context.get());
-        if (global->close_flag()) {
-          return;
-        }
+  delete_message_log_event_ids_[log_event.message_full_id_].push_back(log_event_id);
 
-        binlog_erase(global->td_db()->get_binlog(), log_event_id);
+  Promise<Unit> db_promise = PromiseCreator::lambda(
+      [actor_id = actor_id(this), message_full_id = log_event.message_full_id_, log_event_id](Result<Unit> result) {
+        if (result.is_error()) {
+          return;
+        }
+        send_closure(actor_id, &MessagesManager::on_delete_message_log_event_finished, message_full_id, log_event_id);
       });
 
   if (!log_event.file_ids_.empty()) {
@@ -32207,6 +32210,22 @@ void MessagesManager::do_delete_message_log_event(const DeleteMessageLogEvent &l
   // message may not exist in the dialog
   LOG(INFO) << "Delete " << log_event.message_full_id_ << " from database";
   G()->td_db()->get_message_db_async()->delete_message(log_event.message_full_id_, std::move(db_promise));
+}
+
+void MessagesManager::on_delete_message_log_event_finished(MessageFullId message_full_id, uint64 log_event_id) {
+  if (G()->close_flag()) {
+    return;
+  }
+  if (delete_message_log_event_ids_.count(message_full_id) == 0) {
+    return;
+  }
+  auto &log_event_ids = delete_message_log_event_ids_[message_full_id];
+  if (td::remove(log_event_ids, log_event_id)) {
+    binlog_erase(G()->td_db()->get_binlog(), log_event_id);
+    if (log_event_ids.empty()) {
+      delete_message_log_event_ids_.erase(message_full_id);
+    }
+  }
 }
 
 int64 MessagesManager::get_message_reply_to_random_id(const Dialog *d, const Message *m) const {
