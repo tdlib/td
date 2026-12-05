@@ -175,7 +175,11 @@ Status init_message_db(SqliteDb &db, int32 version) {
 Status drop_message_db(SqliteDb &db, int32 version) {
   LOG(WARNING) << "Drop message database " << tag("version", version)
                << tag("current_db_version", current_db_version());
-  return db.exec("DROP TABLE IF EXISTS messages");
+  auto status = db.exec("DROP TABLE IF EXISTS messages");
+  auto fts_status = db.exec("DROP TABLE IF EXISTS messages_fts");
+  TRY_STATUS(db.exec("DROP TABLE IF EXISTS scheduled_messages"));
+  TRY_STATUS(std::move(status));
+  return fts_status;
 }
 
 class MessageDbImpl final : public MessageDbSyncInterface {
