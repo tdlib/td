@@ -21063,6 +21063,7 @@ MessageInputReplyTo MessagesManager::create_message_input_reply_to(
     }
     return {};
   }
+  auto dialog_type = d->dialog_id.get_type();
   switch (reply_to->get_id()) {
     case td_api::inputMessageReplyToStory::ID: {
       if (for_draft || for_ephemeral_message) {
@@ -21105,8 +21106,8 @@ MessageInputReplyTo MessagesManager::create_message_input_reply_to(
         m = nullptr;
       }
       if (m == nullptr) {
-        if (message_id.is_server() && d->dialog_id.get_type() != DialogType::SecretChat &&
-            d->last_new_message_id.is_valid() && message_id > d->last_new_message_id &&
+        if (message_id.is_server() && dialog_type != DialogType::SecretChat && d->last_new_message_id.is_valid() &&
+            message_id > d->last_new_message_id &&
             (d->notification_info != nullptr &&
              message_id <= d->notification_info->max_push_notification_message_id_)) {
           // allow to reply to yet unreceived server message in the same chat
@@ -21136,7 +21137,7 @@ MessageInputReplyTo MessagesManager::create_message_input_reply_to(
             LOG(INFO) << "Ignore reply to message from a different topic";
             return {};
           }
-          CHECK(d->dialog_id.get_type() == DialogType::Channel);
+          CHECK(dialog_type == DialogType::Channel);
 
           // if the message is in an album and not in the thread, it can be in the album of the top thread message
           const Message *top_m = get_message_force(d, implicit_reply_to_message_id, "create_message_input_reply_to 3");
@@ -21155,17 +21156,19 @@ MessageInputReplyTo MessagesManager::create_message_input_reply_to(
         reply_to_message->poll_option_id_.clear();
       }
       // ephemeral messages reply to the ephemeral message, which replaced the message, if any
+      auto quote = dialog_type == DialogType::SecretChat ? MessageQuote()
+                                                         : MessageQuote{td_, std::move(reply_to_message->quote_)};
       return MessageInputReplyTo{m->message_id,
                                  for_ephemeral_message ? get_message_ephemeral_message_id(m) : EphemeralMessageId(),
                                  DialogId(),
-                                 MessageQuote{td_, std::move(reply_to_message->quote_)},
+                                 std::move(quote),
                                  checklist_task_id,
                                  reply_to_message->poll_option_id_,
                                  "create_message_input_reply_to 5"};
     }
     case td_api::inputMessageReplyToExternalMessage::ID: {
       auto reply_to_message = td_api::move_object_as<td_api::inputMessageReplyToExternalMessage>(reply_to);
-      if (d->dialog_id.get_type() == DialogType::SecretChat || for_ephemeral_message) {
+      if (dialog_type == DialogType::SecretChat || for_ephemeral_message) {
         return {};
       }
       auto reply_dialog_id = DialogId(reply_to_message->chat_id_);
