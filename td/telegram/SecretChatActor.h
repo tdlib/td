@@ -572,7 +572,7 @@ class SecretChatActor final : public NetQueryCallback {
   Status do_inbound_message_decrypted_unchecked(unique_ptr<log_event::InboundSecretMessage> message,
                                                 int32 mtproto_version);
   Status do_inbound_message_decrypted(unique_ptr<log_event::InboundSecretMessage> message);
-  void do_inbound_message_decrypted_pending(unique_ptr<log_event::InboundSecretMessage> message);
+  Status do_inbound_message_decrypted_pending(unique_ptr<log_event::InboundSecretMessage> message);
 
   void on_inbound_save_message_finish(uint64 state_id);
   void on_inbound_save_changes_finish(uint64 state_id);

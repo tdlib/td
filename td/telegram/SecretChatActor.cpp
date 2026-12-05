@@ -184,7 +184,7 @@ void SecretChatActor::replay_inbound_message(unique_ptr<log_event::InboundSecret
   CHECK(message->decrypted_message_layer);  // from binlog
   if (message->is_pending) {                // wait for gaps?
     // check_status(do_inbound_message_decrypted_unchecked(std::move(message)), -1);
-    do_inbound_message_decrypted_pending(std::move(message));
+    check_status(do_inbound_message_decrypted_pending(std::move(message)));
   } else {  // just replay
     LOG_CHECK(message->message_id > last_binlog_message_id_)
         << tag("last_binlog_message_id", last_binlog_message_id_) << tag("message_id", message->message_id);
@@ -993,8 +993,7 @@ Status SecretChatActor::do_inbound_message_decrypted_unchecked(unique_ptr<log_ev
 
   if (status.is_error()) {
     CHECK(status.code() == 2);  // gap found
-    do_inbound_message_decrypted_pending(std::move(message));
-    return Status::OK();
+    return do_inbound_message_decrypted_pending(std::move(message));
   }
 
   message->message_id = seq_no_state_.message_id + 1;
@@ -1155,7 +1154,7 @@ void SecretChatActor::update_seq_no_state(const T &new_seq_no_state) {
   return on_seq_no_state_changed();
 }
 
-void SecretChatActor::do_inbound_message_decrypted_pending(unique_ptr<log_event::InboundSecretMessage> message) {
+Status SecretChatActor::do_inbound_message_decrypted_pending(unique_ptr<log_event::InboundSecretMessage> message) {
   auto log_event_id = message->log_event_id();
   auto qts_promise = std::move(message->promise);
   auto seq_no = message->decrypted_message_layer->out_seq_no_ / 2;
@@ -1165,7 +1164,15 @@ void SecretChatActor::do_inbound_message_decrypted_pending(unique_ptr<log_event:
       binlog_erase(context_->binlog(), log_event_id);
     }
     qts_promise.set_value(Unit());
-    return;
+    return Status::OK();
+  }
+  if (pending_inbound_messages_.size() > static_cast<size_t>(2 * MAX_RESEND_COUNT)) {
+    if (log_event_id != 0) {
+      binlog_erase(context_->binlog(), log_event_id);
+    }
+    qts_promise.set_value(Unit());
+    return Status::Error(PSLICE() << "Too many pending messages: " << tag("seq_no", seq_no)
+                                  << tag("my_in_seq_no", seq_no_state_.my_in_seq_no));
   }
 
   if (log_event_id == 0) {
@@ -1181,6 +1188,7 @@ void SecretChatActor::do_inbound_message_decrypted_pending(unique_ptr<log_event:
   LOG(INFO) << "Inbound PENDING secret message start " << tag("log_event_id", log_event_id) << tag("message", *message);
 
   pending_inbound_messages_[seq_no] = std::move(message);
+  return Status::OK();
 }
 
 Status SecretChatActor::do_inbound_message_decrypted(unique_ptr<log_event::InboundSecretMessage> message) {
