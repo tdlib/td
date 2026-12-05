@@ -757,6 +757,7 @@ string Binlog::debug_get_binlog_data(int64 begin_offset, int64 end_offset) {
 
   fd_.lock(FileFd::LockFlags::Unlock, path_, 1).ignore();
   SCOPE_EXIT {
+    fd.close();
     fd_.lock(FileFd::LockFlags::Write, path_, 1).ensure();
   };
   auto expected_data_length = narrow_cast<size_t>(end_offset - begin_offset);
