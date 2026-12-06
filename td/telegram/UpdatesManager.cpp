@@ -1982,6 +1982,12 @@ void UpdatesManager::notify_speed_limited(bool is_upload) {
   send_closure(G()->td(), &Td::send_update, td_api::make_object<td_api::updateSpeedLimitNotification>(is_upload));
 }
 
+bool UpdatesManager::is_secret_chat_creation_update(int32 constructor_id, const telegram_api::Update *update) {
+  return constructor_id == telegram_api::updateEncryption::ID &&
+         static_cast<const telegram_api::updateEncryption *>(update)->chat_->get_id() !=
+             telegram_api::encryptedChatDiscarded::ID;
+}
+
 void UpdatesManager::process_get_difference_updates(
     vector<tl_object_ptr<telegram_api::Message>> &&new_messages,
     vector<tl_object_ptr<telegram_api::EncryptedMessage>> &&new_encrypted_messages,
@@ -2008,7 +2014,7 @@ void UpdatesManager::process_get_difference_updates(
       CHECK(!running_get_difference_);
     }
 
-    if (constructor_id == telegram_api::updateEncryption::ID) {
+    if (is_secret_chat_creation_update(constructor_id, update.get())) {
       on_update(move_tl_object_as<telegram_api::updateEncryption>(update), Promise<Unit>());
       CHECK(!running_get_difference_);
     }
@@ -2775,7 +2781,7 @@ void UpdatesManager::on_pending_updates(vector<tl_object_ptr<telegram_api::Updat
         on_update(move_tl_object_as<telegram_api::updateFolderPeers>(update), get_promise());
         update = nullptr;
       }
-      if (id == telegram_api::updateEncryption::ID) {
+      if (is_secret_chat_creation_update(id, update.get())) {
         on_update(move_tl_object_as<telegram_api::updateEncryption>(update), get_promise());
         update = nullptr;
       }
