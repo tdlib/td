@@ -97,11 +97,11 @@ void SecretChatsManager::start_up() {
 
 void SecretChatsManager::create_chat(UserId user_id, int64 user_access_hash, Promise<SecretChatId> promise) {
   int32 random_id;
-  ActorId<SecretChatActor> actor;
   do {
     random_id = Random::secure_int32() & 0x7fffffff;
-    actor = create_chat_actor(random_id);
-  } while (actor.empty());
+  } while (random_id == 0 || id_to_actor_.count(random_id) != 0 ||
+           G()->td_db()->get_binlog_pmc()->isset(PSTRING() << "secret" << random_id << "auth_state"));
+  auto actor = create_chat_actor(random_id);
   send_closure(actor, &SecretChatActor::create_chat, user_id, user_access_hash, random_id, std::move(promise));
 }
 
