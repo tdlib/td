@@ -288,7 +288,8 @@ void SecretChatsManager::add_inbound_message(unique_ptr<log_event::InboundSecret
 void SecretChatsManager::replay_close_chat(unique_ptr<log_event::CloseSecretChat> message) {
   LOG(INFO) << "Replay close secret chat " << message->chat_id;
 
-  auto actor = get_chat_actor(message->chat_id);
+  // the chat may have no saved state
+  auto actor = create_chat_actor(message->chat_id);
   send_closure_later(actor, &SecretChatActor::replay_close_chat, std::move(message));
 }
 

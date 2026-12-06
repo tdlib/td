@@ -138,10 +138,6 @@ void SecretChatActor::on_result_resendable(NetQueryPtr net_query, Promise<NetQue
 }
 
 void SecretChatActor::replay_close_chat(unique_ptr<log_event::CloseSecretChat> event) {
-  if (close_flag_ && auth_state_.state == State::Empty) {
-    binlog_erase(context_->binlog(), event->log_event_id());
-    return;
-  }
   do_close_chat_impl(event->delete_history, event->is_already_discarded, event->log_event_id(), Promise<Unit>());
 }
 
@@ -679,6 +675,11 @@ void SecretChatActor::cancel_chat(bool delete_history, bool is_already_discarded
     create_log_event_id_ = 0;
   }
 
+  if (auth_state_.state != State::Empty && context_->secret_chat_db()->get_value<AuthState>().is_error()) {
+    // the chat must be known when the log event is replayed
+    context_->secret_chat_db()->set_value(auth_state_);
+  }
+
   auto event = make_unique<log_event::CloseSecretChat>();
   event->chat_id = auth_state_.id;
   event->delete_history = delete_history;
@@ -703,8 +704,12 @@ void SecretChatActor::cancel_chat(bool delete_history, bool is_already_discarded
 void SecretChatActor::do_close_chat_impl(bool delete_history, bool is_already_discarded, uint64 log_event_id,
                                          Promise<Unit> &&promise) {
   close_flag_ = true;
+  // the chat is unknown if it was closed before its state was saved or after its state was erased
+  bool is_known = auth_state_.state != State::Empty;
   auth_state_.state = State::Closed;
-  context_->secret_chat_db()->set_value(auth_state_);
+  if (is_known) {
+    context_->secret_chat_db()->set_value(auth_state_);
+  }
   context_->secret_chat_db()->erase_value(config_state_);
   context_->secret_chat_db()->erase_value(pfs_state_);
   context_->secret_chat_db()->erase_value(seq_no_state_);
@@ -721,7 +726,9 @@ void SecretChatActor::do_close_chat_impl(bool delete_history, bool is_already_di
     context_->on_flush_history(true, MessageId::max(), mpas.get_promise());
   }
 
-  send_update_secret_chat();
+  if (is_known) {
+    send_update_secret_chat();
+  }
 
   if (!is_already_discarded) {
     auto query = create_net_query(QueryType::DiscardEncryption,
