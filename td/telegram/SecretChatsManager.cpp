@@ -18,6 +18,7 @@
 #include "td/telegram/SecretChatDb.h"
 #include "td/telegram/SequenceDispatcher.h"
 #include "td/telegram/StateManager.h"
+#include "td/telegram/Td.h"
 #include "td/telegram/TdDb.h"
 #include "td/telegram/telegram_api.h"
 #include "td/telegram/UserManager.h"
@@ -100,7 +101,8 @@ void SecretChatsManager::create_chat(UserId user_id, int64 user_access_hash, Pro
   do {
     random_id = Random::secure_int32() & 0x7fffffff;
   } while (random_id == 0 || id_to_actor_.count(random_id) != 0 ||
-           G()->td_db()->get_binlog_pmc()->isset(PSTRING() << "secret" << random_id << "auth_state"));
+           G()->td_db()->get_binlog_pmc()->isset(PSTRING() << "secret" << random_id << "auth_state") ||
+           G()->td().get_actor_unsafe()->user_manager_->have_secret_chat_force(SecretChatId(random_id), "create_chat"));
   auto actor = create_chat_actor(random_id);
   send_closure(actor, &SecretChatActor::create_chat, user_id, user_access_hash, random_id, std::move(promise));
 }

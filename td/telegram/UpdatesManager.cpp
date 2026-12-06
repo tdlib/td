@@ -4713,6 +4713,14 @@ void UpdatesManager::on_update(tl_object_ptr<telegram_api::updatePtsChanged> upd
 }
 
 void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateEncryption> update, Promise<Unit> &&promise) {
+  if (update->chat_->get_id() == telegram_api::encryptedChatRequested::ID) {
+    SecretChatId secret_chat_id(static_cast<const telegram_api::encryptedChatRequested *>(update->chat_.get())->id_);
+    if (td_->user_manager_->have_secret_chat_force(secret_chat_id, "updateEncryption") &&
+        td_->user_manager_->get_secret_chat_state(secret_chat_id) == SecretChatState::Closed) {
+      LOG(ERROR) << "Ignore request for already closed " << secret_chat_id;
+      return promise.set_value(Unit());
+    }
+  }
   send_closure(td_->secret_chats_manager_, &SecretChatsManager::on_update_chat, std::move(update));
   promise.set_value(Unit());
 }

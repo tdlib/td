@@ -4911,17 +4911,27 @@ void UserManager::on_update_secret_chat(SecretChatId secret_chat_id, int64 acces
                                         SecretChatState state, bool is_outbound, int32 ttl, int32 date, string key_hash,
                                         int32 layer, FolderId initial_folder_id) {
   LOG(INFO) << "Update " << secret_chat_id << " with " << user_id << " and access_hash " << access_hash;
-  auto *secret_chat = add_secret_chat(secret_chat_id);
+  auto *secret_chat = get_secret_chat_force(secret_chat_id, "on_update_secret_chat");
+  if (secret_chat == nullptr) {
+    secret_chat = add_secret_chat(secret_chat_id);
+  } else {
+    if (user_id.is_valid() && secret_chat->user_id.is_valid() && user_id != secret_chat->user_id) {
+      LOG(ERROR) << "Ignore change of user of " << secret_chat_id << " from " << secret_chat->user_id << " to "
+                 << user_id;
+      return;
+    }
+    if (secret_chat->state == SecretChatState::Closed &&
+        (state == SecretChatState::Waiting || state == SecretChatState::Active)) {
+      LOG(ERROR) << "Ignore reopening of closed " << secret_chat_id;
+      return;
+    }
+  }
   if (access_hash != secret_chat->access_hash) {
     secret_chat->access_hash = access_hash;
     secret_chat->need_save_to_database = true;
   }
   if (user_id.is_valid() && user_id != secret_chat->user_id) {
-    if (secret_chat->user_id.is_valid()) {
-      LOG(ERROR) << "Secret chat user has changed from " << secret_chat->user_id << " to " << user_id;
-      auto &old_secret_chat_ids = secret_chats_with_user_[secret_chat->user_id];
-      td::remove(old_secret_chat_ids, secret_chat_id);
-    }
+    CHECK(!secret_chat->user_id.is_valid());
     secret_chat->user_id = user_id;
     secret_chats_with_user_[secret_chat->user_id].push_back(secret_chat_id);
     secret_chat->is_changed = true;
