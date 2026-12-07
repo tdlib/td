@@ -1796,7 +1796,9 @@ void SecretChatActor::outbound_loop(OutboundMessageState *state, uint64 state_id
   if (close_flag_) {
     return;
   }
-  if (state->save_changes_finish_flag /*&& state->send_message_finish_flag*/ && state->ack_flag) {
+  // the result of sending of an external message must be reported before its log event is erased
+  if (state->save_changes_finish_flag && state->ack_flag &&
+      (state->send_message_finish_flag || !state->message->is_external)) {
     LOG(INFO) << "Outbound message [remove_log_event] start " << tag("log_event_id", state->message->log_event_id());
     binlog_erase(context_->binlog(), state->message->log_event_id());
 
