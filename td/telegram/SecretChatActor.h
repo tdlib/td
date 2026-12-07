@@ -232,10 +232,11 @@ class SecretChatActor final : public NetQueryCallback {
       SendCommit
     } state = Empty;
 
-    enum Flags : int32 { CanForgetOtherKey = 1 };
+    enum Flags : int32 { CanForgetOtherKey = 1, NeedSendNoop = 2 };
     mtproto::AuthKey auth_key;
     mtproto::AuthKey other_auth_key;
     bool can_forget_other_key = true;
+    bool need_send_noop = false;  // a message encrypted with the new key must be sent after CommitKey is received
 
     int32 message_id = 0;  // to skip old actions
     int32 wait_message_id = 0;
@@ -255,6 +256,9 @@ class SecretChatActor final : public NetQueryCallback {
       if (can_forget_other_key) {
         flags |= CanForgetOtherKey;
       }
+      if (need_send_noop) {
+        flags |= NeedSendNoop;
+      }
       storer.store_int(flags);
       storer.store_int(state);
       auth_key.store(storer);
@@ -270,6 +274,7 @@ class SecretChatActor final : public NetQueryCallback {
     void parse(ParserT &parser) {
       int32 flags = parser.fetch_int();
       can_forget_other_key = (flags & CanForgetOtherKey) != 0;
+      need_send_noop = (flags & NeedSendNoop) != 0;
       state = static_cast<State>(parser.fetch_int());
       auth_key.parse(parser);
       other_auth_key.parse(parser);
@@ -313,7 +318,7 @@ class SecretChatActor final : public NetQueryCallback {
               << tag("message_id", state.message_id) << tag("auth_key", format::as_hex(state.auth_key.id()))
               << tag("last_message_id", state.last_message_id)
               << tag("other_auth_key", format::as_hex(state.other_auth_key.id()))
-              << tag("can_forget", state.can_forget_other_key) << "]";
+              << tag("can_forget", state.can_forget_other_key) << tag("need_send_noop", state.need_send_noop) << "]";
   }
 
   PfsState pfs_state_;

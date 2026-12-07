@@ -606,6 +606,12 @@ void SecretChatActor::run_fill_gaps() {
 void SecretChatActor::run_pfs() {
   while (true) {
     LOG(INFO) << "Run PFS loop: " << pfs_state_;
+    if (pfs_state_.need_send_noop && saved_pfs_state_message_id_ >= pfs_state_.wait_message_id) {
+      // the other party may switch to the new key only after receiving a message encrypted with it
+      pfs_state_.need_send_noop = false;
+      send_action(secret_api::make_object<secret_api::decryptedMessageActionNoop>(), SendFlag::None, Promise<>());
+      on_pfs_state_changed();
+    }
     if (auth_state_.state == State::Ready && pfs_state_.state == PfsState::Empty &&
         (pfs_state_.last_message_id + 100 < seq_no_state_.message_id ||
          pfs_state_.last_timestamp + 60 * 60 * 24 * 7 < Time::now()) &&
@@ -2261,6 +2267,8 @@ Status SecretChatActor::on_inbound_action(secret_api::decryptedMessageActionComm
   pfs_state_.last_message_id = pfs_state_.message_id;
   pfs_state_.last_timestamp = Time::now();
   pfs_state_.last_out_seq_no = 0;  // the other party has already switched to the new key, so there is nothing to wait
+  pfs_state_.need_send_noop = true;
+  pfs_state_.wait_message_id = pfs_state_.message_id;
 
   on_pfs_state_changed();
   return Status::OK();
