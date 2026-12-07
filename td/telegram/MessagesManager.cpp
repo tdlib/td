@@ -10190,17 +10190,18 @@ void MessagesManager::ttl_read_history(Dialog *d, bool is_outgoing, MessageId fr
 
 void MessagesManager::ttl_read_history_impl(DialogId dialog_id, bool is_outgoing, MessageId from_message_id,
                                             MessageId till_message_id, double view_date) {
-  auto it = pending_ttl_read_history_counts_.find(dialog_id);
-  CHECK(it != pending_ttl_read_history_counts_.end());
-  if (--it->second == 0) {
-    pending_ttl_read_history_counts_.erase(it);
-  }
   if (G()->close_flag()) {
     return;
   }
   CHECK(dialog_id.get_type() == DialogType::SecretChat);
   CHECK(!from_message_id.is_scheduled());
   CHECK(!till_message_id.is_scheduled());
+
+  auto count_it = pending_ttl_read_history_counts_.find(dialog_id);
+  CHECK(count_it != pending_ttl_read_history_counts_.end());
+  if (--count_it->second == 0) {
+    pending_ttl_read_history_counts_.erase(count_it);
+  }
 
   auto *d = get_dialog(dialog_id);
   CHECK(d != nullptr);
