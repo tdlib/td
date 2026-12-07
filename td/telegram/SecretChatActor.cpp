@@ -441,6 +441,10 @@ void SecretChatActor::binlog_replay_finish() {
   LOG(INFO) << "Binlog replay is finished with SeqNoState " << seq_no_state_;
   LOG(INFO) << "Binlog replay is finished with PfsState " << pfs_state_;
   binlog_replay_finish_flag_ = true;
+  if (auth_state_.state == State::WaitAcceptResponse) {
+    // the chat could have been accepted before restart; an error will close the chat
+    send_accept_encryption();
+  }
   if (auth_state_.state == State::Ready) {
     auto my_layer = static_cast<int32>(SecretChatLayer::Current);
     if (config_state_.my_layer < my_layer) {
@@ -506,7 +510,6 @@ Status SecretChatActor::run_auth() {
       if (!auth_state_.handshake.has_config()) {
         return Status::OK();
       }
-      // messages.requestEncryption#f64daf43 user_id:InputUser random_id:int g_a:bytes = EncryptedChat;
       auto query = create_net_query(QueryType::EncryptedChat, telegram_api::messages_requestEncryption(
                                                                   get_input_user(), auth_state_.random_id,
                                                                   BufferSlice(auth_state_.handshake.get_g_b())));
@@ -522,19 +525,39 @@ Status SecretChatActor::run_auth() {
       auto id_and_key = auth_state_.handshake.gen_key();
       pfs_state_.auth_key = mtproto::AuthKey(id_and_key.first, std::move(id_and_key.second));
       calc_key_hash();
-      // messages.acceptEncryption#3dbc0415 peer:InputEncryptedChat g_b:bytes key_fingerprint:long = EncryptedChat;
-      auto query = create_net_query(
-          QueryType::EncryptedChat,
-          telegram_api::messages_acceptEncryption(get_input_chat(), BufferSlice(auth_state_.handshake.get_g_b()),
-                                                  pfs_state_.auth_key.id()));
-      context_->send_net_query(std::move(query), actor_shared(this), false);
+
+      // the key must be saved before the server can apply the accept
+      // NB: order is important
+      context_->secret_chat_db()->set_value(pfs_state_);
       auth_state_.state = State::WaitAcceptResponse;
+      context_->secret_chat_db()->set_value(auth_state_);
+
+      auto on_sync = PromiseCreator::lambda([actor_id = actor_id(this)](Result<Unit> result) {
+        if (result.is_ok()) {
+          send_closure(actor_id, &SecretChatActor::send_accept_encryption);
+        } else {
+          send_closure(actor_id, &SecretChatActor::on_promise_error, result.move_as_error(), "run_auth");
+        }
+      });
+      context_->binlog()->force_sync(std::move(on_sync), "run_auth");
       return Status::OK();
     }
     default:
       break;
   }
   return Status::OK();
+}
+
+void SecretChatActor::send_accept_encryption() {
+  if (close_flag_) {
+    return;
+  }
+  CHECK(auth_state_.state == State::WaitAcceptResponse);
+  auto query =
+      create_net_query(QueryType::EncryptedChat,
+                       telegram_api::messages_acceptEncryption(
+                           get_input_chat(), BufferSlice(auth_state_.handshake.get_g_b()), pfs_state_.auth_key.id()));
+  context_->send_net_query(std::move(query), actor_shared(this), false);
 }
 
 void SecretChatActor::run_fill_gaps() {
@@ -1811,6 +1834,7 @@ Status SecretChatActor::on_update_chat(telegram_api::encryptedChatRequested &upd
   TRY_STATUS(save_common_info(update));
   auth_state_.handshake.set_g_a(update.g_a_.as_slice());
   auth_state_.initial_folder_id = FolderId(update.folder_id_);
+  context_->secret_chat_db()->set_value(auth_state_);
 
   send_update_secret_chat();
   return Status::OK();
@@ -1932,7 +1956,10 @@ void SecretChatActor::start_up() {
 }
 
 void SecretChatActor::get_dh_config() {
-  if (auth_state_.state != State::Empty) {
+  // a restored handshake must not be changed after the key is generated
+  bool need_dh_config = auth_state_.state == State::Empty ||
+                        (auth_state_.state == State::SendAccept && !auth_state_.handshake.has_config());
+  if (!need_dh_config) {
     return;
   }
 

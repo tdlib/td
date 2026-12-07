@@ -409,7 +409,8 @@ class SecretChatActor final : public NetQueryCallback {
         storer.store_string(key_hash);
       }
       dh_config.store(storer);
-      if (state == State::SendRequest || state == State::WaitRequestResponse) {
+      if (state == State::SendRequest || state == State::WaitRequestResponse || state == State::SendAccept ||
+          state == State::WaitAcceptResponse) {
         handshake.store(storer);
       }
       if (has_initial_folder_id) {
@@ -445,7 +446,8 @@ class SecretChatActor final : public NetQueryCallback {
         key_hash = parser.template fetch_string<std::string>();
       }
       dh_config.parse(parser);
-      if (state == State::SendRequest || state == State::WaitRequestResponse) {
+      if (state == State::SendRequest || state == State::WaitRequestResponse || state == State::SendAccept ||
+          state == State::WaitAcceptResponse) {
         handshake.parse(parser);
       }
       if (has_initial_folder_id) {
@@ -668,6 +670,8 @@ class SecretChatActor final : public NetQueryCallback {
   void on_result_resendable(NetQueryPtr net_query, Promise<NetQueryPtr> promise) final;
 
   Status run_auth();
+
+  void send_accept_encryption();
   void run_pfs();
   void run_fill_gaps();
   void on_send_message_ack(int64 random_id);
