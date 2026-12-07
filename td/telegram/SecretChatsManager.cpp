@@ -21,6 +21,7 @@
 #include "td/telegram/Td.h"
 #include "td/telegram/TdDb.h"
 #include "td/telegram/telegram_api.h"
+#include "td/telegram/telegram_api.hpp"
 #include "td/telegram/UserManager.h"
 
 #include "td/mtproto/DhCallback.h"
@@ -29,6 +30,7 @@
 #include "td/db/binlog/BinlogHelper.h"
 #include "td/db/binlog/BinlogInterface.h"
 
+#include "td/utils/algorithm.h"
 #include "td/utils/common.h"
 #include "td/utils/format.h"
 #include "td/utils/logging.h"
@@ -475,16 +477,28 @@ void SecretChatsManager::flush_pending_chat_updates() {
   if (close_flag_ || !use_secret_chats_) {
     return;
   }
-  auto it = pending_chat_updates_.begin();
-  while (it != pending_chat_updates_.end() &&
-         (is_online_ ? it->online_process_time_.is_in_past() : it->offline_process_time_.is_in_past())) {
-    do_update_chat(std::move(it->update_));
-    ++it;
+  // only updates of the same chat must be applied in order
+  vector<int32> delayed_chat_ids;
+  vector<PendingChatUpdate> delayed_chat_updates;
+  Timestamp next_process_time;
+  for (auto &pending_update : pending_chat_updates_) {
+    int32 chat_id = 0;
+    downcast_call(*pending_update.update_->chat_, [&chat_id](auto &chat) { chat_id = chat.id_; });
+    const auto &process_time = is_online_ ? pending_update.online_process_time_ : pending_update.offline_process_time_;
+    if (td::contains(delayed_chat_ids, chat_id)) {
+      delayed_chat_updates.push_back(std::move(pending_update));
+    } else if (process_time.is_in_past()) {
+      do_update_chat(std::move(pending_update.update_));
+    } else {
+      delayed_chat_ids.push_back(chat_id);
+      next_process_time.relax(process_time);
+      delayed_chat_updates.push_back(std::move(pending_update));
+    }
   }
-  if (it != pending_chat_updates_.end()) {
-    set_timeout_at(is_online_ ? it->online_process_time_.at() : it->offline_process_time_.at());
+  pending_chat_updates_ = std::move(delayed_chat_updates);
+  if (next_process_time) {
+    set_timeout_at(next_process_time.at());
   }
-  pending_chat_updates_.erase(pending_chat_updates_.begin(), it);
 }
 
 void SecretChatsManager::on_online(bool is_online) {

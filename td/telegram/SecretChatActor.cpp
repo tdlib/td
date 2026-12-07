@@ -157,6 +157,14 @@ void SecretChatActor::add_inbound_message(unique_ptr<log_event::InboundSecretMes
   if (close_flag_) {
     return;
   }
+  if (auth_state_.state == State::WaitRequestResponse || auth_state_.state == State::WaitAcceptResponse) {
+    // the update about the chat can be received after messages in the chat
+    if (early_inbound_messages_.size() < static_cast<size_t>(MAX_RESEND_COUNT)) {
+      LOG(INFO) << "Delay message until the chat becomes ready: " << tag("message", *message);
+      early_inbound_messages_.push_back(std::move(message));
+      return;
+    }
+  }
   if (auth_state_.state != State::Ready) {
     LOG(ERROR) << "Ignore unexpected update: " << tag("message", *message);
     return;
@@ -731,6 +739,10 @@ void SecretChatActor::do_close_chat_impl(bool delete_history, bool is_already_di
   out_seq_no_to_outbound_message_state_token_.clear();
   inbound_message_states_.clear();
   pending_inbound_messages_.clear();
+  for (auto &message : early_inbound_messages_) {
+    message->promise.set_value(Unit());
+  }
+  early_inbound_messages_.clear();
   for (auto id : to_delete) {
     binlog_erase(context_->binlog(), id);
   }
@@ -1913,6 +1925,16 @@ Status SecretChatActor::on_update_chat(telegram_api::encryptedChat &update) {
   send_action(secret_api::make_object<secret_api::decryptedMessageActionNotifyLayer>(
                   static_cast<int32>(SecretChatLayer::Current)),
               SendFlag::None, Promise<>());
+
+  auto early_inbound_messages = std::move(early_inbound_messages_);
+  early_inbound_messages_.clear();
+  for (auto &message : early_inbound_messages) {
+    if (close_flag_) {
+      message->promise.set_value(Unit());
+      continue;
+    }
+    check_status(do_inbound_message_encrypted(std::move(message)));
+  }
   return Status::OK();
 }
 Status SecretChatActor::on_update_chat(telegram_api::encryptedChatDiscarded &update) {

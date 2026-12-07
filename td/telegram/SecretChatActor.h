@@ -573,6 +573,9 @@ class SecretChatActor final : public NetQueryCallback {
 
   std::map<int32, unique_ptr<log_event::InboundSecretMessage>> pending_inbound_messages_;
 
+  // messages received before the chat became ready
+  vector<unique_ptr<log_event::InboundSecretMessage>> early_inbound_messages_;
+
   Result<std::tuple<uint64, BufferSlice, int32>> decrypt(BufferSlice &encrypted_message);
 
   Status do_inbound_message_encrypted(unique_ptr<log_event::InboundSecretMessage> message);
