@@ -1001,6 +1001,11 @@ Status SecretChatActor::do_inbound_message_decrypted_unchecked(unique_ptr<log_ev
   LOG(INFO) << "Receive message encrypted with MTProto " << mtproto_version << ": "
             << to_string(message->decrypted_message_layer);
 
+  if (status.is_error() && pending_inbound_messages_.count(out_seq_no / 2) != 0) {
+    // the message is already waiting for the gap to be filled, so its actions must not be processed again
+    return do_inbound_message_decrypted_pending(std::move(message));
+  }
+
   if (message->decrypted_message_layer->message_->get_id() == secret_api::decryptedMessageService8::ID) {
     auto old = move_tl_object_as<secret_api::decryptedMessageService8>(message->decrypted_message_layer->message_);
     message->decrypted_message_layer->message_ =
