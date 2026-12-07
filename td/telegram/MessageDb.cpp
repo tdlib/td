@@ -64,7 +64,11 @@ Status init_message_db(SqliteDb &db, int32 version) {
     return Status::OK();
   };
 
-  auto add_fts = [&db] {
+  auto enable_fts_secure_delete = [&db] {
+    // remove entries of deleted messages from the full-text index immediately
+    return db.exec("INSERT INTO messages_fts(messages_fts, rank) VALUES('secure-delete', 1)");
+  };
+  auto add_fts = [&db, &enable_fts_secure_delete] {
     TRY_STATUS(
         db.exec("CREATE INDEX IF NOT EXISTS message_by_search_id ON messages "
                 "(search_id) WHERE search_id IS NOT NULL"));
@@ -86,7 +90,7 @@ Status init_message_db(SqliteDb &db, int32 version) {
     //"INSERT INTO messages_fts(rowid, text) VALUES(NEW.search_id, NEW.text); "
     //" END"));
 
-    return Status::OK();
+    return enable_fts_secure_delete();
   };
   auto add_call_index = [&db] {
     for (int i = static_cast<int>(MessageSearchFilter::Call) - 1; i < static_cast<int>(MessageSearchFilter::MissedCall);
@@ -167,6 +171,9 @@ Status init_message_db(SqliteDb &db, int32 version) {
   }
   if (version < static_cast<int32>(DbVersion::AddMessageThreadSupport)) {
     TRY_STATUS(db.exec("ALTER TABLE messages ADD COLUMN top_thread_message_id INT8"));
+  }
+  if (version < static_cast<int32>(DbVersion::EnableMessageFtsSecureDelete)) {
+    TRY_STATUS(enable_fts_secure_delete());
   }
   return Status::OK();
 }
