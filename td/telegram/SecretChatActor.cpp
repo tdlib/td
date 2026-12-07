@@ -939,12 +939,7 @@ Status SecretChatActor::do_inbound_message_encrypted(unique_ptr<log_event::Inbou
     status = Status::Error(PSLICE() << "Unknown constructor " << format::as_hex(id));
   }
 
-  // support for older layer
   LOG(WARNING) << "Failed to fetch update: " << status;
-  send_action(secret_api::make_object<secret_api::decryptedMessageActionNotifyLayer>(
-                  static_cast<int32>(SecretChatLayer::Current)),
-              SendFlag::None, Promise<>());
-
   return status;
 }
 
