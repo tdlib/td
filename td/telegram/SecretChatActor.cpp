@@ -2253,6 +2253,9 @@ Status SecretChatActor::on_inbound_action(secret_api::decryptedMessageActionAbor
   }
   pfs_state_.state = PfsState::Empty;
   pfs_state_.handshake = mtproto::DhHandshake();
+  // the attempt is finished; the next key will be requested as if the key has just been changed
+  pfs_state_.last_message_id = pfs_state_.message_id;
+  pfs_state_.last_timestamp = Time::now();
 
   on_pfs_state_changed();
   return Status::OK();
