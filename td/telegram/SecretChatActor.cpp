@@ -894,6 +894,14 @@ Status SecretChatActor::do_inbound_message_encrypted(unique_ptr<log_event::Inbou
     auto message_with_layer = secret_api::decryptedMessageLayer::fetch(parser);
     parser.fetch_end();
     if (!parser.get_error()) {
+      if (message_with_layer->random_bytes_.size() < 15) {
+        LOG(WARNING) << "Ignore content of a message with too few random bytes";
+        // the message must still be processed to keep sequence numbers
+        int64 random_id = 0;
+        downcast_call(*message_with_layer->message_, [&](auto &x) { random_id = x.random_id_; });
+        message_with_layer->message_ = secret_api::make_object<secret_api::decryptedMessageService>(
+            random_id, secret_api::make_object<secret_api::decryptedMessageActionNoop>());
+      }
       auto layer = message_with_layer->layer_;
       if (layer < static_cast<int32>(SecretChatLayer::Default) && false /* Android app can send such messages */) {
         LOG(ERROR) << "Layer " << layer << " is not supported, drop message " << to_string(message_with_layer);
