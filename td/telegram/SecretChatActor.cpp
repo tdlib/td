@@ -680,24 +680,7 @@ void SecretChatActor::cancel_chat(bool delete_history, bool is_already_discarded
   }
   close_flag_ = true;
 
-  std::vector<log_event::LogEvent::Id> to_delete;
-  outbound_message_states_.for_each(
-      [&](auto state_id, auto &state) { to_delete.push_back(state.message->log_event_id()); });
-  inbound_message_states_.for_each([&](auto state_id, auto &state) { to_delete.push_back(state.log_event_id); });
-  for (auto &it : pending_inbound_messages_) {
-    to_delete.push_back(it.second->log_event_id());
-  }
-  pending_inbound_messages_.clear();
-
-  // TODO: It must be a transaction
-  for (auto id : to_delete) {
-    binlog_erase(context_->binlog(), id);
-  }
-  if (create_log_event_id_ != 0) {
-    binlog_erase(context_->binlog(), create_log_event_id_);
-    create_log_event_id_ = 0;
-  }
-
+  // log events of the chat are erased only after the close event is saved
   if (auth_state_.state != State::Empty && context_->secret_chat_db()->get_value<AuthState>().is_error()) {
     // the chat must be known when the log event is replayed
     context_->secret_chat_db()->set_value(auth_state_);
@@ -727,6 +710,28 @@ void SecretChatActor::cancel_chat(bool delete_history, bool is_already_discarded
 void SecretChatActor::do_close_chat_impl(bool delete_history, bool is_already_discarded, uint64 log_event_id,
                                          Promise<Unit> &&promise) {
   close_flag_ = true;
+
+  std::vector<log_event::LogEvent::Id> to_delete;
+  outbound_message_states_.for_each(
+      [&](auto state_id, auto &state) { to_delete.push_back(state.message->log_event_id()); });
+  inbound_message_states_.for_each([&](auto state_id, auto &state) { to_delete.push_back(state.log_event_id); });
+  for (auto &it : pending_inbound_messages_) {
+    to_delete.push_back(it.second->log_event_id());
+  }
+  // each log event must be erased only once
+  outbound_message_states_.clear();
+  random_id_to_outbound_message_state_token_.clear();
+  out_seq_no_to_outbound_message_state_token_.clear();
+  inbound_message_states_.clear();
+  pending_inbound_messages_.clear();
+  for (auto id : to_delete) {
+    binlog_erase(context_->binlog(), id);
+  }
+  if (create_log_event_id_ != 0) {
+    binlog_erase(context_->binlog(), create_log_event_id_);
+    create_log_event_id_ = 0;
+  }
+
   // the chat is unknown if it was closed before its state was saved or after its state was erased
   bool is_known = auth_state_.state != State::Empty;
   auth_state_.state = State::Closed;
