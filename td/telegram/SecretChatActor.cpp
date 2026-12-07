@@ -1719,6 +1719,7 @@ void SecretChatActor::on_outbound_send_message_error(uint64 state_id, Status err
   }
   auto query = create_net_query(*state->message);
   state->net_query_id = query->id();
+  state->net_query_may_fail = state->message->is_rewritable;
 
   CHECK(resend_promise);
   auto send_message_start =
