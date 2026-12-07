@@ -29896,6 +29896,9 @@ SQLITE_PRIVATE tdsqlite3_mutex_methods const *tdsqlite3DefaultMutex(void){
 #include "windows.h"
 
 #ifdef __CYGWIN__
+# define NOCRYPT
+# include <windows.h>
+
 # include <sys/cygwin.h>
 # include <errno.h> /* amalgamator: dontcache */
 #endif
@@ -43123,7 +43126,12 @@ static int unixLockSharedMemory(unixFile *pDbFd, unixShmNode *pShmNode){
       ** -shm header size) rather than 0 as a system debugging aid, to
       ** help detect if a -shm file truncation is legitimate or is the work
       ** or a rogue process. */
+#ifdef __ANDROID__
+      /* Fix SQLite DB corruption on some Samsung devices */
+      if( rc==SQLITE_OK && robust_ftruncate(pShmNode->hShm, 0) ){
+#else
       if( rc==SQLITE_OK && robust_ftruncate(pShmNode->hShm, 3) ){
+#endif
         rc = unixLogError(SQLITE_IOERR_SHMOPEN,"ftruncate",pShmNode->zFilename);
       }
     }
@@ -51956,6 +51964,9 @@ static int winOpen(
 
   if( 0==tdsqlite3_uri_boolean(zName, "exclusive", 0) ){
     dwShareMode = FILE_SHARE_READ | FILE_SHARE_WRITE;
+
+    // TDLib: fix for TDLib. We will delete an opened database if it is corrupted
+    dwShareMode |= FILE_SHARE_DELETE;
   }else{
     dwShareMode = 0;
   }
@@ -106912,14 +106923,14 @@ SQLITE_PRIVATE int tdsqlite3JournalSize(tdsqlite3_vfs *pVfs){
 /* #include <sys/time.h> ** amalgamator: dontcache ** */
 #endif
 
-#ifndef OMIT_MEMLOCK
+// #ifndef OMIT_MEMLOCK
 #if defined(__unix__) || defined(__APPLE__) || defined(_AIX)
 /* #include <errno.h> ** amalgamator: dontcache ** */
 /* #include <unistd.h> ** amalgamator: dontcache ** */
 #include <sys/resource.h> /* amalgamator: dontcache */
 /* #include <sys/mman.h> ** amalgamator: dontcache ** */
 #endif
-#endif
+// #endif
 
 /* #include <assert.h> */
 /************** Include sqlcipher.h in the middle of sqlcipher.c *************/
