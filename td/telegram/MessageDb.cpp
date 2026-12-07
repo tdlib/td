@@ -194,8 +194,6 @@ class MessageDbImpl final : public MessageDbSyncInterface {
         db_.get_statement("INSERT OR REPLACE INTO messages VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)"));
     TRY_RESULT_ASSIGN(delete_message_stmt_,
                       db_.get_statement("DELETE FROM messages WHERE dialog_id = ?1 AND message_id = ?2"));
-    TRY_RESULT_ASSIGN(delete_all_dialog_messages_stmt_,
-                      db_.get_statement("DELETE FROM messages WHERE dialog_id = ?1 AND message_id <= ?2"));
     TRY_RESULT_ASSIGN(delete_dialog_messages_by_sender_stmt_,
                       db_.get_statement("DELETE FROM messages WHERE dialog_id = ?1 AND sender_user_id = ?2"));
 
@@ -415,21 +413,6 @@ class MessageDbImpl final : public MessageDbSyncInterface {
       stmt.bind_int64(2, message_id.get()).ensure();
     }
     stmt.step().ensure();
-  }
-
-  void delete_all_dialog_messages(DialogId dialog_id, MessageId from_message_id) final {
-    LOG(INFO) << "Delete all messages in " << dialog_id << " up to " << from_message_id << " from database";
-    CHECK(dialog_id.is_valid());
-    CHECK(from_message_id.is_valid());
-    SCOPE_EXIT {
-      delete_all_dialog_messages_stmt_.reset();
-    };
-    delete_all_dialog_messages_stmt_.bind_int64(1, dialog_id.get()).ensure();
-    delete_all_dialog_messages_stmt_.bind_int64(2, from_message_id.get()).ensure();
-    auto status = delete_all_dialog_messages_stmt_.step();
-    if (status.is_error()) {
-      LOG(ERROR) << status;
-    }
   }
 
   void delete_dialog_messages_by_sender(DialogId dialog_id, DialogId sender_dialog_id) final {
@@ -834,7 +817,6 @@ class MessageDbImpl final : public MessageDbSyncInterface {
   SqliteStatement add_message_stmt_;
 
   SqliteStatement delete_message_stmt_;
-  SqliteStatement delete_all_dialog_messages_stmt_;
   SqliteStatement delete_dialog_messages_by_sender_stmt_;
 
   SqliteStatement get_message_stmt_;
@@ -1012,9 +994,6 @@ class MessageDbAsync final : public MessageDbAsyncInterface {
   void delete_message(MessageFullId message_full_id, Promise<> promise) final {
     send_closure_later(impl_, &Impl::delete_message, message_full_id, std::move(promise));
   }
-  void delete_all_dialog_messages(DialogId dialog_id, MessageId from_message_id, Promise<> promise) final {
-    send_closure_later(impl_, &Impl::delete_all_dialog_messages, dialog_id, from_message_id, std::move(promise));
-  }
   void delete_dialog_messages_by_sender(DialogId dialog_id, DialogId sender_dialog_id, Promise<> promise) final {
     send_closure_later(impl_, &Impl::delete_dialog_messages_by_sender, dialog_id, sender_dialog_id, std::move(promise));
   }
@@ -1107,12 +1086,6 @@ class MessageDbAsync final : public MessageDbAsyncInterface {
     void on_write_result(Promise<Unit> &&promise) {
       // We are inside a transaction and don't know how to handle errors
       finished_writes_.push_back(std::move(promise));
-    }
-
-    void delete_all_dialog_messages(DialogId dialog_id, MessageId from_message_id, Promise<> promise) {
-      add_read_query();
-      sync_db_->delete_all_dialog_messages(dialog_id, from_message_id);
-      promise.set_value(Unit());
     }
 
     void delete_dialog_messages_by_sender(DialogId dialog_id, DialogId sender_dialog_id, Promise<> promise) {

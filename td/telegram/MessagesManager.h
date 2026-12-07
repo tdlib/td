@@ -412,6 +412,8 @@ class MessagesManager final : public Actor {
 
   void on_messages_deleted(DialogId dialog_id, const vector<MessageId> &message_ids);
 
+  void delete_database_messages(DialogId dialog_id, vector<MessageDbDialogMessage> &&messages);
+
   void on_failed_message_deletion(DialogId dialog_id, const vector<int32> &server_message_ids);
 
   void on_failed_ephemeral_message_deletion(DialogId dialog_id, EphemeralMessageId ephemeral_message_id);
@@ -2345,7 +2347,7 @@ class MessagesManager final : public Actor {
 
   void delete_all_dialog_notifications(Dialog *d, MessageId max_message_id, const char *source);
 
-  void delete_all_dialog_messages_from_database(Dialog *d, MessageId max_message_id, const char *source);
+  void delete_stale_database_message(Dialog *d, MessageId message_id, const Message *m);
 
   void add_deleted_message_id(Dialog *d, MessageId message_id, const Message *m);
 

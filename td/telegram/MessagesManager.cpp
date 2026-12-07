@@ -8914,7 +8914,8 @@ void MessagesManager::delete_all_dialog_messages(Dialog *d, bool remove_from_dia
     save_active_live_locations();
   }
 
-  delete_all_dialog_messages_from_database(d, MessageId::max(), "delete_all_dialog_messages 3");
+  td_->message_query_manager_->delete_dialog_messages_from_database(d->dialog_id, MessageId::max(),
+                                                                    "delete_all_dialog_messages 3");
 
   if (d->notification_info != nullptr) {
     // they aren't needed anymore
@@ -12125,7 +12126,8 @@ void MessagesManager::remove_dialog_newer_messages(Dialog *d, MessageId from_mes
 
   // the function is called to handle channel gaps, and hence must always delete all database messages,
   // even if first_database_message_id and last_database_message_id are empty
-  delete_all_dialog_messages_from_database(d, MessageId::max(), "remove_dialog_newer_messages");
+  td_->message_query_manager_->delete_dialog_messages_from_database(d->dialog_id, MessageId::max(),
+                                                                    "remove_dialog_newer_messages");
   set_dialog_first_database_message_id(d, MessageId(), "remove_dialog_newer_messages");
   set_dialog_last_database_message_id(d, MessageId(), source);
   if (d->dialog_id.get_type() != DialogType::SecretChat && !d->is_empty) {
@@ -31122,6 +31124,13 @@ MessagesManager::Message *MessagesManager::add_message_to_dialog(Dialog *d, uniq
     return nullptr;
   }
 
+  if (from_database && td_->message_query_manager_->is_message_pending_database_deletion(dialog_id, message_id)) {
+    LOG(INFO) << "Skip adding " << message_id << " pending deletion from database in " << dialog_id;
+    delete_stale_database_message(d, message_id, message.get());
+    debug_add_message_to_dialog_fail_reason_ = "pending database deletion";
+    return nullptr;
+  }
+
   if (is_deleted_message(d, message_id)) {
     LOG(INFO) << "Skip adding deleted " << message_id << " to " << dialog_id;
     debug_add_message_to_dialog_fail_reason_ = "adding deleted message";
@@ -31892,6 +31901,7 @@ void MessagesManager::add_message_to_database(const Dialog *d, const Message *m,
   LOG_CHECK(message_id.is_server() || message_id.is_local()) << source;
 
   LOG(INFO) << "Add " << MessageFullId(d->dialog_id, message_id) << " to database from " << source;
+  td_->message_query_manager_->on_message_saved_to_database(d->dialog_id, message_id);
 
   ServerMessageId unique_message_id;
   int64 random_id = 0;
@@ -31953,38 +31963,6 @@ void MessagesManager::delete_all_dialog_notifications(Dialog *d, MessageId max_m
   remove_message_dialog_notifications(d, max_message_id, true, source);
 }
 
-void MessagesManager::delete_all_dialog_messages_from_database(Dialog *d, MessageId max_message_id,
-                                                               const char *source) {
-  CHECK(d != nullptr);
-  CHECK(max_message_id.is_valid());
-  if (!G()->use_message_database()) {
-    return;
-  }
-
-  auto dialog_id = d->dialog_id;
-  LOG(INFO) << "Delete all messages in " << dialog_id << " from database up to " << max_message_id << " from "
-            << source;
-  /*
-  if (dialog_id.get_type() == DialogType::User && max_message_id.is_server()) {
-    bool need_save = false;
-    int i = 0;
-    for (auto &first_message_id : calls_db_state_.first_calls_database_message_id_by_index) {
-      if (first_message_id <= max_message_id) {
-        first_message_id = max_message_id.get_next_server_message_id();
-        calls_db_state_.message_count_by_index[i] = -1;
-        need_save = true;
-      }
-      i++;
-    }
-    if (need_save) {
-      save_calls_db_state();
-    }
-  }
-  */
-  G()->td_db()->get_message_db_async()->delete_all_dialog_messages(dialog_id, max_message_id,
-                                                                   Auto());  // TODO Promise
-}
-
 class MessagesManager::DeleteMessageLogEvent {
  public:
   LogEvent::Id id_{0};
@@ -32020,6 +31998,38 @@ class MessagesManager::DeleteMessageLogEvent {
     }
   }
 };
+
+void MessagesManager::delete_database_messages(DialogId dialog_id, vector<MessageDbDialogMessage> &&messages) {
+  Dialog *d = get_dialog_force(dialog_id, "delete_database_messages");
+  for (auto &db_message : messages) {
+    auto message_id = db_message.message_id;
+    if (!td_->message_query_manager_->is_message_pending_database_deletion(dialog_id, message_id)) {
+      continue;
+    }
+    if (d == nullptr) {
+      // message files can't be deleted
+      G()->td_db()->get_message_db_async()->delete_message({dialog_id, message_id}, Promise<Unit>());
+      continue;
+    }
+    if (get_message(d, message_id) != nullptr) {
+      // the message is still in the chat
+      continue;
+    }
+    auto message = parse_message(d, message_id, db_message.data, false);
+    delete_stale_database_message(d, message_id, message.get());
+  }
+}
+
+void MessagesManager::delete_stale_database_message(Dialog *d, MessageId message_id, const Message *m) {
+  // the message isn't a part of the chat, so only its files and the message itself must be deleted
+  DeleteMessageLogEvent log_event;
+  log_event.message_full_id_ = {d->dialog_id, message_id};
+  if (need_delete_message_files(d->dialog_id, m)) {
+    delete_message_files(d->dialog_id, m);
+    log_event.file_ids_ = get_message_file_ids(m);
+  }
+  do_delete_message_log_event(log_event);
+}
 
 void MessagesManager::delete_message_files(DialogId dialog_id, const Message *m) const {
   for (auto file_id : get_message_file_ids(m)) {

@@ -55,6 +55,7 @@ struct FormattedText;
 struct InputMedia;
 class MessageContent;
 struct MessageDbCallsResult;
+struct MessageDbDialogMessage;
 struct MessageSearchOffset;
 struct ReplyMarkup;
 class RichMessage;
@@ -358,6 +359,12 @@ class MessageQueryManager final : public Actor {
 
   void on_update_emoji_game_info(telegram_api::object_ptr<telegram_api::messages_EmojiGameInfo> &&game_info);
 
+  void delete_dialog_messages_from_database(DialogId dialog_id, MessageId max_message_id, const char *source);
+
+  void on_message_saved_to_database(DialogId dialog_id, MessageId message_id);
+
+  bool is_message_pending_database_deletion(DialogId dialog_id, MessageId message_id) const;
+
   void get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const;
 
   void on_binlog_events(vector<BinlogEvent> &&events);
@@ -368,6 +375,7 @@ class MessageQueryManager final : public Actor {
   class DeleteAllChannelMessagesFromSenderOnServerLogEvent;
   class DeleteDialogHistoryOnServerLogEvent;
   class DeleteDialogMessagesByDateOnServerLogEvent;
+  class DeleteDialogMessagesFromDatabaseLogEvent;
   class DeleteMessagesOnServerLogEvent;
   class DeleteScheduledMessagesOnServerLogEvent;
   class DeleteEphemeralMessageOnServerLogEvent;
@@ -385,6 +393,16 @@ class MessageQueryManager final : public Actor {
   class UploadEphemeralMessageContentCallback;
 
   static constexpr int32 MAX_SEARCH_MESSAGES = 100;  // server-side limit
+
+  static constexpr int32 MAX_DATABASE_MESSAGE_DELETION_BATCH_SIZE = 100;
+
+  // all messages with identifier not bigger than max_message_id_ must be deleted, except kept_message_ids_
+  struct DatabaseMessageDeletion {
+    MessageId max_message_id_;
+    vector<MessageId> kept_message_ids_;  // messages saved after the deletion was started
+    uint64 log_event_id_ = 0;
+    bool is_save_scheduled_ = false;
+  };
 
   struct BeingUploadedCover {
     BusinessConnectionId business_connection_id_;
@@ -416,6 +434,17 @@ class MessageQueryManager final : public Actor {
   void init();
 
   void tear_down() final;
+
+  void schedule_save_database_message_deletion(DialogId dialog_id);
+
+  void save_database_message_deletion(DialogId dialog_id);
+
+  void run_database_message_deletion();
+
+  void on_get_database_messages_to_delete(DialogId dialog_id, MessageId max_message_id, double start_time,
+                                          Result<vector<MessageDbDialogMessage>> r_messages);
+
+  void on_database_message_deletion_pause_finished();
 
   static void on_send_message_view_metrics_timeout_callback(void *message_query_manager_ptr, int64 dialog_id_int);
 
@@ -657,6 +686,9 @@ class MessageQueryManager final : public Actor {
   };
 
   CallsDbState calls_db_state_;
+
+  FlatHashMap<DialogId, unique_ptr<DatabaseMessageDeletion>, DialogIdHash> database_message_deletions_;
+  bool is_database_message_deletion_running_ = false;  // a batch is being loaded or a pause after it hasn't ended
 
   Td *td_;
   ActorShared<> parent_;

@@ -110,7 +110,6 @@ class MessageDbSyncInterface {
   virtual void add_scheduled_message(MessageFullId message_full_id, BufferSlice data) = 0;
 
   virtual void delete_message(MessageFullId message_full_id) = 0;
-  virtual void delete_all_dialog_messages(DialogId dialog_id, MessageId from_message_id) = 0;
   virtual void delete_dialog_messages_by_sender(DialogId dialog_id, DialogId sender_dialog_id) = 0;
 
   virtual Result<MessageDbDialogMessage> get_message(MessageFullId message_full_id) = 0;
@@ -162,7 +161,6 @@ class MessageDbAsyncInterface {
   virtual void add_scheduled_message(MessageFullId message_full_id, BufferSlice data, Promise<> promise) = 0;
 
   virtual void delete_message(MessageFullId message_full_id, Promise<> promise) = 0;
-  virtual void delete_all_dialog_messages(DialogId dialog_id, MessageId from_message_id, Promise<> promise) = 0;
   virtual void delete_dialog_messages_by_sender(DialogId dialog_id, DialogId sender_dialog_id, Promise<> promise) = 0;
 
   virtual void get_message(MessageFullId message_full_id, Promise<MessageDbDialogMessage> promise) = 0;
