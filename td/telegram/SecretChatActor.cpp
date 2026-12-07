@@ -209,9 +209,9 @@ void SecretChatActor::replay_outbound_message(unique_ptr<log_event::OutboundSecr
 }
 
 // NB: my_seq_no is just after message is sent, i.e. my_out_seq_no is already incremented
-Result<BufferSlice> SecretChatActor::create_encrypted_message(int32 my_in_seq_no, int32 my_out_seq_no,
+Result<BufferSlice> SecretChatActor::create_encrypted_message(const mtproto::AuthKey &auth_key, int32 my_in_seq_no,
+                                                              int32 my_out_seq_no,
                                                               tl_object_ptr<secret_api::DecryptedMessage> &message) {
-  mtproto::AuthKey *auth_key = &pfs_state_.auth_key;
   auto in_seq_no = my_in_seq_no * 2 + auth_state_.x;
   auto out_seq_no = my_out_seq_no * 2 - 1 - auth_state_.x;
 
@@ -227,7 +227,7 @@ Result<BufferSlice> SecretChatActor::create_encrypted_message(int32 my_in_seq_no
   packet_info.type = mtproto::PacketInfo::EndToEnd;
   packet_info.version = 2;
   packet_info.is_creator = auth_state_.x == 0;
-  auto packet_writer = mtproto::Transport::write(new_storer, *auth_key, &packet_info);
+  auto packet_writer = mtproto::Transport::write(new_storer, auth_key, &packet_info);
   message = std::move(message_with_layer->message_);
   return packet_writer.as_buffer_slice();
 }
@@ -271,7 +271,8 @@ void SecretChatActor::send_message_impl(tl_object_ptr<secret_api::DecryptedMessa
   binlog_event->my_out_seq_no = seq_no_state_.my_out_seq_no + 1;
   binlog_event->his_in_seq_no = seq_no_state_.his_in_seq_no;
   binlog_event->encrypted_message =
-      create_encrypted_message(binlog_event->my_in_seq_no, binlog_event->my_out_seq_no, message).move_as_ok();
+      create_encrypted_message(pfs_state_.auth_key, binlog_event->my_in_seq_no, binlog_event->my_out_seq_no, message)
+          .move_as_ok();
   binlog_event->need_notify_user = (flags & SendFlag::Push) == 0;
   binlog_event->is_external = (flags & SendFlag::External) != 0;
   binlog_event->is_silent = message->get_id() == secret_api::decryptedMessage::ID &&
@@ -1573,13 +1574,22 @@ Status SecretChatActor::outbound_rewrite_with_empty(uint64 state_id) {
   Slice data = state->message->encrypted_message.as_slice();
   CHECK(is_aligned_pointer<4>(data.data()));
 
+  // the replacement must be encrypted with the key of the original message; otherwise, it could be the first message
+  // encrypted with the new key, followed by messages encrypted with the old key, which the other party can't decrypt
+  // if it drops the old key after receiving the first message encrypted with the new key
+  const mtproto::AuthKey *auth_key = &pfs_state_.auth_key;
+  uint64 auth_key_id = as<uint64>(data.begin());
+  if (!pfs_state_.other_auth_key.empty() && auth_key_id == pfs_state_.other_auth_key.id()) {
+    auth_key = &pfs_state_.other_auth_key;
+  }
+
   // Rewrite with delete itself
   tl_object_ptr<secret_api::DecryptedMessage> message = secret_api::make_object<secret_api::decryptedMessageService>(
       state->message->random_id, secret_api::make_object<secret_api::decryptedMessageActionDeleteMessages>(
                                      std::vector<int64>{static_cast<int64>(state->message->random_id)}));
 
   TRY_RESULT(encrypted_message,
-             create_encrypted_message(state->message->my_in_seq_no, state->message->my_out_seq_no, message));
+             create_encrypted_message(*auth_key, state->message->my_in_seq_no, state->message->my_out_seq_no, message));
   state->message->encrypted_message = std::move(encrypted_message);
   LOG(INFO) << tag("crc", crc64(state->message->encrypted_message.as_slice()));
   state->message->is_rewritable = false;
@@ -2266,7 +2276,9 @@ Status SecretChatActor::on_inbound_action(secret_api::decryptedMessageActionComm
   pfs_state_.state = PfsState::Empty;
   pfs_state_.last_message_id = pfs_state_.message_id;
   pfs_state_.last_timestamp = Time::now();
-  pfs_state_.last_out_seq_no = 0;  // the other party has already switched to the new key, so there is nothing to wait
+  // the old key must be kept until the other party receives all messages encrypted with it,
+  // because they can be rewritten before that
+  pfs_state_.last_out_seq_no = seq_no_state_.my_out_seq_no;
   pfs_state_.need_send_noop = true;
   pfs_state_.wait_message_id = pfs_state_.message_id;
 

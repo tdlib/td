@@ -628,7 +628,8 @@ class SecretChatActor final : public NetQueryCallback {
 
   void do_outbound_message_impl(unique_ptr<log_event::OutboundSecretMessage>, Promise<> promise);
 
-  Result<BufferSlice> create_encrypted_message(int32 my_in_seq_no, int32 my_out_seq_no,
+  Result<BufferSlice> create_encrypted_message(const mtproto::AuthKey &auth_key, int32 my_in_seq_no,
+                                               int32 my_out_seq_no,
                                                tl_object_ptr<secret_api::DecryptedMessage> &message);
 
   NetQueryPtr create_net_query(const log_event::OutboundSecretMessage &message);
