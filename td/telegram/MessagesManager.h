@@ -412,7 +412,8 @@ class MessagesManager final : public Actor {
 
   void on_messages_deleted(DialogId dialog_id, const vector<MessageId> &message_ids);
 
-  void delete_database_messages(DialogId dialog_id, vector<MessageDbDialogMessage> &&messages);
+  void delete_database_messages(DialogId dialog_id, DialogId sender_dialog_id,
+                                vector<MessageDbDialogMessage> &&messages);
 
   void on_failed_message_deletion(DialogId dialog_id, const vector<int32> &server_message_ids);
 

@@ -8691,13 +8691,11 @@ void MessagesManager::delete_local_dialog_messages_by_sender(DialogId dialog_id,
     return;
   }
 
-  if (G()->use_message_database()) {
-    LOG(INFO) << "Delete all messages from " << sender_dialog_id << " in " << dialog_id << " from database";
-    G()->td_db()->get_message_db_async()->delete_dialog_messages_by_sender(dialog_id, sender_dialog_id,
-                                                                           Auto());  // TODO Promise
-  }
-
   auto *d = get_dialog(dialog_id);
+  // newer messages must not be deleted
+  auto max_message_id = d != nullptr && d->last_new_message_id.is_valid() ? d->last_new_message_id : MessageId::max();
+  td_->message_query_manager_->delete_dialog_messages_by_sender_from_database(dialog_id, sender_dialog_id,
+                                                                              max_message_id);
   if (d == nullptr) {
     return;
   }
@@ -31124,7 +31122,8 @@ MessagesManager::Message *MessagesManager::add_message_to_dialog(Dialog *d, uniq
     return nullptr;
   }
 
-  if (from_database && td_->message_query_manager_->is_message_pending_database_deletion(dialog_id, message_id)) {
+  if (from_database && td_->message_query_manager_->is_message_pending_database_deletion(
+                           dialog_id, message_id, get_message_sender(message.get()))) {
     LOG(INFO) << "Skip adding " << message_id << " pending deletion from database in " << dialog_id;
     delete_stale_database_message(d, message_id, message.get());
     debug_add_message_to_dialog_fail_reason_ = "pending database deletion";
@@ -31901,7 +31900,7 @@ void MessagesManager::add_message_to_database(const Dialog *d, const Message *m,
   LOG_CHECK(message_id.is_server() || message_id.is_local()) << source;
 
   LOG(INFO) << "Add " << MessageFullId(d->dialog_id, message_id) << " to database from " << source;
-  td_->message_query_manager_->on_message_saved_to_database(d->dialog_id, message_id);
+  td_->message_query_manager_->on_message_saved_to_database(d->dialog_id, message_id, get_message_sender(m));
 
   ServerMessageId unique_message_id;
   int64 random_id = 0;
@@ -31999,11 +31998,12 @@ class MessagesManager::DeleteMessageLogEvent {
   }
 };
 
-void MessagesManager::delete_database_messages(DialogId dialog_id, vector<MessageDbDialogMessage> &&messages) {
+void MessagesManager::delete_database_messages(DialogId dialog_id, DialogId sender_dialog_id,
+                                               vector<MessageDbDialogMessage> &&messages) {
   Dialog *d = get_dialog_force(dialog_id, "delete_database_messages");
   for (auto &db_message : messages) {
     auto message_id = db_message.message_id;
-    if (!td_->message_query_manager_->is_message_pending_database_deletion(dialog_id, message_id)) {
+    if (!td_->message_query_manager_->is_message_pending_database_deletion(dialog_id, message_id, sender_dialog_id)) {
       continue;
     }
     if (d == nullptr) {

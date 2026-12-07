@@ -194,8 +194,6 @@ class MessageDbImpl final : public MessageDbSyncInterface {
         db_.get_statement("INSERT OR REPLACE INTO messages VALUES(?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)"));
     TRY_RESULT_ASSIGN(delete_message_stmt_,
                       db_.get_statement("DELETE FROM messages WHERE dialog_id = ?1 AND message_id = ?2"));
-    TRY_RESULT_ASSIGN(delete_dialog_messages_by_sender_stmt_,
-                      db_.get_statement("DELETE FROM messages WHERE dialog_id = ?1 AND sender_user_id = ?2"));
 
     TRY_RESULT_ASSIGN(
         get_message_stmt_,
@@ -217,6 +215,9 @@ class MessageDbImpl final : public MessageDbSyncInterface {
     TRY_RESULT_ASSIGN(get_messages_stmt_.desc_stmt_,
                       db_.get_statement("SELECT data, message_id FROM messages WHERE dialog_id = ?1 AND message_id < "
                                         "?2 ORDER BY message_id DESC LIMIT ?3"));
+    TRY_RESULT_ASSIGN(get_messages_by_sender_stmt_,
+                      db_.get_statement("SELECT data, message_id FROM messages WHERE dialog_id = ?1 AND sender_user_id "
+                                        "= ?2 AND message_id <= ?3 ORDER BY message_id DESC LIMIT ?4"));
     TRY_RESULT_ASSIGN(get_scheduled_messages_stmt_,
                       db_.get_statement("SELECT data, message_id FROM scheduled_messages WHERE dialog_id = ?1 AND "
                                         "message_id < ?2 ORDER BY message_id DESC LIMIT ?3"));
@@ -413,18 +414,6 @@ class MessageDbImpl final : public MessageDbSyncInterface {
       stmt.bind_int64(2, message_id.get()).ensure();
     }
     stmt.step().ensure();
-  }
-
-  void delete_dialog_messages_by_sender(DialogId dialog_id, DialogId sender_dialog_id) final {
-    LOG(INFO) << "Delete all messages in " << dialog_id << " sent by " << sender_dialog_id << " from database";
-    CHECK(dialog_id.is_valid());
-    CHECK(sender_dialog_id.is_valid());
-    SCOPE_EXIT {
-      delete_dialog_messages_by_sender_stmt_.reset();
-    };
-    delete_dialog_messages_by_sender_stmt_.bind_int64(1, dialog_id.get()).ensure();
-    delete_dialog_messages_by_sender_stmt_.bind_int64(2, sender_dialog_id.get()).ensure();
-    delete_dialog_messages_by_sender_stmt_.step().ensure();
   }
 
   Result<MessageDbDialogMessage> get_message(MessageFullId message_full_id) final {
@@ -649,6 +638,30 @@ class MessageDbImpl final : public MessageDbSyncInterface {
     return get_messages_impl(get_messages_stmt_, query.dialog_id, query.from_message_id, query.offset, query.limit);
   }
 
+  vector<MessageDbDialogMessage> get_messages_by_sender(DialogId dialog_id, DialogId sender_dialog_id,
+                                                        MessageId max_message_id, int32 limit) final {
+    CHECK(dialog_id.is_valid());
+    CHECK(sender_dialog_id.is_valid());
+    auto &stmt = get_messages_by_sender_stmt_;
+    SCOPE_EXIT {
+      stmt.reset();
+    };
+    stmt.bind_int64(1, dialog_id.get()).ensure();
+    stmt.bind_int64(2, sender_dialog_id.get()).ensure();
+    stmt.bind_int64(3, max_message_id.get()).ensure();
+    stmt.bind_int32(4, limit).ensure();
+
+    vector<MessageDbDialogMessage> result;
+    stmt.step().ensure();
+    while (stmt.has_row()) {
+      auto data_slice = stmt.view_blob(0);
+      MessageId message_id(stmt.view_int64(1));
+      result.push_back(MessageDbDialogMessage{message_id, BufferSlice(data_slice)});
+      stmt.step().ensure();
+    }
+    return result;
+  }
+
   vector<MessageDbDialogMessage> get_scheduled_messages(DialogId dialog_id, int32 limit) final {
     return get_messages_inner(get_scheduled_messages_stmt_, dialog_id, std::numeric_limits<int64>::max(), limit);
   }
@@ -817,7 +830,6 @@ class MessageDbImpl final : public MessageDbSyncInterface {
   SqliteStatement add_message_stmt_;
 
   SqliteStatement delete_message_stmt_;
-  SqliteStatement delete_dialog_messages_by_sender_stmt_;
 
   SqliteStatement get_message_stmt_;
   SqliteStatement get_message_by_random_id_stmt_;
@@ -829,6 +841,7 @@ class MessageDbImpl final : public MessageDbSyncInterface {
     SqliteStatement desc_stmt_;
   };
   GetMessagesStmt get_messages_stmt_;
+  SqliteStatement get_messages_by_sender_stmt_;
   SqliteStatement get_scheduled_messages_stmt_;
   SqliteStatement get_messages_from_notification_id_stmt_;
 
@@ -994,9 +1007,6 @@ class MessageDbAsync final : public MessageDbAsyncInterface {
   void delete_message(MessageFullId message_full_id, Promise<> promise) final {
     send_closure_later(impl_, &Impl::delete_message, message_full_id, std::move(promise));
   }
-  void delete_dialog_messages_by_sender(DialogId dialog_id, DialogId sender_dialog_id, Promise<> promise) final {
-    send_closure_later(impl_, &Impl::delete_dialog_messages_by_sender, dialog_id, sender_dialog_id, std::move(promise));
-  }
 
   void get_message(MessageFullId message_full_id, Promise<MessageDbDialogMessage> promise) final {
     send_closure_later(impl_, &Impl::get_message, message_full_id, std::move(promise));
@@ -1024,6 +1034,11 @@ class MessageDbAsync final : public MessageDbAsyncInterface {
 
   void get_messages(MessageDbMessagesQuery query, Promise<vector<MessageDbDialogMessage>> promise) final {
     send_closure_later(impl_, &Impl::get_messages, std::move(query), std::move(promise));
+  }
+  void get_messages_by_sender(DialogId dialog_id, DialogId sender_dialog_id, MessageId max_message_id, int32 limit,
+                              Promise<vector<MessageDbDialogMessage>> promise) final {
+    send_closure_later(impl_, &Impl::get_messages_by_sender, dialog_id, sender_dialog_id, max_message_id, limit,
+                       std::move(promise));
   }
   void get_scheduled_messages(DialogId dialog_id, int32 limit, Promise<vector<MessageDbDialogMessage>> promise) final {
     send_closure_later(impl_, &Impl::get_scheduled_messages, dialog_id, limit, std::move(promise));
@@ -1088,12 +1103,6 @@ class MessageDbAsync final : public MessageDbAsyncInterface {
       finished_writes_.push_back(std::move(promise));
     }
 
-    void delete_dialog_messages_by_sender(DialogId dialog_id, DialogId sender_dialog_id, Promise<> promise) {
-      add_read_query();
-      sync_db_->delete_dialog_messages_by_sender(dialog_id, sender_dialog_id);
-      promise.set_value(Unit());
-    }
-
     void get_message(MessageFullId message_full_id, Promise<MessageDbDialogMessage> promise) {
       add_read_query();
       promise.set_result(sync_db_->get_message(message_full_id));
@@ -1126,6 +1135,11 @@ class MessageDbAsync final : public MessageDbAsyncInterface {
     void get_messages(MessageDbMessagesQuery query, Promise<vector<MessageDbDialogMessage>> promise) {
       add_read_query();
       promise.set_value(sync_db_->get_messages(std::move(query)));
+    }
+    void get_messages_by_sender(DialogId dialog_id, DialogId sender_dialog_id, MessageId max_message_id, int32 limit,
+                                Promise<vector<MessageDbDialogMessage>> promise) {
+      add_read_query();
+      promise.set_value(sync_db_->get_messages_by_sender(dialog_id, sender_dialog_id, max_message_id, limit));
     }
     void get_scheduled_messages(DialogId dialog_id, int32 limit, Promise<vector<MessageDbDialogMessage>> promise) {
       add_read_query();

@@ -5941,12 +5941,15 @@ class MessageQueryManager::DeleteDialogMessagesFromDatabaseLogEvent {
   DialogId dialog_id_;
   MessageId max_message_id_;
   vector<MessageId> kept_message_ids_;
+  DialogId sender_dialog_id_;
 
   template <class StorerT>
   void store(StorerT &storer) const {
     bool has_kept_message_ids = !kept_message_ids_.empty();
+    bool has_sender_dialog_id = sender_dialog_id_.is_valid();
     BEGIN_STORE_FLAGS();
     STORE_FLAG(has_kept_message_ids);
+    STORE_FLAG(has_sender_dialog_id);
     END_STORE_FLAGS();
 
     td::store(dialog_id_, storer);
@@ -5954,19 +5957,27 @@ class MessageQueryManager::DeleteDialogMessagesFromDatabaseLogEvent {
     if (has_kept_message_ids) {
       td::store(kept_message_ids_, storer);
     }
+    if (has_sender_dialog_id) {
+      td::store(sender_dialog_id_, storer);
+    }
   }
 
   template <class ParserT>
   void parse(ParserT &parser) {
     bool has_kept_message_ids;
+    bool has_sender_dialog_id;
     BEGIN_PARSE_FLAGS();
     PARSE_FLAG(has_kept_message_ids);
+    PARSE_FLAG(has_sender_dialog_id);
     END_PARSE_FLAGS();
 
     td::parse(dialog_id_, parser);
     td::parse(max_message_id_, parser);
     if (has_kept_message_ids) {
       td::parse(kept_message_ids_, parser);
+    }
+    if (has_sender_dialog_id) {
+      td::parse(sender_dialog_id_, parser);
     }
   }
 };
@@ -5976,11 +5987,25 @@ void MessageQueryManager::delete_dialog_messages_from_database(DialogId dialog_i
   if (!G()->use_message_database()) {
     return;
   }
-  CHECK(max_message_id.is_valid());
   LOG(INFO) << "Delete all messages in " << dialog_id << " from database up to " << max_message_id << " from "
             << source;
+  add_database_message_deletion({dialog_id, DialogId()}, max_message_id);
+}
 
-  auto &deletion = database_message_deletions_[dialog_id];
+void MessageQueryManager::delete_dialog_messages_by_sender_from_database(DialogId dialog_id, DialogId sender_dialog_id,
+                                                                         MessageId max_message_id) {
+  if (!G()->use_message_database()) {
+    return;
+  }
+  CHECK(sender_dialog_id.is_valid());
+  LOG(INFO) << "Delete messages sent by " << sender_dialog_id << " in " << dialog_id << " from database up to "
+            << max_message_id;
+  add_database_message_deletion({dialog_id, sender_dialog_id}, max_message_id);
+}
+
+void MessageQueryManager::add_database_message_deletion(DatabaseMessageDeletionKey key, MessageId max_message_id) {
+  CHECK(max_message_id.is_valid());
+  auto &deletion = database_message_deletions_[key];
   if (deletion == nullptr) {
     deletion = make_unique<DatabaseMessageDeletion>();
   }
@@ -5990,13 +6015,21 @@ void MessageQueryManager::delete_dialog_messages_from_database(DialogId dialog_i
   // messages saved before must be deleted too
   td::remove_if(deletion->kept_message_ids_,
                 [max_message_id](MessageId message_id) { return message_id <= max_message_id; });
-  save_database_message_deletion(dialog_id);
+  save_database_message_deletion(key);
 
   run_database_message_deletion();
 }
 
-void MessageQueryManager::on_message_saved_to_database(DialogId dialog_id, MessageId message_id) {
-  auto it = database_message_deletions_.find(dialog_id);
+void MessageQueryManager::on_message_saved_to_database(DialogId dialog_id, MessageId message_id,
+                                                       DialogId sender_dialog_id) {
+  on_message_saved_to_database({dialog_id, DialogId()}, message_id);
+  if (sender_dialog_id.is_valid()) {
+    on_message_saved_to_database({dialog_id, sender_dialog_id}, message_id);
+  }
+}
+
+void MessageQueryManager::on_message_saved_to_database(DatabaseMessageDeletionKey key, MessageId message_id) {
+  auto it = database_message_deletions_.find(key);
   if (it == database_message_deletions_.end()) {
     return;
   }
@@ -6005,37 +6038,49 @@ void MessageQueryManager::on_message_saved_to_database(DialogId dialog_id, Messa
     return;
   }
   deletion.kept_message_ids_.push_back(message_id);
-  schedule_save_database_message_deletion(dialog_id);
+  schedule_save_database_message_deletion(key);
 }
 
-bool MessageQueryManager::is_message_pending_database_deletion(DialogId dialog_id, MessageId message_id) const {
-  auto it = database_message_deletions_.find(dialog_id);
-  if (it == database_message_deletions_.end() || message_id.is_scheduled()) {
+bool MessageQueryManager::is_message_pending_database_deletion(DialogId dialog_id, MessageId message_id,
+                                                               DialogId sender_dialog_id) const {
+  if (message_id.is_scheduled()) {
+    return false;
+  }
+  return is_message_pending_database_deletion({dialog_id, DialogId()}, message_id) ||
+         (sender_dialog_id.is_valid() &&
+          is_message_pending_database_deletion({dialog_id, sender_dialog_id}, message_id));
+}
+
+bool MessageQueryManager::is_message_pending_database_deletion(DatabaseMessageDeletionKey key,
+                                                               MessageId message_id) const {
+  auto it = database_message_deletions_.find(key);
+  if (it == database_message_deletions_.end()) {
     return false;
   }
   const auto &deletion = *it->second;
   return message_id <= deletion.max_message_id_ && !td::contains(deletion.kept_message_ids_, message_id);
 }
 
-void MessageQueryManager::schedule_save_database_message_deletion(DialogId dialog_id) {
-  auto &deletion = *database_message_deletions_[dialog_id];
+void MessageQueryManager::schedule_save_database_message_deletion(DatabaseMessageDeletionKey key) {
+  auto &deletion = *database_message_deletions_[key];
   if (deletion.is_save_scheduled_) {
     return;
   }
   deletion.is_save_scheduled_ = true;
   // save all messages added at once in a single log event
-  send_closure_later(actor_id(this), &MessageQueryManager::save_database_message_deletion, dialog_id);
+  send_closure_later(actor_id(this), &MessageQueryManager::save_database_message_deletion, key);
 }
 
-void MessageQueryManager::save_database_message_deletion(DialogId dialog_id) {
-  auto it = database_message_deletions_.find(dialog_id);
+void MessageQueryManager::save_database_message_deletion(DatabaseMessageDeletionKey key) {
+  auto it = database_message_deletions_.find(key);
   if (it == database_message_deletions_.end()) {
     return;
   }
   auto &deletion = *it->second;
   deletion.is_save_scheduled_ = false;
 
-  DeleteDialogMessagesFromDatabaseLogEvent log_event{dialog_id, deletion.max_message_id_, deletion.kept_message_ids_};
+  DeleteDialogMessagesFromDatabaseLogEvent log_event{key.dialog_id_, deletion.max_message_id_,
+                                                     deletion.kept_message_ids_, key.sender_dialog_id_};
   if (deletion.log_event_id_ == 0) {
     deletion.log_event_id_ =
         binlog_add(G()->td_db()->get_binlog(), LogEvent::HandlerType::DeleteDialogMessagesFromDatabase,
@@ -6053,25 +6098,32 @@ void MessageQueryManager::run_database_message_deletion() {
   auto now = Time::now();
 
   auto it = database_message_deletions_.begin();
-  auto dialog_id = it->first;
+  auto key = it->first;
+  auto dialog_id = key.dialog_id_;
   auto max_message_id = it->second->max_message_id_;
-  LOG(INFO) << "Load messages to delete in " << dialog_id << " up to " << max_message_id;
+  LOG(INFO) << "Load messages sent by " << key.sender_dialog_id_ << " to delete in " << dialog_id << " up to "
+            << max_message_id;
   is_database_message_deletion_running_ = true;
 
-  MessageDbMessagesQuery query;
-  query.dialog_id = dialog_id;
-  query.from_message_id = max_message_id;
-  query.offset = -1;
-  query.limit = MAX_DATABASE_MESSAGE_DELETION_BATCH_SIZE;
-  G()->td_db()->get_message_db_async()->get_messages(
-      std::move(query), PromiseCreator::lambda([actor_id = actor_id(this), dialog_id, max_message_id,
-                                                start_time = now](Result<vector<MessageDbDialogMessage>> r_messages) {
-        send_closure(actor_id, &MessageQueryManager::on_get_database_messages_to_delete, dialog_id, max_message_id,
-                     start_time, std::move(r_messages));
-      }));
+  auto promise = PromiseCreator::lambda([actor_id = actor_id(this), key, max_message_id,
+                                         start_time = now](Result<vector<MessageDbDialogMessage>> r_messages) {
+    send_closure(actor_id, &MessageQueryManager::on_get_database_messages_to_delete, key, max_message_id, start_time,
+                 std::move(r_messages));
+  });
+  if (key.sender_dialog_id_.is_valid()) {
+    G()->td_db()->get_message_db_async()->get_messages_by_sender(
+        dialog_id, key.sender_dialog_id_, max_message_id, MAX_DATABASE_MESSAGE_DELETION_BATCH_SIZE, std::move(promise));
+  } else {
+    MessageDbMessagesQuery query;
+    query.dialog_id = dialog_id;
+    query.from_message_id = max_message_id;
+    query.offset = -1;
+    query.limit = MAX_DATABASE_MESSAGE_DELETION_BATCH_SIZE;
+    G()->td_db()->get_message_db_async()->get_messages(std::move(query), std::move(promise));
+  }
 }
 
-void MessageQueryManager::on_get_database_messages_to_delete(DialogId dialog_id, MessageId max_message_id,
+void MessageQueryManager::on_get_database_messages_to_delete(DatabaseMessageDeletionKey key, MessageId max_message_id,
                                                              double start_time,
                                                              Result<vector<MessageDbDialogMessage>> r_messages) {
   CHECK(is_database_message_deletion_running_);
@@ -6088,6 +6140,7 @@ void MessageQueryManager::on_get_database_messages_to_delete(DialogId dialog_id,
                              })
         .release();
   };
+  auto dialog_id = key.dialog_id_;
   if (r_messages.is_error()) {
     LOG(ERROR) << "Failed to load messages to delete in " << dialog_id << ": " << r_messages.error();
     return;
@@ -6109,9 +6162,9 @@ void MessageQueryManager::on_get_database_messages_to_delete(DialogId dialog_id,
     }
   }
   LOG(INFO) << "Receive " << messages.size() << " messages to delete in " << dialog_id << " up to " << max_message_id;
-  td_->messages_manager_->delete_database_messages(dialog_id, std::move(messages));
+  td_->messages_manager_->delete_database_messages(dialog_id, key.sender_dialog_id_, std::move(messages));
 
-  auto it = database_message_deletions_.find(dialog_id);
+  auto it = database_message_deletions_.find(key);
   if (it == database_message_deletions_.end() || it->second->max_message_id_ != max_message_id) {
     // the deletion was changed; restart it
     return;
@@ -6130,7 +6183,7 @@ void MessageQueryManager::on_get_database_messages_to_delete(DialogId dialog_id,
   deletion.max_message_id_ = min_message_id;
   td::remove_if(deletion.kept_message_ids_,
                 [min_message_id](MessageId message_id) { return message_id > min_message_id; });
-  save_database_message_deletion(dialog_id);
+  save_database_message_deletion(key);
 }
 
 void MessageQueryManager::on_database_message_deletion_pause_finished() {
@@ -6407,9 +6460,10 @@ void MessageQueryManager::on_binlog_events(vector<BinlogEvent> &&events) {
         DeleteDialogMessagesFromDatabaseLogEvent log_event;
         log_event_parse(log_event, event.get_data()).ensure();
 
-        auto &deletion = database_message_deletions_[log_event.dialog_id_];
+        auto &deletion = database_message_deletions_[{log_event.dialog_id_, log_event.sender_dialog_id_}];
         if (deletion != nullptr) {
-          LOG(ERROR) << "Receive duplicate deletion of messages in " << log_event.dialog_id_ << " from database";
+          LOG(ERROR) << "Receive duplicate deletion of messages sent by " << log_event.sender_dialog_id_ << " in "
+                     << log_event.dialog_id_ << " from database";
           binlog_erase(G()->td_db()->get_binlog(), event.id_);
           break;
         }

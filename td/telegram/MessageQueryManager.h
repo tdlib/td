@@ -40,6 +40,7 @@
 #include "td/utils/common.h"
 #include "td/utils/FlatHashMap.h"
 #include "td/utils/FlatHashSet.h"
+#include "td/utils/HashTableUtils.h"
 #include "td/utils/Promise.h"
 #include "td/utils/Status.h"
 #include "td/utils/WaitFreeHashMap.h"
@@ -361,9 +362,12 @@ class MessageQueryManager final : public Actor {
 
   void delete_dialog_messages_from_database(DialogId dialog_id, MessageId max_message_id, const char *source);
 
-  void on_message_saved_to_database(DialogId dialog_id, MessageId message_id);
+  void delete_dialog_messages_by_sender_from_database(DialogId dialog_id, DialogId sender_dialog_id,
+                                                      MessageId max_message_id);
 
-  bool is_message_pending_database_deletion(DialogId dialog_id, MessageId message_id) const;
+  void on_message_saved_to_database(DialogId dialog_id, MessageId message_id, DialogId sender_dialog_id);
+
+  bool is_message_pending_database_deletion(DialogId dialog_id, MessageId message_id, DialogId sender_dialog_id) const;
 
   void get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const;
 
@@ -395,6 +399,21 @@ class MessageQueryManager final : public Actor {
   static constexpr int32 MAX_SEARCH_MESSAGES = 100;  // server-side limit
 
   static constexpr int32 MAX_DATABASE_MESSAGE_DELETION_BATCH_SIZE = 100;
+
+  // deletion of messages sent by sender_dialog_id_ or of all messages if sender_dialog_id_ is invalid
+  struct DatabaseMessageDeletionKey {
+    DialogId dialog_id_;
+    DialogId sender_dialog_id_;
+
+    friend bool operator==(const DatabaseMessageDeletionKey &lhs, const DatabaseMessageDeletionKey &rhs) {
+      return lhs.dialog_id_ == rhs.dialog_id_ && lhs.sender_dialog_id_ == rhs.sender_dialog_id_;
+    }
+  };
+  struct DatabaseMessageDeletionKeyHash {
+    uint32 operator()(DatabaseMessageDeletionKey key) const {
+      return combine_hashes(DialogIdHash()(key.dialog_id_), DialogIdHash()(key.sender_dialog_id_));
+    }
+  };
 
   // all messages with identifier not bigger than max_message_id_ must be deleted, except kept_message_ids_
   struct DatabaseMessageDeletion {
@@ -435,13 +454,19 @@ class MessageQueryManager final : public Actor {
 
   void tear_down() final;
 
-  void schedule_save_database_message_deletion(DialogId dialog_id);
+  void add_database_message_deletion(DatabaseMessageDeletionKey key, MessageId max_message_id);
 
-  void save_database_message_deletion(DialogId dialog_id);
+  void on_message_saved_to_database(DatabaseMessageDeletionKey key, MessageId message_id);
+
+  bool is_message_pending_database_deletion(DatabaseMessageDeletionKey key, MessageId message_id) const;
+
+  void schedule_save_database_message_deletion(DatabaseMessageDeletionKey key);
+
+  void save_database_message_deletion(DatabaseMessageDeletionKey key);
 
   void run_database_message_deletion();
 
-  void on_get_database_messages_to_delete(DialogId dialog_id, MessageId max_message_id, double start_time,
+  void on_get_database_messages_to_delete(DatabaseMessageDeletionKey key, MessageId max_message_id, double start_time,
                                           Result<vector<MessageDbDialogMessage>> r_messages);
 
   void on_database_message_deletion_pause_finished();
@@ -687,7 +712,8 @@ class MessageQueryManager final : public Actor {
 
   CallsDbState calls_db_state_;
 
-  FlatHashMap<DialogId, unique_ptr<DatabaseMessageDeletion>, DialogIdHash> database_message_deletions_;
+  FlatHashMap<DatabaseMessageDeletionKey, unique_ptr<DatabaseMessageDeletion>, DatabaseMessageDeletionKeyHash>
+      database_message_deletions_;
   bool is_database_message_deletion_running_ = false;  // a batch is being loaded or a pause after it hasn't ended
 
   Td *td_;
