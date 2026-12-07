@@ -233,7 +233,7 @@ class MessagesManager final : public Actor {
   void delete_secret_chat_history(SecretChatId secret_chat_id, bool remove_from_dialog_list, MessageId last_message_id,
                                   Promise<Unit> &&promise);
 
-  void read_secret_chat_outbox(SecretChatId secret_chat_id, int32 up_to_date, int32 read_date);
+  void read_secret_chat_outbox(SecretChatId secret_chat_id, int32 up_to_date, int32 read_date, Promise<Unit> &&promise);
 
   void on_update_secret_chat_state(SecretChatId secret_chat_id, SecretChatState state);
 
@@ -2216,7 +2216,7 @@ class MessagesManager final : public Actor {
   void read_message_thread_history_on_server(Dialog *d, MessageId top_thread_message_id, MessageId max_message_id,
                                              MessageId last_message_id);
 
-  void read_secret_chat_outbox_inner(DialogId dialog_id, int32 up_to_date, int32 read_date);
+  void read_secret_chat_outbox_inner(DialogId dialog_id, int32 up_to_date, int32 read_date, Promise<Unit> &&promise);
 
   void set_dialog_max_unavailable_message_id(DialogId dialog_id, MessageId max_unavailable_message_id, bool from_update,
                                              const char *source);
@@ -3352,6 +3352,7 @@ class MessagesManager final : public Actor {
     }
   };
   std::unordered_set<TtlNode, TtlNodeHash> ttl_nodes_;
+  FlatHashMap<DialogId, int32, DialogIdHash> pending_ttl_read_history_counts_;
   KHeap<double> ttl_heap_;
   Slot ttl_slot_;
 

@@ -4732,8 +4732,8 @@ void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateNewEncryptedMes
 
 void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateEncryptedMessagesRead> update,
                                Promise<Unit> &&promise) {
-  td_->messages_manager_->read_secret_chat_outbox(SecretChatId(update->chat_id_), update->max_date_, update->date_);
-  promise.set_value(Unit());
+  td_->messages_manager_->read_secret_chat_outbox(SecretChatId(update->chat_id_), update->max_date_, update->date_,
+                                                  std::move(promise));
 }
 
 void UpdatesManager::on_update(tl_object_ptr<telegram_api::updatePrivacy> update, Promise<Unit> &&promise) {

@@ -10178,7 +10178,8 @@ void MessagesManager::ttl_read_history(Dialog *d, bool is_outgoing, MessageId fr
   CHECK(!from_message_id.is_scheduled());
   CHECK(!till_message_id.is_scheduled());
 
-  // TODO: protect with log event
+  // the timers of read messages that weren't saved before restart are started when the messages are loaded
+  pending_ttl_read_history_counts_[d->dialog_id]++;
   suffix_load_till_message_id(d, till_message_id,
                               PromiseCreator::lambda([actor_id = actor_id(this), dialog_id = d->dialog_id, is_outgoing,
                                                       from_message_id, till_message_id, view_date](Result<Unit>) {
@@ -10189,6 +10190,11 @@ void MessagesManager::ttl_read_history(Dialog *d, bool is_outgoing, MessageId fr
 
 void MessagesManager::ttl_read_history_impl(DialogId dialog_id, bool is_outgoing, MessageId from_message_id,
                                             MessageId till_message_id, double view_date) {
+  auto it = pending_ttl_read_history_counts_.find(dialog_id);
+  CHECK(it != pending_ttl_read_history_counts_.end());
+  if (--it->second == 0) {
+    pending_ttl_read_history_counts_.erase(it);
+  }
   if (G()->close_flag()) {
     return;
   }
@@ -10970,18 +10976,19 @@ void MessagesManager::finish_delete_secret_chat_history(DialogId dialog_id, bool
   promise.set_value(Unit());  // TODO: set after event is saved
 }
 
-void MessagesManager::read_secret_chat_outbox(SecretChatId secret_chat_id, int32 up_to_date, int32 read_date) {
+void MessagesManager::read_secret_chat_outbox(SecretChatId secret_chat_id, int32 up_to_date, int32 read_date,
+                                              Promise<Unit> &&promise) {
   if (!secret_chat_id.is_valid()) {
     LOG(ERROR) << "Receive read secret chat outbox in the invalid " << secret_chat_id;
-    return;
+    return promise.set_value(Unit());
   }
   if (td_->auth_manager_->is_bot()) {
-    return;
+    return promise.set_value(Unit());
   }
   auto dialog_id = DialogId(secret_chat_id);
   Dialog *d = get_dialog_force(dialog_id, "read_secret_chat_outbox");
   if (d == nullptr) {
-    return;
+    return promise.set_value(Unit());
   }
 
   if (read_date > 0) {
@@ -10991,17 +10998,19 @@ void MessagesManager::read_secret_chat_outbox(SecretChatId secret_chat_id, int32
     }
   }
 
-  // TODO: protect with log event
-  suffix_load_till_date(
-      d, up_to_date,
-      PromiseCreator::lambda([actor_id = actor_id(this), dialog_id, up_to_date, read_date](Result<Unit> result) {
-        send_closure(actor_id, &MessagesManager::read_secret_chat_outbox_inner, dialog_id, up_to_date, read_date);
-      }));
+  // the update must be marked as processed only after the read is applied
+  suffix_load_till_date(d, up_to_date,
+                        PromiseCreator::lambda([actor_id = actor_id(this), dialog_id, up_to_date, read_date,
+                                                promise = std::move(promise)](Result<Unit> result) mutable {
+                          send_closure(actor_id, &MessagesManager::read_secret_chat_outbox_inner, dialog_id, up_to_date,
+                                       read_date, std::move(promise));
+                        }));
 }
 
-void MessagesManager::read_secret_chat_outbox_inner(DialogId dialog_id, int32 up_to_date, int32 read_date) {
+void MessagesManager::read_secret_chat_outbox_inner(DialogId dialog_id, int32 up_to_date, int32 read_date,
+                                                    Promise<Unit> &&promise) {
   if (G()->close_flag()) {
-    return;
+    return promise.set_error(Global::request_aborted_error());
   }
 
   Dialog *d = get_dialog(dialog_id);
@@ -11015,10 +11024,11 @@ void MessagesManager::read_secret_chat_outbox_inner(DialogId dialog_id, int32 up
   if (!*end) {
     LOG(INFO) << "Ignore read_secret_chat_outbox in " << dialog_id << " at " << up_to_date
               << ": no messages with such date are known";
-    return;
+    return promise.set_value(Unit());
   }
   auto max_message_id = (*end)->get_message_id();
   read_history_outbox(d, max_message_id, read_date);
+  promise.set_value(Unit());
 }
 
 void MessagesManager::open_secret_message(SecretChatId secret_chat_id, int64 random_id, Promise<Unit> &&promise) {
@@ -31361,6 +31371,16 @@ MessagesManager::Message *MessagesManager::add_message_to_dialog(Dialog *d, uniq
     d->has_unload_timeout = true;
   }
 
+  if (from_database && dialog_type == DialogType::SecretChat && !message->ttl.is_empty() &&
+      message->ttl_expires_at == 0 && !message_id.is_yet_unsent() && !message->is_failed_to_send &&
+      !message->is_content_secret &&
+      message_id <= (message->is_outgoing ? d->last_read_outbox_message_id : d->last_read_inbox_message_id) &&
+      pending_ttl_read_history_counts_.count(dialog_id) == 0) {
+    // the read position could have been saved without the self-destruct timers of the read messages
+    LOG(INFO) << "Start self-destruct timer of read " << message_id << " in " << dialog_id;
+    message->ttl_expires_at = message->ttl.get_input_ttl() + Time::now();
+    on_message_changed(d, message.get(), false, "start self-destruct timer of read message");
+  }
   if (message->ttl.is_valid() && message->ttl_expires_at != 0) {
     auto now = Time::now();
     if (message->ttl_expires_at <= now) {
