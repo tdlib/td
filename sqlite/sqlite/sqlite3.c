@@ -16096,7 +16096,13 @@ SQLITE_PRIVATE void tdsqlite3PagerRekey(DbPage*, Pgno, u16);
 
 /* BEGIN SQLCIPHER */
 #if defined(SQLITE_HAS_CODEC) && !defined(SQLITE_OMIT_WAL)
-void *sqlcipherPagerCodec(DbPage *);
+SQLITE_PRIVATE void *sqlcipherPagerCodec(DbPage *);
+#endif
+#ifdef SQLITE_HAS_CODEC
+/* TDLib: declare the functions as private before their use in block-scope extern declarations */
+SQLITE_PRIVATE void sqlcipher_init_memmethods(void);
+SQLITE_PRIVATE void sqlcipherCodecGetKey(tdsqlite3*, int, void**, int*);
+SQLITE_PRIVATE int sqlcipher_find_db_index(tdsqlite3 *, const char *);
 #endif
 /* END SQLCIPHER */
 
@@ -64491,7 +64497,7 @@ SQLITE_PRIVATE const char *tdsqlite3PagerJournalname(Pager *pPager){
 /*
 ** Set or retrieve the codec for this pager
 */
-void sqlcipherPagerSetCodec(
+SQLITE_PRIVATE void sqlcipherPagerSetCodec(
   Pager *pPager,
   void *(*xCodec)(void*,void*,Pgno,int),
   void (*xCodecSizeChng)(void*,int,int),
@@ -64510,7 +64516,7 @@ void sqlcipherPagerSetCodec(
   setGetterMethod(pPager);
   pagerReportSize(pPager);
 }
-void *sqlcipherPagerGetCodec(Pager *pPager){
+SQLITE_PRIVATE void *sqlcipherPagerGetCodec(Pager *pPager){
   return pPager->pCodec;
 }
 
@@ -64521,7 +64527,7 @@ void *sqlcipherPagerGetCodec(Pager *pPager){
 ** This function returns a pointer to a buffer containing the encrypted
 ** page content. If a malloc fails, this function may return NULL.
 */
-void *sqlcipherPagerCodec(PgHdr *pPg){
+SQLITE_PRIVATE void *sqlcipherPagerCodec(PgHdr *pPg){
   void *aData = 0;
   CODEC2(pPg->pPager, pPg->pData, pPg->pgno, 6, return 0, aData);
   return aData;
@@ -107010,24 +107016,24 @@ typedef struct {
 } sqlcipher_provider;
 
 /* public interfaces called externally */
-void sqlcipher_init_memmethods(void);
-int sqlcipher_codec_pragma(tdsqlite3*, int, Parse*, const char *, const char*);
-int sqlcipherCodecAttach(tdsqlite3*, int, const void *, int);
-void sqlcipherCodecGetKey(tdsqlite3*, int, void**, int*);
-void sqlcipher_exportFunc(tdsqlite3_context *, int, tdsqlite3_value **);
-int sqlcipher_find_db_index(tdsqlite3 *, const char *);
+SQLITE_PRIVATE void sqlcipher_init_memmethods(void);
+SQLITE_PRIVATE int sqlcipher_codec_pragma(tdsqlite3*, int, Parse*, const char *, const char*);
+SQLITE_PRIVATE int sqlcipherCodecAttach(tdsqlite3*, int, const void *, int);
+SQLITE_PRIVATE void sqlcipherCodecGetKey(tdsqlite3*, int, void**, int*);
+SQLITE_PRIVATE void sqlcipher_exportFunc(tdsqlite3_context *, int, tdsqlite3_value **);
+SQLITE_PRIVATE int sqlcipher_find_db_index(tdsqlite3 *, const char *);
 
 /* utility functions */
-void* sqlcipher_malloc(sqlite_uint64);
-void* sqlcipher_memset(void *, unsigned char, sqlite_uint64);
-int sqlcipher_ismemset(const void *, unsigned char, sqlite_uint64);
-int sqlcipher_memcmp(const void *, const void *, int);
-void sqlcipher_free(void *, sqlite_uint64);
-char* sqlcipher_version();
+SQLITE_PRIVATE void* sqlcipher_malloc(sqlite_uint64);
+SQLITE_PRIVATE void* sqlcipher_memset(void *, unsigned char, sqlite_uint64);
+SQLITE_PRIVATE int sqlcipher_ismemset(const void *, unsigned char, sqlite_uint64);
+SQLITE_PRIVATE int sqlcipher_memcmp(const void *, const void *, int);
+SQLITE_PRIVATE void sqlcipher_free(void *, sqlite_uint64);
+SQLITE_PRIVATE char* sqlcipher_version();
 
 /* provider interfaces */
-int sqlcipher_register_provider(sqlcipher_provider *);
-sqlcipher_provider* sqlcipher_get_provider(void);
+SQLITE_PRIVATE int sqlcipher_register_provider(sqlcipher_provider *);
+SQLITE_PRIVATE sqlcipher_provider* sqlcipher_get_provider(void);
 
 #define SQLCIPHER_MUTEX_PROVIDER          0
 #define SQLCIPHER_MUTEX_PROVIDER_ACTIVATE 1
@@ -107037,7 +107043,7 @@ sqlcipher_provider* sqlcipher_get_provider(void);
 #define SQLCIPHER_MUTEX_RESERVED3         5
 #define SQLCIPHER_MUTEX_COUNT             6
 
-tdsqlite3_mutex* sqlcipher_mutex(int);
+SQLITE_PRIVATE tdsqlite3_mutex* sqlcipher_mutex(int);
 
 #define SQLCIPHER_LOG_NONE          0
 #define SQLCIPHER_LOG_ANY           0xffffffff
@@ -107056,7 +107062,7 @@ tdsqlite3_mutex* sqlcipher_mutex(int);
 #ifdef SQLCIPHER_OMIT_LOG
 #define sqlcipher_log(level, source, message, ...)
 #else
-void sqlcipher_log(unsigned int level, unsigned int source, const char *message, ...);
+SQLITE_PRIVATE void sqlcipher_log(unsigned int level, unsigned int source, const char *message, ...);
 #endif
 
 #ifdef CODEC_DEBUG_PAGEDATA
@@ -107084,8 +107090,8 @@ void sqlcipher_log(unsigned int level, unsigned int source, const char *message,
 /************** Continuing where we left off in sqlcipher.c ******************/
 
 /* extensions defined in pager.c */
-void *sqlcipherPagerGetCodec(Pager*);
-void sqlcipherPagerSetCodec(Pager*, void *(*)(void*,void*,Pgno,int),  void (*)(void*,int,int),  void (*)(void*), void *);
+SQLITE_PRIVATE void *sqlcipherPagerGetCodec(Pager*);
+SQLITE_PRIVATE void sqlcipherPagerSetCodec(Pager*, void *(*)(void*,void*,Pgno,int),  void (*)(void*,int,int),  void (*)(void*), void *);
 SQLITE_API int tdsqlite3pager_is_sj_pgno(Pager*, Pgno);
 SQLITE_API void tdsqlite3pager_error(Pager*, int);
 SQLITE_API void tdsqlite3pager_reset(Pager *pPager);
