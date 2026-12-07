@@ -20,6 +20,10 @@ namespace mtproto {
 
 Status DhHandshake::check_config(Slice prime_str, const BigNum &prime, int32 g_int, BigNumContext &ctx,
                                  DhCallback *callback) {
+  if (prime_str.size() != 256) {
+    return Status::Error("p has wrong length");
+  }
+
   // check that 2^2047 <= p < 2^2048
   if (prime.get_num_bits() != 2048) {
     return Status::Error("p is not 2048-bit number");

@@ -1465,7 +1465,9 @@ void Session::create_gen_auth_key_actor(HandshakeId handshake_id) {
 
   info.actor_ = create_actor<detail::GenAuthKeyActor>(
       PSLICE() << get_name() << "::GenAuthKey", get_name(), std::move(info.handshake_),
-      td::make_unique<AuthKeyHandshakeContext>(DhCache::instance(), shared_auth_data_->public_rsa_key()),
+      // primes received from CDN DCs must not be persisted
+      td::make_unique<AuthKeyHandshakeContext>(is_cdn_ ? DhCache::read_only_instance() : DhCache::instance(),
+                                               shared_auth_data_->public_rsa_key()),
       PromiseCreator::lambda(
           [actor_id = actor_id(this), guard = callback_](Result<unique_ptr<mtproto::RawConnection>> r_connection) {
             if (r_connection.is_error()) {
