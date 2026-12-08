@@ -2122,7 +2122,6 @@ void SecretChatActor::on_outbound_action(secret_api::decryptedMessageActionTypin
 
 Status SecretChatActor::on_inbound_action(secret_api::decryptedMessageActionSetMessageTTL &set_ttl) {
   if (set_ttl.ttl_seconds_ < 0) {
-    // the action is ignored by MessagesManager too
     return Status::OK();
   }
   config_state_.ttl = set_ttl.ttl_seconds_;

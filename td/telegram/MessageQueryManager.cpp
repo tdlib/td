@@ -75,6 +75,7 @@
 #include "td/utils/logging.h"
 #include "td/utils/misc.h"
 #include "td/utils/Random.h"
+#include "td/utils/ScopeGuard.h"
 #include "td/utils/SliceBuilder.h"
 #include "td/utils/Status.h"
 #include "td/utils/Time.h"
@@ -6126,10 +6127,10 @@ void MessageQueryManager::run_database_message_deletion() {
 void MessageQueryManager::on_get_database_messages_to_delete(DatabaseMessageDeletionKey key, MessageId max_message_id,
                                                              double start_time,
                                                              Result<vector<MessageDbDialogMessage>> r_messages) {
-  CHECK(is_database_message_deletion_running_);
   if (G()->close_flag()) {
     return;
   }
+  CHECK(is_database_message_deletion_running_);
   auto manager_actor_id = actor_id(this);
   SCOPE_EXIT {
     // spend no more than half of the time for the deletion, but do not sleep for more than 0.1 second

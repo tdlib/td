@@ -204,7 +204,6 @@ class SetInterestCategoriesQuery final : public Td::ResultHandler {
 class SetPostInterestQuery final : public Td::ResultHandler {
   Promise<Unit> promise_;
   DialogId dialog_id_;
-  bool is_interesting_ = false;
 
  public:
   explicit SetPostInterestQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
@@ -212,7 +211,6 @@ class SetPostInterestQuery final : public Td::ResultHandler {
 
   void send(MessageFullId message_full_id, bool is_interesting) {
     dialog_id_ = message_full_id.get_dialog_id();
-    is_interesting_ = is_interesting;
     auto input_peer = td_->dialog_manager_->get_input_peer(dialog_id_, AccessRights::Read);
     CHECK(input_peer != nullptr);
     auto message_id = message_full_id.get_message_id().get_server_message_id().get();
@@ -224,8 +222,9 @@ class SetPostInterestQuery final : public Td::ResultHandler {
   }
 
   void on_result(BufferSlice packet) final {
-    auto result_ptr = is_interesting_ ? fetch_result<telegram_api::feed_likePost>(packet)
-                                      : fetch_result<telegram_api::feed_dislikePost>(packet);
+    static_assert(
+        std::is_same<telegram_api::feed_likePost::ReturnType, telegram_api::feed_dislikePost::ReturnType>::value);
+    auto result_ptr = fetch_result<telegram_api::feed_likePost>(packet);
     if (result_ptr.is_error()) {
       return on_error(result_ptr.move_as_error());
     }

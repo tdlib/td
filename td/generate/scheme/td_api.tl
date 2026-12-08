@@ -4106,7 +4106,7 @@ newsfeedRecommendations recommendation_id:int64 items:vector<NewsfeedItem> = New
 //@rank Rank of the recommended message in the list of recommendations
 newsfeedRecommendation recommendation_id:int64 rank:int32 = NewsfeedRecommendation;
 
-//@description Describes an interest category of the user that is used to recommend messages for the newsfeed
+//@description Describes an interest category used to recommend messages for the newsfeed
 //@id Unique identifier of the category
 //@title Title of the category
 //@emoji Emoji corresponding to the category; may be empty
