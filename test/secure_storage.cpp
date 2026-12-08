@@ -20,7 +20,9 @@ TEST(SecureStorage, secret) {
   ASSERT_TRUE(encrypted_secret.as_slice() != secret.as_slice());
   auto decrypted_secret = encrypted_secret.decrypt(key, "", td::secure_storage::EnryptionAlgorithm::Sha512).ok();
   ASSERT_TRUE(secret.as_slice() == decrypted_secret.as_slice());
-  ASSERT_TRUE(encrypted_secret.decrypt("notcucumber", "", td::secure_storage::EnryptionAlgorithm::Sha512).is_error());
+  // a secret decrypted with a wrong key has a valid checksum in 1 of 255 cases, so its hash must be checked too
+  auto r_wrong_secret = encrypted_secret.decrypt("notcucumber", "", td::secure_storage::EnryptionAlgorithm::Sha512);
+  ASSERT_TRUE(r_wrong_secret.is_error() || r_wrong_secret.ok().get_hash() != secret.get_hash());
 }
 
 TEST(SecureStorage, simple) {
