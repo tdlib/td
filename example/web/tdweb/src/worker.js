@@ -60,7 +60,7 @@ async function initLocalForage() {
   localforage.defineDriver(memoryDriver);
 }
 
-async function loadTdlibWasm(onFS, wasmUrl) {
+async function loadTdlibWasm(onModule, wasmUrl) {
   console.log('loadTdlibWasm');
   const td_module = await import('./prebuilt/release/td_wasm.js');
   const createTdwebModule = td_module.default;
@@ -70,10 +70,6 @@ async function loadTdlibWasm(onFS, wasmUrl) {
     td_wasm = wasmUrl;
   }
   let module = createTdwebModule({
-    onRuntimeInitialized: () => {
-      log.info('runtime initialized');
-      onFS(module.FS);
-    },
     instantiateWasm: (imports, successCallback) => {
       log.info('start instantiateWasm', td_wasm, imports);
       const next = instance => {
@@ -87,11 +83,11 @@ async function loadTdlibWasm(onFS, wasmUrl) {
   log.info('Wait module');
   module = await module;
   log.info('Loaded module', module);
-  //onFS(module.FS);
+  onModule(module);
   return module;
 }
 
-async function loadTdlib(onFS, wasmUrl) {
+async function loadTdlib(onModule, wasmUrl) {
   const wasmSupported = (() => {
     try {
       if (
@@ -113,14 +109,15 @@ async function loadTdlib(onFS, wasmUrl) {
     log.error('WebAssembly is not supported, trying to use it anyway');
   }
 
-  return loadTdlibWasm(onFS, wasmUrl);
+  return loadTdlibWasm(onModule, wasmUrl);
 }
 
 class OutboundFileSystem {
-  constructor(root, FS) {
+  constructor(root, FS, WORKERFS) {
     this.root = root;
     this.nextFileId = 0;
     this.FS = FS;
+    this.WORKERFS = WORKERFS;
     this.files = new Set();
     FS.mkdir(root);
   }
@@ -132,7 +129,7 @@ class OutboundFileSystem {
     this.nextFileId++;
     this.FS.mkdir(dir);
     this.FS.mount(
-      this.FS.filesystems.WORKERFS,
+      this.WORKERFS,
       {
         blobs: [{ name: name, data: blob }]
       },
@@ -152,7 +149,7 @@ class OutboundFileSystem {
 }
 
 class InboundFileSystem {
-  static async create(dbName, root, FS_promise) {
+  static async create(dbName, root, module_promise) {
     const start = performance.now();
     try {
       const ifs = new InboundFileSystem();
@@ -182,7 +179,7 @@ class InboundFileSystem {
 
       ifs.load_pids();
 
-      const FS = await FS_promise;
+      const FS = (await module_promise).FS;
       await ifs.idb;
       ifs.FS = FS;
       ifs.FS.mkdir(root);
@@ -349,18 +346,19 @@ class InboundFileSystem {
 }
 
 class DbFileSystem {
-  static async create(root, FS_promise, readOnly = false) {
+  static async create(root, module_promise, readOnly = false) {
     const start = performance.now();
     try {
       const dbfs = new DbFileSystem();
       dbfs.root = root;
-      const FS = await FS_promise;
+      const module = await module_promise;
+      const FS = module.FS;
       dbfs.FS = FS;
       dbfs.syncfs_total_time = 0;
       dbfs.readOnly = readOnly;
       dbfs.syncActive = 0;
       FS.mkdir(root);
-      FS.mount(FS.filesystems.IDBFS, {}, root);
+      FS.mount(module.IDBFS, {}, root);
 
       await new Promise((resolve, reject) => {
         FS.syncfs(true, err => {
@@ -403,7 +401,7 @@ class DbFileSystem {
         const dir = dirs[i];
         rmrf(dir);
         //FS.mkdir(dir);
-        //FS.mount(FS.filesystems.MEMFS, {}, dir);
+        //FS.mount(module.MEMFS, {}, dir);
       }
       dbfs.syncfsInterval = setInterval(() => {
         dbfs.sync();
@@ -465,39 +463,40 @@ class DbFileSystem {
 }
 
 class TdFileSystem {
-  static async init_fs(prefix, FS_promise) {
-    const FS = await FS_promise;
-    FS.mkdir(prefix);
-    return FS;
+  static async init_fs(prefix, module_promise) {
+    const module = await module_promise;
+    module.FS.mkdir(prefix);
+    return module;
   }
-  static async create(instanceName, FS_promise, readOnly = false) {
+  static async create(instanceName, module_promise, readOnly = false) {
     try {
       const tdfs = new TdFileSystem();
       const prefix = '/' + instanceName;
       tdfs.prefix = prefix;
-      FS_promise = TdFileSystem.init_fs(prefix, FS_promise);
+      module_promise = TdFileSystem.init_fs(prefix, module_promise);
 
       //MEMFS. Store to IDB and delete files as soon as possible
       const inboundFileSystem = InboundFileSystem.create(
         instanceName,
         prefix + '/inboundfs',
-        FS_promise
+        module_promise
       );
 
       //IDBFS. MEMFS which is flushed to IDB from time to time
       const dbFileSystem = DbFileSystem.create(
         prefix + '/dbfs',
-        FS_promise,
+        module_promise,
         readOnly
       );
 
-      const FS = await FS_promise;
-      tdfs.FS = FS;
+      const module = await module_promise;
+      tdfs.FS = module.FS;
 
       //WORKERFS. Temporary stores Blobs for outbound files
       tdfs.outboundFileSystem = new OutboundFileSystem(
         prefix + '/outboundfs',
-        tdfs.FS
+        tdfs.FS,
+        module.WORKERFS
       );
 
       tdfs.inboundFileSystem = await inboundFileSystem;
@@ -557,13 +556,13 @@ class TdClient {
 
     options = options || {};
 
-    const FS_promise = new Promise(resolve => {
-      this.onFS = resolve;
+    const module_promise = new Promise(resolve => {
+      this.onModule = resolve;
     });
 
     const tdfs_promise = TdFileSystem.create(
       options.instanceName,
-      FS_promise,
+      module_promise,
       options.readOnly
     );
 
@@ -573,7 +572,7 @@ class TdClient {
     }
 
     log.info('load TdModule');
-    this.TdModule = await loadTdlib(this.onFS, options.wasmUrl);
+    this.TdModule = await loadTdlib(this.onModule, options.wasmUrl);
     log.info('loaded TdModule');
     this.td_functions = {
       td_create: this.TdModule.cwrap(
@@ -603,7 +602,6 @@ class TdClient {
         []
       )
     };
-    //this.onFS(this.TdModule.FS);
     this.FS = this.TdModule.FS;
     this.TdModule['websocket']['on']('error', error => {
       this.scheduleReceiveSoon();
