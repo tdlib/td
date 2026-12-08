@@ -1928,14 +1928,15 @@ Status SecretChatActor::on_update_chat(telegram_api::encryptedChat &update) {
   }
   auth_state_.state = State::Ready;
   pfs_state_.last_timestamp = Time::now();
-  if (create_log_event_id_ != 0) {
-    binlog_erase(context_->binlog(), create_log_event_id_);
-    create_log_event_id_ = 0;
-  }
 
   // NB: order is important
   context_->secret_chat_db()->set_value(pfs_state_);
   context_->secret_chat_db()->set_value(auth_state_);
+  // the log event must be erased only after the state is saved
+  if (create_log_event_id_ != 0) {
+    binlog_erase(context_->binlog(), create_log_event_id_);
+    create_log_event_id_ = 0;
+  }
   send_update_secret_chat();
   send_action(secret_api::make_object<secret_api::decryptedMessageActionNotifyLayer>(
                   static_cast<int32>(SecretChatLayer::Current)),
