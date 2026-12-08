@@ -72,6 +72,7 @@ class SecretChatsManager final : public Actor {
   void replay_outbound_message(unique_ptr<log_event::OutboundSecretMessage> message);
   void replay_close_chat(unique_ptr<log_event::CloseSecretChat> message);
   void replay_create_chat(unique_ptr<log_event::CreateSecretChat> message);
+  void replay_accept_chat(unique_ptr<log_event::AcceptSecretChat> message);
 
   unique_ptr<SecretChatActor::Context> make_secret_chat_context(int32 id);
   ActorId<SecretChatActor> get_chat_actor(int32 id);

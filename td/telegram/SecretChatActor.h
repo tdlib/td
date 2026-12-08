@@ -133,6 +133,7 @@ class SecretChatActor final : public NetQueryCallback {
   void replay_outbound_message(unique_ptr<log_event::OutboundSecretMessage> message);
   void replay_close_chat(unique_ptr<log_event::CloseSecretChat> event);
   void replay_create_chat(unique_ptr<log_event::CreateSecretChat> event);
+  void replay_accept_chat(unique_ptr<log_event::AcceptSecretChat> event);
   void binlog_replay_finish();
 
  private:

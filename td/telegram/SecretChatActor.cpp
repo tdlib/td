@@ -148,6 +148,15 @@ void SecretChatActor::replay_create_chat(unique_ptr<log_event::CreateSecretChat>
   do_create_chat_impl(std::move(event));
 }
 
+void SecretChatActor::replay_accept_chat(unique_ptr<log_event::AcceptSecretChat> event) {
+  if (close_flag_ || (auth_state_.state != State::SendAccept && auth_state_.state != State::WaitAcceptResponse)) {
+    binlog_erase(context_->binlog(), event->log_event_id());
+    return;
+  }
+  // the chat will be accepted after the binlog replay is finished
+  create_log_event_id_ = event->log_event_id();
+}
+
 void SecretChatActor::add_inbound_message(unique_ptr<log_event::InboundSecretMessage> message) {
   SCOPE_EXIT {
     if (message) {
@@ -1880,6 +1889,11 @@ Status SecretChatActor::on_update_chat(telegram_api::encryptedChatRequested &upd
   auth_state_.handshake.set_g_a(update.g_a_.as_slice());
   auth_state_.initial_folder_id = FolderId(update.folder_id_);
   context_->secret_chat_db()->set_value(auth_state_);
+
+  // the actor must be created after restart to accept the chat
+  log_event::AcceptSecretChat event;
+  event.chat_id = auth_state_.id;
+  create_log_event_id_ = binlog_add(context_->binlog(), LogEvent::HandlerType::SecretChats, create_storer(event));
 
   send_update_secret_chat();
   return Status::OK();

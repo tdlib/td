@@ -851,6 +851,11 @@ class Master final : public Actor {
                 actor_, &SecretChatActor::replay_close_chat,
                 unique_ptr<log_event::CloseSecretChat>(static_cast<log_event::CloseSecretChat *>(message.release())));
             break;
+          case log_event::SecretChatEvent::Type::AcceptSecretChat:
+            send_closure_later(
+                actor_, &SecretChatActor::replay_accept_chat,
+                unique_ptr<log_event::AcceptSecretChat>(static_cast<log_event::AcceptSecretChat *>(message.release())));
+            break;
           default:
             UNREACHABLE();
         }

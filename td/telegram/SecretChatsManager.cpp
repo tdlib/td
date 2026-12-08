@@ -262,6 +262,9 @@ void SecretChatsManager::replay_binlog_event(BinlogEvent &&binlog_event) {
     case log_event::SecretChatEvent::Type::CreateSecretChat:
       return replay_create_chat(
           unique_ptr<log_event::CreateSecretChat>(static_cast<log_event::CreateSecretChat *>(message.release())));
+    case log_event::SecretChatEvent::Type::AcceptSecretChat:
+      return replay_accept_chat(
+          unique_ptr<log_event::AcceptSecretChat>(static_cast<log_event::AcceptSecretChat *>(message.release())));
     default:
       LOG(FATAL) << "Unknown log event type " << tag("type", format::as_hex(static_cast<int32>(message->get_type())));
   }
@@ -300,6 +303,13 @@ void SecretChatsManager::replay_create_chat(unique_ptr<log_event::CreateSecretCh
 
   auto actor = create_chat_actor(message->random_id);
   send_closure_later(actor, &SecretChatActor::replay_create_chat, std::move(message));
+}
+
+void SecretChatsManager::replay_accept_chat(unique_ptr<log_event::AcceptSecretChat> message) {
+  LOG(INFO) << "Replay accept secret chat " << message->chat_id;
+
+  auto actor = get_chat_actor(message->chat_id);
+  send_closure_later(actor, &SecretChatActor::replay_accept_chat, std::move(message));
 }
 
 void SecretChatsManager::replay_outbound_message(unique_ptr<log_event::OutboundSecretMessage> message) {
