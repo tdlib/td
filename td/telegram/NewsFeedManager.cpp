@@ -34,6 +34,7 @@
 #include "td/utils/Random.h"
 #include "td/utils/tl_helpers.h"
 
+#include <type_traits>
 #include <utility>
 
 namespace td {
