@@ -1888,13 +1888,13 @@ Status SecretChatActor::on_update_chat(telegram_api::encryptedChatRequested &upd
   TRY_STATUS(save_common_info(update));
   auth_state_.handshake.set_g_a(update.g_a_.as_slice());
   auth_state_.initial_folder_id = FolderId(update.folder_id_);
-  context_->secret_chat_db()->set_value(auth_state_);
 
-  // the actor must be created after restart to accept the chat
+  // the actor must be created after restart to accept the chat; the log event must be added before the state is saved
   log_event::AcceptSecretChat event;
   event.chat_id = auth_state_.id;
   create_log_event_id_ = binlog_add(context_->binlog(), LogEvent::HandlerType::SecretChats, create_storer(event));
 
+  context_->secret_chat_db()->set_value(auth_state_);
   send_update_secret_chat();
   return Status::OK();
 }
