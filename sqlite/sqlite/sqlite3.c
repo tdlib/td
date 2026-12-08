@@ -29899,12 +29899,12 @@ SQLITE_PRIVATE tdsqlite3_mutex_methods const *tdsqlite3DefaultMutex(void){
 /*
 ** Include the primary Windows SDK header file.
 */
+#ifdef __CYGWIN__
+# define NOCRYPT
+#endif
 #include "windows.h"
 
 #ifdef __CYGWIN__
-# define NOCRYPT
-# include <windows.h>
-
 # include <sys/cygwin.h>
 # include <errno.h> /* amalgamator: dontcache */
 #endif
