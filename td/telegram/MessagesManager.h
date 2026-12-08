@@ -2348,6 +2348,8 @@ class MessagesManager final : public Actor {
 
   void delete_all_dialog_notifications(Dialog *d, MessageId max_message_id, const char *source);
 
+  DialogId get_database_deletion_sender_dialog_id(DialogId dialog_id, const Message *m) const;
+
   void delete_stale_database_message(Dialog *d, MessageId message_id, const Message *m);
 
   void add_deleted_message_id(Dialog *d, MessageId message_id, const Message *m);

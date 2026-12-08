@@ -31135,7 +31135,7 @@ MessagesManager::Message *MessagesManager::add_message_to_dialog(Dialog *d, uniq
   }
 
   if (from_database && td_->message_query_manager_->is_message_pending_database_deletion(
-                           dialog_id, message_id, get_message_sender(message.get()))) {
+                           dialog_id, message_id, get_database_deletion_sender_dialog_id(dialog_id, message.get()))) {
     LOG(INFO) << "Skip adding " << message_id << " pending deletion from database in " << dialog_id;
     delete_stale_database_message(d, message_id, message.get());
     debug_add_message_to_dialog_fail_reason_ = "pending database deletion";
@@ -32038,8 +32038,24 @@ void MessagesManager::delete_database_messages(DialogId dialog_id, DialogId send
       continue;
     }
     auto message = parse_message(d, message_id, db_message.data, false);
+    if (sender_dialog_id.is_valid() && message != nullptr &&
+        !td_->message_query_manager_->is_message_pending_database_deletion(
+            dialog_id, message_id, get_database_deletion_sender_dialog_id(dialog_id, message.get()))) {
+      // the message can't be deleted by sender
+      continue;
+    }
     delete_stale_database_message(d, message_id, message.get());
   }
+}
+
+DialogId MessagesManager::get_database_deletion_sender_dialog_id(DialogId dialog_id, const Message *m) const {
+  // messages that can't be deleted by sender must be kept, as in delete_local_dialog_messages_by_sender
+  if (dialog_id.get_type() == DialogType::Channel &&
+      !can_delete_channel_message(false, td_->chat_manager_->get_channel_permissions(dialog_id.get_channel_id()), m,
+                                  false)) {
+    return DialogId();
+  }
+  return get_message_sender(m);
 }
 
 void MessagesManager::delete_stale_database_message(Dialog *d, MessageId message_id, const Message *m) {
