@@ -618,8 +618,9 @@ void SecretChatActor::run_pfs() {
     if (pfs_state_.need_send_noop && saved_pfs_state_message_id_ >= pfs_state_.wait_message_id) {
       // the other party may switch to the new key only after receiving a message encrypted with it
       pfs_state_.need_send_noop = false;
-      send_action(secret_api::make_object<secret_api::decryptedMessageActionNoop>(), SendFlag::None, Promise<>());
+      // the state must be saved together with the message
       on_pfs_state_changed();
+      send_action(secret_api::make_object<secret_api::decryptedMessageActionNoop>(), SendFlag::None, Promise<>());
     }
     if (auth_state_.state == State::Ready && pfs_state_.state == PfsState::Empty &&
         (pfs_state_.last_message_id + 100 < seq_no_state_.message_id ||
