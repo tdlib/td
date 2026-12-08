@@ -43,7 +43,6 @@ class SequenceDispatcher final : public NetQueryCallback {
   size_t next_i_ = 0;
   size_t last_sent_i_ = std::numeric_limits<size_t>::max();
   uint64 generation_ = 1;
-  uint32 session_rand_ = Random::secure_int32();
 
   static constexpr int32 MAX_SIMULTANEOUS_WAIT = 10;
   uint32 wait_cnt_ = 0;
