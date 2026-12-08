@@ -16690,6 +16690,7 @@ Status MessagesManager::view_messages(DialogId dialog_id, vector<MessageId> mess
   bool is_dialog_history = source == MessageSource::DialogHistory || source == MessageSource::MessageThreadHistory ||
                            source == MessageSource::ForumTopicHistory || source == MessageSource::MonoforumHistory;
   bool need_read = force_read || is_dialog_history;
+  bool need_read_reactions = need_read || source == MessageSource::HistoryPreview;
   bool need_update_view_count = is_dialog_history || source == MessageSource::HistoryPreview ||
                                 source == MessageSource::DialogList || source == MessageSource::NewsFeed ||
                                 source == MessageSource::Story || source == MessageSource::Other;
@@ -16882,13 +16883,13 @@ Status MessagesManager::view_messages(DialogId dialog_id, vector<MessageId> mess
         on_message_changed(d, m, true, "view_messages 6");
       }
 
-      if (need_read && remove_message_unread_reactions(d, m, "view_messages 7")) {
+      if (need_read_reactions && remove_message_unread_reactions(d, m, "view_messages 7")) {
         CHECK(m->message_id.is_server());
         read_reaction_message_ids.push_back(m->message_id);
         on_message_changed(d, m, true, "view_messages 8");
       }
 
-      if (need_read && remove_message_unread_poll_votes(d, m, "view_messages 8")) {
+      if (need_read_reactions && remove_message_unread_poll_votes(d, m, "view_messages 8")) {
         CHECK(m->message_id.is_server());
         read_poll_vote_message_ids.push_back(m->message_id);
       }
