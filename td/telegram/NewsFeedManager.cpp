@@ -20,6 +20,7 @@
 #include "td/telegram/MessagesManager.h"
 #include "td/telegram/misc.h"
 #include "td/telegram/NewsFeedAction.h"
+#include "td/telegram/NewsFeedSettings.h"
 #include "td/telegram/ServerMessageId.h"
 #include "td/telegram/Td.h"
 #include "td/telegram/TdDb.h"
@@ -128,6 +129,34 @@ class GetForYouQuery final : public Td::ResultHandler {
     auto ptr = result_ptr.move_as_ok();
     LOG(INFO) << "Receive result for GetForYouQuery: " << to_string(ptr);
     td_->news_feed_manager_->get_channel_differences_if_needed(std::move(ptr), std::move(promise_));
+  }
+
+  void on_error(Status status) final {
+    promise_.set_error(std::move(status));
+  }
+};
+
+class GetFeedSettingsQuery final : public Td::ResultHandler {
+  Promise<td_api::object_ptr<td_api::newsfeedSettings>> promise_;
+
+ public:
+  explicit GetFeedSettingsQuery(Promise<td_api::object_ptr<td_api::newsfeedSettings>> &&promise)
+      : promise_(std::move(promise)) {
+  }
+
+  void send() {
+    send_query(G()->net_query_creator().create(telegram_api::feed_getSettings()));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::feed_getSettings>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    auto ptr = result_ptr.move_as_ok();
+    LOG(INFO) << "Receive result for GetFeedSettingsQuery: " << to_string(ptr);
+    promise_.set_value(NewsFeedSettings(std::move(ptr)).get_newsfeed_settings_object());
   }
 
   void on_error(Status status) final {
@@ -509,6 +538,10 @@ void NewsFeedManager::get_news_feed_interest_categories(
 
 void NewsFeedManager::set_news_feed_interest_categories(vector<int32> &&category_ids, Promise<Unit> &&promise) {
   td_->create_handler<SetInterestCategoriesQuery>(std::move(promise))->send(std::move(category_ids));
+}
+
+void NewsFeedManager::get_news_feed_settings(Promise<td_api::object_ptr<td_api::newsfeedSettings>> &&promise) {
+  td_->create_handler<GetFeedSettingsQuery>(std::move(promise))->send();
 }
 
 void NewsFeedManager::set_news_feed_message_interest(MessageFullId message_full_id, bool is_interesting,

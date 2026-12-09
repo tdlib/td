@@ -4208,6 +4208,8 @@ class CliClient final : public Actor {
       send_request(td_api::make_object<td_api::getRecommendedNewsfeed>(as_limit(limit, 200), refresh));
     } else if (op == "gnfic") {
       send_request(td_api::make_object<td_api::getNewsfeedInterestCategories>());
+    } else if (op == "gnfs") {
+      send_request(td_api::make_object<td_api::getNewsfeedSettings>());
     } else if (op == "snfmi") {
       ChatId chat_id;
       MessageId message_id;

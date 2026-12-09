@@ -58,6 +58,8 @@ class NewsFeedManager final : public Actor {
 
   void set_news_feed_interest_categories(vector<int32> &&category_ids, Promise<Unit> &&promise);
 
+  void get_news_feed_settings(Promise<td_api::object_ptr<td_api::newsfeedSettings>> &&promise);
+
   void set_news_feed_message_interest(MessageFullId message_full_id, bool is_interesting, Promise<Unit> &&promise);
 
   void send_news_feed_event(MessageFullId message_full_id, const td_api::object_ptr<td_api::NewsfeedAction> &action,
