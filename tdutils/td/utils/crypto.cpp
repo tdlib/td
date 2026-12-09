@@ -1124,12 +1124,11 @@ Result<BufferSlice> rsa_decrypt_pkcs1_oaep(Slice private_key, Slice data) {
   RSA *rsa = pkey->pkey.rsa;
   size_t outlen = RSA_size(rsa);
   BufferSlice res(outlen);
-  auto inlen = RSA_private_decrypt(narrow_cast<int>(data.size()), const_cast<unsigned char *>(data.ubegin()),
-                                   res.as_mutable_slice().ubegin(), rsa, RSA_PKCS1_OAEP_PADDING);
-  if (inlen == -1) {
+  auto outlen = RSA_private_decrypt(narrow_cast<int>(data.size()), const_cast<unsigned char *>(data.ubegin()),
+                                    res.as_mutable_slice().ubegin(), rsa, RSA_PKCS1_OAEP_PADDING);
+  if (outlen == -1) {
     return Status::Error("Cannot decrypt");
   }
-  res.truncate(inlen);
 #else
   EVP_PKEY_CTX *ctx = EVP_PKEY_CTX_new(pkey, nullptr);
   if (!ctx) {
@@ -1155,6 +1154,7 @@ Result<BufferSlice> rsa_decrypt_pkcs1_oaep(Slice private_key, Slice data) {
     return Status::Error("Cannot decrypt");
   }
 #endif
+  res.truncate(outlen);
   return std::move(res);
 }
 
