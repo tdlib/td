@@ -3898,6 +3898,12 @@ void Requests::on_request(uint64 id, td_api::setNewsfeedInterestCategories &requ
   td_->news_feed_manager_->set_news_feed_interest_categories(std::move(request.category_ids_), std::move(promise));
 }
 
+void Requests::on_request(uint64 id, const td_api::setNewsfeedRecommendedTabSelected &request) {
+  CHECK_IS_USER();
+  CREATE_OK_REQUEST_PROMISE();
+  td_->news_feed_manager_->set_news_feed_recommended_tab_selected(request.is_selected_, std::move(promise));
+}
+
 void Requests::on_request(uint64 id, const td_api::setNewsfeedMessageInterest &request) {
   CHECK_IS_USER();
   CREATE_OK_REQUEST_PROMISE();

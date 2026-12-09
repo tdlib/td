@@ -4252,6 +4252,10 @@ class CliClient final : public Actor {
       string category_ids;
       get_args(args, category_ids);
       send_request(td_api::make_object<td_api::setNewsfeedInterestCategories>(to_integers<int32>(category_ids)));
+    } else if (op == "snfrts") {
+      bool is_selected;
+      get_args(args, is_selected);
+      send_request(td_api::make_object<td_api::setNewsfeedRecommendedTabSelected>(is_selected));
     } else if (op == "srnf") {
       string limit;
       string query;

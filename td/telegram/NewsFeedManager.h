@@ -61,6 +61,8 @@ class NewsFeedManager final : public Actor {
 
   void set_news_feed_interest_categories(vector<int32> &&category_ids, Promise<Unit> &&promise);
 
+  void set_news_feed_recommended_tab_selected(bool is_selected, Promise<Unit> &&promise);
+
   void reload_news_feed_settings();
 
   void on_get_news_feed_settings(telegram_api::object_ptr<telegram_api::feedSettings> &&settings);

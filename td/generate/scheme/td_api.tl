@@ -13599,6 +13599,10 @@ getNewsfeedInterestCategories = NewsfeedInterestCategories;
 //@category_ids Identifiers of the chosen interest categories; replaces the previously chosen categories
 setNewsfeedInterestCategories category_ids:vector<int32> = Ok;
 
+//@description Changes the newsfeed tab selected by the user. Must be called only if the user explicitly selected the tab
+//@is_selected Pass true if the recommended newsfeed was selected; pass false if the newsfeed returned by getNewsfeed was selected
+setNewsfeedRecommendedTabSelected is_selected:Bool = Ok;
+
 //@description Informs the server whether a recommended message from the newsfeed is interesting to the current user. The information is used to improve recommendations
 //@chat_id Identifier of the channel chat that sent the message
 //@message_id Identifier of the message

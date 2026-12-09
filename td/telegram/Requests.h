@@ -594,6 +594,8 @@ class Requests {
 
   void on_request(uint64 id, td_api::setNewsfeedInterestCategories &request);
 
+  void on_request(uint64 id, const td_api::setNewsfeedRecommendedTabSelected &request);
+
   void on_request(uint64 id, const td_api::setNewsfeedMessageInterest &request);
 
   void on_request(uint64 id, td_api::sendNewsfeedEvent &request);
