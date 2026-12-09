@@ -66,11 +66,21 @@ class GetFeedQuery final : public Td::ResultHandler {
     auto ptr = result_ptr.move_as_ok();
     LOG(INFO) << "Receive result for GetFeedQuery: " << to_string(ptr);
     switch (ptr->get_id()) {
-      case telegram_api::feed_feedMessagesNotModified::ID:
+      case telegram_api::feed_feedMessagesNotModified::ID: {
+        auto feed_messages = telegram_api::move_object_as<telegram_api::feed_feedMessagesNotModified>(ptr);
+        if (dialog_filter_id_ == DialogFilterId()) {
+          td_->news_feed_manager_->on_get_news_feed_settings(std::move(feed_messages->settings_));
+        }
         return on_error(Status::Error(500, "Receive unexpected response"));
-      case telegram_api::feed_feedMessages::ID:
-        return td_->news_feed_manager_->get_channel_differences_if_needed(
-            dialog_filter_id_, telegram_api::move_object_as<telegram_api::feed_feedMessages>(ptr), std::move(promise_));
+      }
+      case telegram_api::feed_feedMessages::ID: {
+        auto feed_messages = telegram_api::move_object_as<telegram_api::feed_feedMessages>(ptr);
+        if (dialog_filter_id_ == DialogFilterId()) {
+          td_->news_feed_manager_->on_get_news_feed_settings(std::move(feed_messages->settings_));
+        }
+        return td_->news_feed_manager_->get_channel_differences_if_needed(dialog_filter_id_, std::move(feed_messages),
+                                                                          std::move(promise_));
+      }
       default:
         UNREACHABLE();
     }
