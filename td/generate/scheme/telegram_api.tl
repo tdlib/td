@@ -376,7 +376,7 @@ updateReadHistoryInbox#9e84bc99 flags:# folder_id:flags.0?int peer:Peer top_msg_
 updateReadHistoryOutbox#2f2f21bf peer:Peer max_id:int pts:int pts_count:int = Update;
 updateWebPage#7f891213 webpage:WebPage pts:int pts_count:int = Update;
 updateReadMessagesContents#f8227181 flags:# messages:Vector<int> pts:int pts_count:int date:flags.0?int = Update;
-updateChannelTooLong#f4e4e5a flags:# channel_id:long pts:flags.0?int last_msg_id:flags.1?int last_msg_date:flags.1?int = Update;
+updateChannelTooLong#97926e24 flags:# channel_id:long pts:flags.0?int last_msg_id:flags.1?int last_msg_date:flags.1?int last_message:flags.2?Message = Update;
 updateChannel#635b4c09 channel_id:long = Update;
 updateNewChannelMessage#62ba04d9 message:Message pts:int pts_count:int = Update;
 updateReadChannelInbox#922e6e10 flags:# folder_id:flags.0?int channel_id:long max_id:int still_unread_count:int pts:int = Update;
@@ -532,6 +532,8 @@ updateBotProfileWidgetQuery#a9e0f526 flags:# query_id:long query_type:WidgetQuer
 updateBotProfileWidgetData#e8c61aa8 bot_id:long chat_data:string = Update;
 updateBotProfileWidget#8ecbfbed flags:# bot_id:long widget:flags.0?BotProfileWidget = Update;
 updateReadFeed#74585fb1 flags:# filter_id:int max_position:FeedPosition unread_count:flags.0?int unread_muted_count:flags.0?int = Update;
+updateSimBindState#c5adbac5 state:account.SimBindState = Update;
+updateForYouSettings#b61725ae settings:FeedSettings = Update;
 
 updates.state#a56c2a3e pts:int qts:int date:int seq:int unread_count:int = updates.State;
 
@@ -2460,8 +2462,8 @@ botProfileWidget#7c1a8022 flags:# can_query:flags.0?true background_query:flags.
 
 feedPosition#5059dc73 date:int peer:Peer id:int = FeedPosition;
 
-feed.feedMessagesNotModified#db1a3503 = feed.FeedMessages;
-feed.feedMessages#dcf754b9 flags:# max_position:flags.0?FeedPosition min_position:flags.1?FeedPosition read_max_position:flags.2?FeedPosition messages:Vector<Message> chats:Vector<Chat> users:Vector<User> = feed.FeedMessages;
+feed.feedMessagesNotModified#c7a196e2 settings:FeedSettings = feed.FeedMessages;
+feed.feedMessages#b5704d14 flags:# settings:FeedSettings max_position:flags.0?FeedPosition min_position:flags.1?FeedPosition read_max_position:flags.2?FeedPosition messages:Vector<Message> chats:Vector<Chat> users:Vector<User> = feed.FeedMessages;
 
 feedItemMessage#7e73b3a5 message:Message = FeedItem;
 feedItemMessageGroup#652f4c71 messages:Vector<Message> = FeedItem;
@@ -2478,13 +2480,32 @@ inputFeedEvent#6f89170e peer:InputPeer msg_id:int action:string surface:string f
 
 voipModel#1736aece document:Document version:int = VoipModel;
 
-walletStakingInfo#77f36bf3 flags:# halted:flags.0?true deposits_closed:flags.1?true apr:double staked:long available:long pending_ton:long round_closes_at:int = wallet.StakingInfo;
+walletStakingInfo#d90a0d4a flags:# halted:flags.0?true deposits_closed:flags.1?true apr:double staked:long available:long pending_ton:long round_closes_at:int daily_profit:flags.2?long monthly_profit:flags.3?long earned_total:flags.4?long = wallet.StakingInfo;
 
 walletStakingPrepared#3ea23faf destination:string value:long body:bytes = wallet.StakingPrepared;
 
 walletStakingActionDeposit#55b9ed3b = WalletStakingAction;
 walletStakingActionWithdraw#f18bd73 = WalletStakingAction;
 walletStakingActionWithdrawPending#34e46ca8 = WalletStakingAction;
+
+inputSimInfo#aa73cfff flags:# ambiguous:flags.1?true subscription_id:flags.0?int carrier:flags.2?string ios_token:flags.3?string = InputSimInfo;
+
+inputSimBindDiagnosticSubscription#24ece61c flags:# subscription_id:int slot_index:flags.0?int sim_state:flags.1?int home_mcc_mnc:flags.2?string = InputSimBindDiagnosticSubscription;
+
+inputSimBindDiagnosticEvent#ca57b6f6 flags:# sim_present:flags.11?true sim_changed:flags.12?true event_id:string correlation_id:flags.14?string trigger:string network:string client_date:int subscriptions:flags.0?Vector<InputSimBindDiagnosticSubscription> active_subscription_count:flags.1?int background_seconds:flags.2?int check_duration_ms:flags.3?int reason:flags.4?string ui_event:flags.5?string local_bound_subscription_id:flags.6?int code_entry:flags.7?string retriever_result:flags.8?string retriever_error:flags.15?string cached_state_age_seconds:flags.9?int last_server_outcome:flags.10?string sim:flags.13?InputSimInfo = InputSimBindDiagnosticEvent;
+
+account.simBindState#ea80490 flags:# bound:flags.0?true primary:flags.1?true weak:flags.2?true required:flags.4?true restricted:flags.5?true until_date:flags.3?int = account.SimBindState;
+
+feedSourcesSettings#13e71cbc flags:# exclude_archive:flags.0?true filter_ids:flags.1?Vector<int> = FeedSourcesSettings;
+
+feedSettings#721251fe flags:# exclude_archive:flags.0?true open_added:flags.1?true expanded_view:flags.4?true filter_ids:Vector<int> for_you_translate_to_lang:flags.2?string for_you_do_not_translate_langs:flags.3?Vector<string> = FeedSettings;
+
+inputFeedPost#86083459 peer:InputPeer msg_id:int = InputFeedPost;
+inputFeedPostText#ebbccfce text:TextWithEntities = InputFeedPost;
+
+feed.hiddenChannel#b1e5b0c4 peer:Peer hidden_at:int = feed.HiddenChannel;
+
+feed.hiddenChannels#a5c48fa count:int items:Vector<feed.HiddenChannel> chats:Vector<Chat> users:Vector<User> next_offset:string = feed.HiddenChannels;
 
 ---functions---
 
@@ -2659,6 +2680,7 @@ account.getWebBrowserSettings#56655768 hash:long = account.WebBrowserSettings;
 account.updateWebBrowserSettings#9adf82fe flags:# open_external_browser:flags.0?true display_close_button:flags.1?true = account.WebBrowserSettings;
 account.toggleWebBrowserSettingsException#60ed4229 flags:# delete:flags.1?true open_external_browser:flags.0?Bool url:string = Updates;
 account.deleteWebBrowserSettingsExceptions#86a0765d = account.WebBrowserSettings;
+account.reportSimBindDiagnostics#12573e2 events:Vector<InputSimBindDiagnosticEvent> = Updates;
 
 users.getUsers#d91a548 id:Vector<InputUser> = Vector<User>;
 users.getFullUser#b60f5918 id:InputUser = users.UserFull;
@@ -3407,7 +3429,7 @@ wallet.getStakingInfo#a75d90fb = wallet.StakingInfo;
 wallet.stake#321d6b4f flags:# stake_all:flags.0?true amount:long = wallet.StakingPrepared;
 wallet.unstake#f46f432c flags:# withdraw_all:flags.0?true amount:long = wallet.StakingPrepared;
 
-feed.getFeed#7e76d7d3 flags:# offset_to_max_read:flags.3?true filter_id:int offset_position:flags.0?FeedPosition add_offset:int limit:int max_position:flags.1?FeedPosition min_position:flags.2?FeedPosition hash:long = feed.FeedMessages;
+feed.getFeed#9be28f71 flags:# offset_to_max_read:flags.3?true filter_id:int settings:flags.4?FeedSourcesSettings offset_position:flags.0?FeedPosition add_offset:int limit:int max_position:flags.1?FeedPosition min_position:flags.2?FeedPosition hash:long = feed.FeedMessages;
 feed.readFeed#b436c1ff filter_id:int max_position:FeedPosition = Updates;
 feed.getForYou#33b8e5eb flags:# refresh:flags.1?true query:flags.0?string limit:int = feed.ForYouFeed;
 feed.getInterestCategories#ba7a1dba hash:long = feed.InterestCategories;
@@ -3415,3 +3437,10 @@ feed.setInterestCategories#9f2958dc category_ids:Vector<int> = Bool;
 feed.likePost#1b4b627e peer:InputPeer msg_id:int = Bool;
 feed.dislikePost#4d70175c peer:InputPeer msg_id:int = Bool;
 feed.getSponsoredMessages#87af16d4 flags:# for_you:flags.0?true = messages.SponsoredMessages;
+feed.getSettings#c840bdc7 = FeedSettings;
+feed.setSelectedTab#fc22dbd8 open_added:Bool = FeedSettings;
+feed.setExpandedView#d09bf9b7 expanded_view:Bool = FeedSettings;
+feed.setForYouSettings#de270467 flags:# translate_to_lang:flags.0?string do_not_translate_langs:flags.1?Vector<string> = FeedSettings;
+feed.translatePosts#e6d7795e posts:Vector<InputFeedPost> to_lang:string = messages.TranslatedText;
+feed.getHiddenChannels#ed7bf82b flags:# query:flags.0?string offset:string limit:int = feed.HiddenChannels;
+feed.setChannelHidden#1e9646f1 channel:InputChannel hidden:Bool = Bool;

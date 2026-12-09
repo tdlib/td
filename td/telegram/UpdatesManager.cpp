@@ -2669,7 +2669,7 @@ void UpdatesManager::on_pending_updates(vector<tl_object_ptr<telegram_api::Updat
                   }
                 }
                 update = telegram_api::make_object<telegram_api::updateChannelTooLong>(
-                    flags, channel_id.get(), pts, last_message_id, last_message_date);
+                    flags, channel_id.get(), pts, last_message_id, last_message_date, nullptr);
                 continue;
               }
             }
@@ -5326,6 +5326,14 @@ void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateReadFeed> updat
 // unsupported updates
 
 void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateNewStoryReaction> update, Promise<Unit> &&promise) {
+  promise.set_value(Unit());
+}
+
+void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateSimBindState> update, Promise<Unit> &&promise) {
+  promise.set_value(Unit());
+}
+
+void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateForYouSettings> update, Promise<Unit> &&promise) {
   promise.set_value(Unit());
 }
 

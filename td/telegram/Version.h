@@ -10,7 +10,7 @@
 
 namespace td {
 
-constexpr int32 MTPROTO_LAYER = 236;
+constexpr int32 MTPROTO_LAYER = 238;
 
 enum class Version : int32 {
   Initial,  // 0

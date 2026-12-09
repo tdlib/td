@@ -52,8 +52,8 @@ class GetFeedQuery final : public Td::ResultHandler {
             bool offset_to_max_read, int32 offset, int32 limit) {
     dialog_filter_id_ = dialog_filter_id;
     send_query(G()->net_query_creator().create(telegram_api::feed_getFeed(0, offset_to_max_read, dialog_filter_id.get(),
-                                                                          std::move(offset_position), offset, limit,
-                                                                          nullptr, nullptr, 0)));
+                                                                          nullptr, std::move(offset_position), offset,
+                                                                          limit, nullptr, nullptr, 0)));
   }
 
   void on_result(BufferSlice packet) final {
