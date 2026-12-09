@@ -13599,9 +13599,6 @@ getNewsfeedInterestCategories = NewsfeedInterestCategories;
 //@category_ids Identifiers of the chosen interest categories; replaces the previously chosen categories
 setNewsfeedInterestCategories category_ids:vector<int32> = Ok;
 
-//@description Returns settings of the newsfeed
-getNewsfeedSettings = NewsfeedSettings;
-
 //@description Informs the server whether a recommended message from the newsfeed is interesting to the current user. The information is used to improve recommendations
 //@chat_id Identifier of the channel chat that sent the message
 //@message_id Identifier of the message

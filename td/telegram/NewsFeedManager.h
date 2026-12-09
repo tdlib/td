@@ -35,6 +35,8 @@ class NewsFeedManager final : public Actor {
  public:
   NewsFeedManager(Td *td, ActorShared<> parent);
 
+  void on_authorization_success();
+
   void get_news_feed(int32 chat_folder_id, td_api::object_ptr<td_api::newsfeedPosition> &&from_position,
                      bool from_read_position, int32 offset, int32 limit,
                      Promise<td_api::object_ptr<td_api::messages>> &&promise);
@@ -59,13 +61,9 @@ class NewsFeedManager final : public Actor {
 
   void set_news_feed_interest_categories(vector<int32> &&category_ids, Promise<Unit> &&promise);
 
-  void get_news_feed_settings(Promise<td_api::object_ptr<td_api::newsfeedSettings>> &&promise);
-
   void reload_news_feed_settings();
 
   void on_get_news_feed_settings(telegram_api::object_ptr<telegram_api::feedSettings> &&settings);
-
-  td_api::object_ptr<td_api::newsfeedSettings> get_newsfeed_settings_object() const;
 
   void set_news_feed_message_interest(MessageFullId message_full_id, bool is_interesting, Promise<Unit> &&promise);
 
@@ -177,6 +175,8 @@ class NewsFeedManager final : public Actor {
 
   void save_news_feed_settings() const;
 
+  td_api::object_ptr<td_api::newsfeedSettings> get_newsfeed_settings_object() const;
+
   td_api::object_ptr<td_api::updateNewsfeedSettings> get_update_newsfeed_settings_object() const;
 
   struct Recommendation {
@@ -206,7 +206,6 @@ class NewsFeedManager final : public Actor {
   std::unordered_map<DialogFilterId, ReadState, DialogFilterIdHash> read_states_;
 
   NewsFeedSettings news_feed_settings_;
-  bool have_news_feed_settings_ = false;
 
   vector<Recommendation> recommendations_;  // the most recent recommendations are at the end
 

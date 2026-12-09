@@ -20,6 +20,7 @@
 #include "td/telegram/net/DcId.h"
 #include "td/telegram/net/NetQueryDispatcher.h"
 #include "td/telegram/NewPasswordState.h"
+#include "td/telegram/NewsFeedManager.h"
 #include "td/telegram/NotificationManager.h"
 #include "td/telegram/NotificationSettingsManager.h"
 #include "td/telegram/OnlineManager.h"
@@ -1556,6 +1557,7 @@ void AuthManager::on_get_authorization(tl_object_ptr<telegram_api::auth_Authoriz
   td_->attach_menu_manager_->init();
   td_->dialog_filter_manager_->on_authorization_success();  // must be after MessagesManager::on_authorization_success()
                                                             // to have folders created
+  td_->news_feed_manager_->on_authorization_success();
   td_->notification_manager_->init();
   td_->notification_settings_manager_->init();
   td_->online_manager_->init();

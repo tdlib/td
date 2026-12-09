@@ -148,11 +148,10 @@ class GetForYouQuery final : public Td::ResultHandler {
 };
 
 class GetFeedSettingsQuery final : public Td::ResultHandler {
-  Promise<td_api::object_ptr<td_api::newsfeedSettings>> promise_;
+  Promise<Unit> promise_;
 
  public:
-  explicit GetFeedSettingsQuery(Promise<td_api::object_ptr<td_api::newsfeedSettings>> &&promise)
-      : promise_(std::move(promise)) {
+  explicit GetFeedSettingsQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
   }
 
   void send() {
@@ -168,7 +167,7 @@ class GetFeedSettingsQuery final : public Td::ResultHandler {
     auto ptr = result_ptr.move_as_ok();
     LOG(INFO) << "Receive result for GetFeedSettingsQuery: " << to_string(ptr);
     td_->news_feed_manager_->on_get_news_feed_settings(std::move(ptr));
-    promise_.set_value(td_->news_feed_manager_->get_newsfeed_settings_object());
+    promise_.set_value(Unit());
   }
 
   void on_error(Status status) final {
@@ -305,6 +304,13 @@ NewsFeedManager::NewsFeedManager(Td *td, ActorShared<> parent) : td_(td), parent
 
 void NewsFeedManager::start_up() {
   load_news_feed_settings();
+}
+
+void NewsFeedManager::on_authorization_success() {
+  if (td_->auth_manager_->is_bot()) {
+    return;
+  }
+  send_closure(G()->td(), &Td::send_update, get_update_newsfeed_settings_object());
 }
 
 void NewsFeedManager::tear_down() {
@@ -556,29 +562,25 @@ void NewsFeedManager::set_news_feed_interest_categories(vector<int32> &&category
   td_->create_handler<SetInterestCategoriesQuery>(std::move(promise))->send(std::move(category_ids));
 }
 
-void NewsFeedManager::get_news_feed_settings(Promise<td_api::object_ptr<td_api::newsfeedSettings>> &&promise) {
-  td_->create_handler<GetFeedSettingsQuery>(std::move(promise))->send();
-}
-
 void NewsFeedManager::reload_news_feed_settings() {
   if (!td_->option_manager_->get_option_boolean("is_newsfeed_available")) {
     return;
   }
-  get_news_feed_settings(PromiseCreator::lambda([](Result<td_api::object_ptr<td_api::newsfeedSettings>> result) {
+  auto promise = PromiseCreator::lambda([](Result<Unit> result) {
     if (result.is_error()) {
       LOG(INFO) << "Failed to reload newsfeed settings: " << result.error();
     }
-  }));
+  });
+  td_->create_handler<GetFeedSettingsQuery>(std::move(promise))->send();
 }
 
 void NewsFeedManager::on_get_news_feed_settings(telegram_api::object_ptr<telegram_api::feedSettings> &&settings) {
   NewsFeedSettings news_feed_settings(std::move(settings));
-  if (have_news_feed_settings_ && news_feed_settings_ == news_feed_settings) {
+  if (news_feed_settings_ == news_feed_settings) {
     return;
   }
   LOG(INFO) << "Receive " << news_feed_settings;
   news_feed_settings_ = std::move(news_feed_settings);
-  have_news_feed_settings_ = true;
   save_news_feed_settings();
   send_closure(G()->td(), &Td::send_update, get_update_newsfeed_settings_object());
 }
@@ -593,16 +595,13 @@ void NewsFeedManager::load_news_feed_settings() {
   }
 
   auto log_event_string = G()->td_db()->get_binlog_pmc()->get(get_news_feed_settings_database_key());
-  if (log_event_string.empty()) {
-    return;
+  if (!log_event_string.empty()) {
+    auto status = log_event_parse(news_feed_settings_, log_event_string);
+    if (status.is_error()) {
+      LOG(ERROR) << "Failed to parse newsfeed settings from binlog: " << status;
+      news_feed_settings_ = NewsFeedSettings();
+    }
   }
-  auto status = log_event_parse(news_feed_settings_, log_event_string);
-  if (status.is_error()) {
-    LOG(ERROR) << "Failed to parse newsfeed settings from binlog: " << status;
-    news_feed_settings_ = NewsFeedSettings();
-    return;
-  }
-  have_news_feed_settings_ = true;
   send_closure(G()->td(), &Td::send_update, get_update_newsfeed_settings_object());
 }
 
@@ -761,9 +760,11 @@ td_api::object_ptr<td_api::updateNewsfeedReadPosition> NewsFeedManager::get_upda
 }
 
 void NewsFeedManager::get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const {
-  if (have_news_feed_settings_) {
-    updates.push_back(get_update_newsfeed_settings_object());
+  if (td_->auth_manager_->is_bot()) {
+    return;
   }
+
+  updates.push_back(get_update_newsfeed_settings_object());
   for (const auto &it : read_states_) {
     updates.push_back(get_update_news_feed_read_position_object(it.first, it.second));
   }
