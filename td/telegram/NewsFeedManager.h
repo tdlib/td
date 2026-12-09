@@ -72,6 +72,9 @@ class NewsFeedManager final : public Actor {
                                                       vector<string> &&do_not_translate_language_codes,
                                                       Promise<Unit> &&promise);
 
+  void get_news_feed_hidden_chats(const string &query, const string &offset, int32 limit,
+                                  Promise<td_api::object_ptr<td_api::newsfeedHiddenChats>> &&promise);
+
   void reload_news_feed_settings();
 
   void on_get_news_feed_settings(telegram_api::object_ptr<telegram_api::feedSettings> &&settings);
@@ -104,6 +107,7 @@ class NewsFeedManager final : public Actor {
  private:
   static constexpr int32 MAX_GET_NEWS_FEED = 100;
   static constexpr int32 MAX_GET_RECOMMENDED_NEWS_FEED = 200;
+  static constexpr int32 MAX_GET_NEWS_FEED_HIDDEN_CHATS = 100;
   static constexpr size_t MAX_SAVED_RECOMMENDATIONS = 100;
   static constexpr size_t MAX_PENDING_FEED_EVENTS = 100;
   static constexpr double FEED_EVENTS_SEND_DELAY = 5.0;

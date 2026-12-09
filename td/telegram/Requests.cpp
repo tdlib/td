@@ -3928,6 +3928,15 @@ void Requests::on_request(uint64 id, td_api::setRecommendedNewsfeedTranslationSe
       request.language_code_, std::move(request.do_not_translate_language_codes_), std::move(promise));
 }
 
+void Requests::on_request(uint64 id, td_api::getNewsfeedHiddenChats &request) {
+  CHECK_IS_USER();
+  CLEAN_INPUT_STRING(request.query_);
+  CLEAN_INPUT_STRING(request.offset_);
+  CREATE_REQUEST_PROMISE();
+  td_->news_feed_manager_->get_news_feed_hidden_chats(request.query_, request.offset_, request.limit_,
+                                                      std::move(promise));
+}
+
 void Requests::on_request(uint64 id, const td_api::setNewsfeedMessageInterest &request) {
   CHECK_IS_USER();
   CREATE_OK_REQUEST_PROMISE();

@@ -262,6 +262,55 @@ class SetForYouSettingsQuery final : public Td::ResultHandler {
   }
 };
 
+class GetHiddenChannelsQuery final : public Td::ResultHandler {
+  Promise<td_api::object_ptr<td_api::newsfeedHiddenChats>> promise_;
+
+ public:
+  explicit GetHiddenChannelsQuery(Promise<td_api::object_ptr<td_api::newsfeedHiddenChats>> &&promise)
+      : promise_(std::move(promise)) {
+  }
+
+  void send(const string &query, const string &offset, int32 limit) {
+    send_query(G()->net_query_creator().create(telegram_api::feed_getHiddenChannels(0, query, offset, limit)));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::feed_getHiddenChannels>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    auto ptr = result_ptr.move_as_ok();
+    LOG(INFO) << "Receive result for GetHiddenChannelsQuery: " << to_string(ptr);
+    td_->user_manager_->on_get_users(std::move(ptr->users_), "GetHiddenChannelsQuery");
+    td_->chat_manager_->on_get_chats(std::move(ptr->chats_), "GetHiddenChannelsQuery");
+
+    auto total_count = ptr->count_;
+    if (total_count < static_cast<int32>(ptr->items_.size())) {
+      LOG(ERROR) << "Receive " << ptr->items_.size() << " hidden channels with total count " << total_count;
+      total_count = static_cast<int32>(ptr->items_.size());
+    }
+    vector<td_api::object_ptr<td_api::newsfeedHiddenChat>> chats;
+    for (auto &item : ptr->items_) {
+      DialogId dialog_id(item->peer_);
+      if (dialog_id.get_type() != DialogType::Channel) {
+        LOG(ERROR) << "Receive " << to_string(item);
+        total_count--;
+        continue;
+      }
+      td_->dialog_manager_->force_create_dialog(dialog_id, "GetHiddenChannelsQuery", true);
+      chats.push_back(td_api::make_object<td_api::newsfeedHiddenChat>(
+          td_->dialog_manager_->get_chat_id_object(dialog_id, "newsfeedHiddenChat"), item->hidden_at_));
+    }
+    promise_.set_value(
+        td_api::make_object<td_api::newsfeedHiddenChats>(total_count, std::move(chats), std::move(ptr->next_offset_)));
+  }
+
+  void on_error(Status status) final {
+    promise_.set_error(std::move(status));
+  }
+};
+
 class GetInterestCategoriesQuery final : public Td::ResultHandler {
   Promise<td_api::object_ptr<td_api::newsfeedInterestCategories>> promise_;
 
@@ -672,6 +721,12 @@ void NewsFeedManager::set_news_feed_sources(bool exclude_archived_chats, const v
       });
   td_->create_handler<GetFeedQuery>(std::move(query_promise))
       ->send(DialogFilterId(), std::move(settings), nullptr, false, 0, 1);
+}
+
+void NewsFeedManager::get_news_feed_hidden_chats(const string &query, const string &offset, int32 limit,
+                                                 Promise<td_api::object_ptr<td_api::newsfeedHiddenChats>> &&promise) {
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false, MAX_GET_NEWS_FEED_HIDDEN_CHATS, true));
+  td_->create_handler<GetHiddenChannelsQuery>(std::move(promise))->send(query, offset, limit);
 }
 
 void NewsFeedManager::set_news_feed_recommended_tab_selected(bool is_selected, Promise<Unit> &&promise) {

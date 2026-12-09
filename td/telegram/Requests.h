@@ -602,6 +602,8 @@ class Requests {
 
   void on_request(uint64 id, td_api::setRecommendedNewsfeedTranslationSettings &request);
 
+  void on_request(uint64 id, td_api::getNewsfeedHiddenChats &request);
+
   void on_request(uint64 id, const td_api::setNewsfeedMessageInterest &request);
 
   void on_request(uint64 id, td_api::sendNewsfeedEvent &request);

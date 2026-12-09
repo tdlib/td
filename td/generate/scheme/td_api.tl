@@ -4129,6 +4129,17 @@ newsfeedInterestCategories categories:vector<newsfeedInterestCategory> selected_
 //@recommended_newsfeed_do_not_translate_language_codes Language codes of languages, messages in which must not be translated automatically in the recommended newsfeed
 newsfeedSettings exclude_archived_chats:Bool chat_folder_ids:vector<int32> is_recommended_newsfeed_selected:Bool use_expanded_view:Bool recommended_newsfeed_translation_language_code:string recommended_newsfeed_do_not_translate_language_codes:vector<string> = NewsfeedSettings;
 
+//@description Describes a channel chat hidden from the recommended newsfeed
+//@chat_id Chat identifier of the channel
+//@hide_date Point in time (Unix timestamp) when the chat was hidden
+newsfeedHiddenChat chat_id:int53 hide_date:int32 = NewsfeedHiddenChat;
+
+//@description Contains a list of channel chats hidden from the recommended newsfeed
+//@total_count Approximate total number of chats found
+//@chats List of the hidden chats
+//@next_offset The offset for the next request. If empty, then there are no more results
+newsfeedHiddenChats total_count:int32 chats:vector<newsfeedHiddenChat> next_offset:string = NewsfeedHiddenChats;
+
 
 //@class NewsfeedAction @description Describes an action with a message or a chat from the newsfeed that can't be observed by the server
 
@@ -13616,6 +13627,12 @@ setNewsfeedExpandedView use_expanded_view:Bool = Ok;
 //@language_code Language code of the language to which messages must be translated automatically; pass an empty string to disable automatic translation
 //@do_not_translate_language_codes Language codes of languages, messages in which must not be translated automatically; replaces the previous list
 setRecommendedNewsfeedTranslationSettings language_code:string do_not_translate_language_codes:vector<string> = Ok;
+
+//@description Returns the list of channel chats hidden from the recommended newsfeed in reverse chronological order of their hiding
+//@query Query to search for in titles and usernames of the chats; pass an empty string to return all hidden chats
+//@offset Offset of the first entry to return as received from the previous request; use empty string to get the first chunk of results
+//@limit The maximum number of chats to be returned; up to 100
+getNewsfeedHiddenChats query:string offset:string limit:int32 = NewsfeedHiddenChats;
 
 //@description Informs the server whether a recommended message from the newsfeed is interesting to the current user. The information is used to improve recommendations
 //@chat_id Identifier of the channel chat that sent the message
