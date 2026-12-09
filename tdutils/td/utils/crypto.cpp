@@ -946,7 +946,7 @@ void md5(Slice input, MutableSlice output) {
 
 static void pbkdf2_impl(Slice password, Slice salt, int iteration_count, MutableSlice dest, const EVP_MD *evp_md) {
   CHECK(evp_md != nullptr);
-  int hash_size = EVP_MD_size(evp_md);
+  auto hash_size = EVP_MD_size(evp_md);
   CHECK(dest.size() == static_cast<size_t>(hash_size));
   CHECK(iteration_count > 0);
 #if OPENSSL_VERSION_NUMBER < 0x10000000L
@@ -1210,7 +1210,7 @@ Status create_openssl_error(int code, Slice message) {
   StringBuilder sb(result.as_slice());
 
   sb << message;
-  while (unsigned long error_code = ERR_get_error()) {
+  while (auto error_code = ERR_get_error()) {
     char error_buf[1024];
     ERR_error_string_n(error_code, error_buf, sizeof(error_buf));
     Slice error(error_buf, std::strlen(error_buf));

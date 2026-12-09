@@ -143,7 +143,7 @@ X509_STORE *load_system_certificate_store() {
 
 #if OPENSSL_VERSION_NUMBER >= 0x10100000L && OPENSSL_VERSION_NUMBER < 0x40000000L
   auto objects = X509_STORE_get0_objects(store);
-  cert_count = objects == nullptr ? 0 : sk_X509_OBJECT_num(objects);
+  cert_count = objects == nullptr ? 0 : narrow_cast<int32>(sk_X509_OBJECT_num(objects));
 #else
   cert_count = -1;
 #endif
@@ -169,7 +169,7 @@ Result<SslCtxPtr> do_create_ssl_ctx(CSlice cert_file, SslCtx::VerifyPeer verify_
     return create_openssl_error(-7, "Failed to create an SSL context");
   }
   auto ssl_ctx_ptr = SslCtxPtr(ssl_ctx, SSL_CTX_free);
-  long options = 0;
+  auto options = SSL_CTX_get_options(ssl_ctx);
 #ifdef SSL_OP_NO_SSLv2
   options |= SSL_OP_NO_SSLv2;
 #endif
