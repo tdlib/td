@@ -20,6 +20,7 @@
 #include "td/telegram/MessagesManager.h"
 #include "td/telegram/misc.h"
 #include "td/telegram/NewsFeedAction.h"
+#include "td/telegram/NewsFeedSettings.hpp"
 #include "td/telegram/ServerMessageId.h"
 #include "td/telegram/Td.h"
 #include "td/telegram/TdDb.h"
@@ -291,6 +292,10 @@ class ReportFeedEventsQuery final : public Td::ResultHandler {
 NewsFeedManager::NewsFeedManager(Td *td, ActorShared<> parent) : td_(td), parent_(std::move(parent)) {
 }
 
+void NewsFeedManager::start_up() {
+  load_news_feed_settings();
+}
+
 void NewsFeedManager::tear_down() {
   parent_.reset();
 }
@@ -552,7 +557,36 @@ void NewsFeedManager::on_get_news_feed_settings(telegram_api::object_ptr<telegra
   LOG(INFO) << "Receive " << news_feed_settings;
   news_feed_settings_ = std::move(news_feed_settings);
   have_news_feed_settings_ = true;
+  save_news_feed_settings();
   send_closure(G()->td(), &Td::send_update, get_update_newsfeed_settings_object());
+}
+
+string NewsFeedManager::get_news_feed_settings_database_key() {
+  return "newsfeed_settings";
+}
+
+void NewsFeedManager::load_news_feed_settings() {
+  if (!td_->auth_manager_->is_authorized() || td_->auth_manager_->is_bot()) {
+    return;
+  }
+
+  auto log_event_string = G()->td_db()->get_binlog_pmc()->get(get_news_feed_settings_database_key());
+  if (log_event_string.empty()) {
+    return;
+  }
+  auto status = log_event_parse(news_feed_settings_, log_event_string);
+  if (status.is_error()) {
+    LOG(ERROR) << "Failed to parse newsfeed settings from binlog: " << status;
+    news_feed_settings_ = NewsFeedSettings();
+    return;
+  }
+  have_news_feed_settings_ = true;
+  send_closure(G()->td(), &Td::send_update, get_update_newsfeed_settings_object());
+}
+
+void NewsFeedManager::save_news_feed_settings() const {
+  G()->td_db()->get_binlog_pmc()->set(get_news_feed_settings_database_key(),
+                                      log_event_store(news_feed_settings_, false).as_slice().str());
 }
 
 td_api::object_ptr<td_api::newsfeedSettings> NewsFeedManager::get_newsfeed_settings_object() const {

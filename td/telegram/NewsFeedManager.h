@@ -95,6 +95,8 @@ class NewsFeedManager final : public Actor {
   static constexpr size_t MAX_PENDING_FEED_EVENTS = 100;
   static constexpr double FEED_EVENTS_SEND_DELAY = 5.0;
 
+  void start_up() final;
+
   void tear_down() final;
 
   void timeout_expired() final;
@@ -164,6 +166,12 @@ class NewsFeedManager final : public Actor {
 
   td_api::object_ptr<td_api::updateNewsfeedReadPosition> get_update_news_feed_read_position_object(
       DialogFilterId dialog_filter_id, const ReadState &read_state) const;
+
+  static string get_news_feed_settings_database_key();
+
+  void load_news_feed_settings();
+
+  void save_news_feed_settings() const;
 
   td_api::object_ptr<td_api::updateNewsfeedSettings> get_update_newsfeed_settings_object() const;
 
