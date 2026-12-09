@@ -231,6 +231,36 @@ class SetFeedExpandedViewQuery final : public Td::ResultHandler {
   }
 };
 
+class SetForYouSettingsQuery final : public Td::ResultHandler {
+  Promise<Unit> promise_;
+
+ public:
+  explicit SetForYouSettingsQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
+  }
+
+  void send(const string &language_code, vector<string> &&do_not_translate_language_codes) {
+    send_query(G()->net_query_creator().create(
+        telegram_api::feed_setForYouSettings(telegram_api::feed_setForYouSettings::DO_NOT_TRANSLATE_LANGS_MASK,
+                                             language_code, std::move(do_not_translate_language_codes))));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::feed_setForYouSettings>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    auto ptr = result_ptr.move_as_ok();
+    LOG(INFO) << "Receive result for SetForYouSettingsQuery: " << to_string(ptr);
+    td_->news_feed_manager_->on_get_news_feed_settings(std::move(ptr));
+    promise_.set_value(Unit());
+  }
+
+  void on_error(Status status) final {
+    promise_.set_error(std::move(status));
+  }
+};
+
 class GetInterestCategoriesQuery final : public Td::ResultHandler {
   Promise<td_api::object_ptr<td_api::newsfeedInterestCategories>> promise_;
 
@@ -624,6 +654,13 @@ void NewsFeedManager::set_news_feed_recommended_tab_selected(bool is_selected, P
 
 void NewsFeedManager::set_news_feed_expanded_view(bool use_expanded_view, Promise<Unit> &&promise) {
   td_->create_handler<SetFeedExpandedViewQuery>(std::move(promise))->send(use_expanded_view);
+}
+
+void NewsFeedManager::set_recommended_news_feed_translation_settings(const string &language_code,
+                                                                     vector<string> &&do_not_translate_language_codes,
+                                                                     Promise<Unit> &&promise) {
+  td_->create_handler<SetForYouSettingsQuery>(std::move(promise))
+      ->send(language_code, std::move(do_not_translate_language_codes));
 }
 
 void NewsFeedManager::reload_news_feed_settings() {

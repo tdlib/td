@@ -65,6 +65,10 @@ class NewsFeedManager final : public Actor {
 
   void set_news_feed_expanded_view(bool use_expanded_view, Promise<Unit> &&promise);
 
+  void set_recommended_news_feed_translation_settings(const string &language_code,
+                                                      vector<string> &&do_not_translate_language_codes,
+                                                      Promise<Unit> &&promise);
+
   void reload_news_feed_settings();
 
   void on_get_news_feed_settings(telegram_api::object_ptr<telegram_api::feedSettings> &&settings);

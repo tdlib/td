@@ -13607,6 +13607,11 @@ setNewsfeedRecommendedTabSelected is_selected:Bool = Ok;
 //@use_expanded_view Pass true to show messages in the expanded view
 setNewsfeedExpandedView use_expanded_view:Bool = Ok;
 
+//@description Changes settings of automatic translation of messages in the recommended newsfeed
+//@language_code Language code of the language to which messages must be translated automatically; pass an empty string to disable automatic translation
+//@do_not_translate_language_codes Language codes of languages, messages in which must not be translated automatically; replaces the previous list
+setRecommendedNewsfeedTranslationSettings language_code:string do_not_translate_language_codes:vector<string> = Ok;
+
 //@description Informs the server whether a recommended message from the newsfeed is interesting to the current user. The information is used to improve recommendations
 //@chat_id Identifier of the channel chat that sent the message
 //@message_id Identifier of the message

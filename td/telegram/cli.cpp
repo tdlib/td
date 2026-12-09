@@ -4260,6 +4260,12 @@ class CliClient final : public Actor {
       bool use_expanded_view;
       get_args(args, use_expanded_view);
       send_request(td_api::make_object<td_api::setNewsfeedExpandedView>(use_expanded_view));
+    } else if (op == "srnfts") {
+      string language_code;
+      string do_not_translate_language_codes;
+      get_args(args, language_code, do_not_translate_language_codes);
+      send_request(td_api::make_object<td_api::setRecommendedNewsfeedTranslationSettings>(
+          language_code, autosplit_str(do_not_translate_language_codes)));
     } else if (op == "srnf") {
       string limit;
       string query;

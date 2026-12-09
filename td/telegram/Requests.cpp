@@ -3910,6 +3910,17 @@ void Requests::on_request(uint64 id, const td_api::setNewsfeedExpandedView &requ
   td_->news_feed_manager_->set_news_feed_expanded_view(request.use_expanded_view_, std::move(promise));
 }
 
+void Requests::on_request(uint64 id, td_api::setRecommendedNewsfeedTranslationSettings &request) {
+  CHECK_IS_USER();
+  CLEAN_INPUT_STRING(request.language_code_);
+  for (auto &language_code : request.do_not_translate_language_codes_) {
+    CLEAN_INPUT_STRING(language_code);
+  }
+  CREATE_OK_REQUEST_PROMISE();
+  td_->news_feed_manager_->set_recommended_news_feed_translation_settings(
+      request.language_code_, std::move(request.do_not_translate_language_codes_), std::move(promise));
+}
+
 void Requests::on_request(uint64 id, const td_api::setNewsfeedMessageInterest &request) {
   CHECK_IS_USER();
   CREATE_OK_REQUEST_PROMISE();
