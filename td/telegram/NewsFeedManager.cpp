@@ -203,6 +203,34 @@ class SetFeedSelectedTabQuery final : public Td::ResultHandler {
   }
 };
 
+class SetFeedExpandedViewQuery final : public Td::ResultHandler {
+  Promise<Unit> promise_;
+
+ public:
+  explicit SetFeedExpandedViewQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
+  }
+
+  void send(bool expanded_view) {
+    send_query(G()->net_query_creator().create(telegram_api::feed_setExpandedView(expanded_view)));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::feed_setExpandedView>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    auto ptr = result_ptr.move_as_ok();
+    LOG(INFO) << "Receive result for SetFeedExpandedViewQuery: " << to_string(ptr);
+    td_->news_feed_manager_->on_get_news_feed_settings(std::move(ptr));
+    promise_.set_value(Unit());
+  }
+
+  void on_error(Status status) final {
+    promise_.set_error(std::move(status));
+  }
+};
+
 class GetInterestCategoriesQuery final : public Td::ResultHandler {
   Promise<td_api::object_ptr<td_api::newsfeedInterestCategories>> promise_;
 
@@ -592,6 +620,10 @@ void NewsFeedManager::set_news_feed_interest_categories(vector<int32> &&category
 
 void NewsFeedManager::set_news_feed_recommended_tab_selected(bool is_selected, Promise<Unit> &&promise) {
   td_->create_handler<SetFeedSelectedTabQuery>(std::move(promise))->send(!is_selected);
+}
+
+void NewsFeedManager::set_news_feed_expanded_view(bool use_expanded_view, Promise<Unit> &&promise) {
+  td_->create_handler<SetFeedExpandedViewQuery>(std::move(promise))->send(use_expanded_view);
 }
 
 void NewsFeedManager::reload_news_feed_settings() {

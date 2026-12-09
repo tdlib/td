@@ -4256,6 +4256,10 @@ class CliClient final : public Actor {
       bool is_selected;
       get_args(args, is_selected);
       send_request(td_api::make_object<td_api::setNewsfeedRecommendedTabSelected>(is_selected));
+    } else if (op == "snfev") {
+      bool use_expanded_view;
+      get_args(args, use_expanded_view);
+      send_request(td_api::make_object<td_api::setNewsfeedExpandedView>(use_expanded_view));
     } else if (op == "srnf") {
       string limit;
       string query;
