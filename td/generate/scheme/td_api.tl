@@ -12074,6 +12074,9 @@ updateChatFolders chat_folders:vector<chatFolderInfo> main_chat_list_position:in
 //@read_position The new position of the last read message
 updateNewsfeedReadPosition chat_folder_id:int32 read_position:newsfeedPosition = Update;
 
+//@description Settings of the newsfeed have changed @settings The new settings
+updateNewsfeedSettings settings:newsfeedSettings = Update;
+
 //@description The number of online group members has changed. This update with a non-zero number of online group members is sent only for currently opened chats.
 //-There is no guarantee that it is sent just after the number of online users has changed
 //@chat_id Identifier of the chat

@@ -20,7 +20,6 @@
 #include "td/telegram/MessagesManager.h"
 #include "td/telegram/misc.h"
 #include "td/telegram/NewsFeedAction.h"
-#include "td/telegram/NewsFeedSettings.h"
 #include "td/telegram/ServerMessageId.h"
 #include "td/telegram/Td.h"
 #include "td/telegram/TdDb.h"
@@ -156,7 +155,8 @@ class GetFeedSettingsQuery final : public Td::ResultHandler {
 
     auto ptr = result_ptr.move_as_ok();
     LOG(INFO) << "Receive result for GetFeedSettingsQuery: " << to_string(ptr);
-    promise_.set_value(NewsFeedSettings(std::move(ptr)).get_newsfeed_settings_object());
+    td_->news_feed_manager_->on_get_news_feed_settings(std::move(ptr));
+    promise_.set_value(td_->news_feed_manager_->get_newsfeed_settings_object());
   }
 
   void on_error(Status status) final {
@@ -544,6 +544,25 @@ void NewsFeedManager::get_news_feed_settings(Promise<td_api::object_ptr<td_api::
   td_->create_handler<GetFeedSettingsQuery>(std::move(promise))->send();
 }
 
+void NewsFeedManager::on_get_news_feed_settings(telegram_api::object_ptr<telegram_api::feedSettings> &&settings) {
+  NewsFeedSettings news_feed_settings(std::move(settings));
+  if (have_news_feed_settings_ && news_feed_settings_ == news_feed_settings) {
+    return;
+  }
+  LOG(INFO) << "Receive " << news_feed_settings;
+  news_feed_settings_ = std::move(news_feed_settings);
+  have_news_feed_settings_ = true;
+  send_closure(G()->td(), &Td::send_update, get_update_newsfeed_settings_object());
+}
+
+td_api::object_ptr<td_api::newsfeedSettings> NewsFeedManager::get_newsfeed_settings_object() const {
+  return news_feed_settings_.get_newsfeed_settings_object();
+}
+
+td_api::object_ptr<td_api::updateNewsfeedSettings> NewsFeedManager::get_update_newsfeed_settings_object() const {
+  return td_api::make_object<td_api::updateNewsfeedSettings>(get_newsfeed_settings_object());
+}
+
 void NewsFeedManager::set_news_feed_message_interest(MessageFullId message_full_id, bool is_interesting,
                                                      Promise<Unit> &&promise) {
   auto dialog_id = message_full_id.get_dialog_id();
@@ -678,6 +697,9 @@ td_api::object_ptr<td_api::updateNewsfeedReadPosition> NewsFeedManager::get_upda
 }
 
 void NewsFeedManager::get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const {
+  if (have_news_feed_settings_) {
+    updates.push_back(get_update_newsfeed_settings_object());
+  }
   for (const auto &it : read_states_) {
     updates.push_back(get_update_news_feed_read_position_object(it.first, it.second));
   }

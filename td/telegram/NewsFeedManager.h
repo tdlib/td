@@ -11,6 +11,7 @@
 #include "td/telegram/MessageFullId.h"
 #include "td/telegram/MessageId.h"
 #include "td/telegram/MessageSource.h"
+#include "td/telegram/NewsFeedSettings.h"
 #include "td/telegram/ServerMessageId.h"
 #include "td/telegram/td_api.h"
 #include "td/telegram/telegram_api.h"
@@ -59,6 +60,10 @@ class NewsFeedManager final : public Actor {
   void set_news_feed_interest_categories(vector<int32> &&category_ids, Promise<Unit> &&promise);
 
   void get_news_feed_settings(Promise<td_api::object_ptr<td_api::newsfeedSettings>> &&promise);
+
+  void on_get_news_feed_settings(telegram_api::object_ptr<telegram_api::feedSettings> &&settings);
+
+  td_api::object_ptr<td_api::newsfeedSettings> get_newsfeed_settings_object() const;
 
   void set_news_feed_message_interest(MessageFullId message_full_id, bool is_interesting, Promise<Unit> &&promise);
 
@@ -160,6 +165,8 @@ class NewsFeedManager final : public Actor {
   td_api::object_ptr<td_api::updateNewsfeedReadPosition> get_update_news_feed_read_position_object(
       DialogFilterId dialog_filter_id, const ReadState &read_state) const;
 
+  td_api::object_ptr<td_api::updateNewsfeedSettings> get_update_newsfeed_settings_object() const;
+
   struct Recommendation {
     int64 recommendation_id_ = 0;
     vector<MessageFullId> message_full_ids_;  // by rank - 1; empty if the message is unavailable
@@ -185,6 +192,9 @@ class NewsFeedManager final : public Actor {
   ActorShared<> parent_;
 
   std::unordered_map<DialogFilterId, ReadState, DialogFilterIdHash> read_states_;
+
+  NewsFeedSettings news_feed_settings_;
+  bool have_news_feed_settings_ = false;
 
   vector<Recommendation> recommendations_;  // the most recent recommendations are at the end
 
