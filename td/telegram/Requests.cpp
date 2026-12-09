@@ -3937,6 +3937,13 @@ void Requests::on_request(uint64 id, td_api::getNewsfeedHiddenChats &request) {
                                                       std::move(promise));
 }
 
+void Requests::on_request(uint64 id, const td_api::setNewsfeedChatIsHidden &request) {
+  CHECK_IS_USER();
+  CREATE_OK_REQUEST_PROMISE();
+  td_->news_feed_manager_->set_news_feed_chat_is_hidden(DialogId(request.chat_id_), request.is_hidden_,
+                                                        std::move(promise));
+}
+
 void Requests::on_request(uint64 id, const td_api::setNewsfeedMessageInterest &request) {
   CHECK_IS_USER();
   CREATE_OK_REQUEST_PROMISE();

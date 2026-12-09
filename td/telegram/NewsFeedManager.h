@@ -75,6 +75,8 @@ class NewsFeedManager final : public Actor {
   void get_news_feed_hidden_chats(const string &query, const string &offset, int32 limit,
                                   Promise<td_api::object_ptr<td_api::newsfeedHiddenChats>> &&promise);
 
+  void set_news_feed_chat_is_hidden(DialogId dialog_id, bool is_hidden, Promise<Unit> &&promise);
+
   void reload_news_feed_settings();
 
   void on_get_news_feed_settings(telegram_api::object_ptr<telegram_api::feedSettings> &&settings);

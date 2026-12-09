@@ -4264,6 +4264,11 @@ class CliClient final : public Actor {
       string limit;
       get_args(args, query, offset, limit);
       send_request(td_api::make_object<td_api::getNewsfeedHiddenChats>(query, offset, as_limit(limit)));
+    } else if (op == "snfcih") {
+      ChatId chat_id;
+      bool is_hidden;
+      get_args(args, chat_id, is_hidden);
+      send_request(td_api::make_object<td_api::setNewsfeedChatIsHidden>(chat_id, is_hidden));
     } else if (op == "snfrts") {
       bool is_selected;
       get_args(args, is_selected);

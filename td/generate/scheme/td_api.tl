@@ -13634,6 +13634,11 @@ setRecommendedNewsfeedTranslationSettings language_code:string do_not_translate_
 //@limit The maximum number of chats to be returned; up to 100
 getNewsfeedHiddenChats query:string offset:string limit:int32 = NewsfeedHiddenChats;
 
+//@description Changes whether a channel chat is hidden from the recommended newsfeed, including search results. The newsfeed returned by getNewsfeed isn't affected
+//@chat_id Chat identifier of the channel
+//@is_hidden Pass true to hide the chat; pass false to unhide the chat. Messages from an unhidden chat may not appear in the recommended newsfeed immediately
+setNewsfeedChatIsHidden chat_id:int53 is_hidden:Bool = Ok;
+
 //@description Informs the server whether a recommended message from the newsfeed is interesting to the current user. The information is used to improve recommendations
 //@chat_id Identifier of the channel chat that sent the message
 //@message_id Identifier of the message

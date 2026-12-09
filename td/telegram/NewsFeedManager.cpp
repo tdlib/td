@@ -8,6 +8,7 @@
 
 #include "td/telegram/AccessRights.h"
 #include "td/telegram/AuthManager.h"
+#include "td/telegram/ChannelId.h"
 #include "td/telegram/ChatManager.h"
 #include "td/telegram/DialogFilterId.h"
 #include "td/telegram/DialogId.h"
@@ -307,6 +308,37 @@ class GetHiddenChannelsQuery final : public Td::ResultHandler {
   }
 
   void on_error(Status status) final {
+    promise_.set_error(std::move(status));
+  }
+};
+
+class SetChannelHiddenQuery final : public Td::ResultHandler {
+  Promise<Unit> promise_;
+  ChannelId channel_id_;
+
+ public:
+  explicit SetChannelHiddenQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
+  }
+
+  void send(ChannelId channel_id, telegram_api::object_ptr<telegram_api::InputChannel> &&input_channel,
+            bool is_hidden) {
+    channel_id_ = channel_id;
+    send_query(
+        G()->net_query_creator().create(telegram_api::feed_setChannelHidden(std::move(input_channel), is_hidden)));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::feed_setChannelHidden>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    LOG(INFO) << "Receive result for SetChannelHiddenQuery: " << result_ptr.ok();
+    promise_.set_value(Unit());
+  }
+
+  void on_error(Status status) final {
+    td_->chat_manager_->on_get_channel_error(channel_id_, status, "SetChannelHiddenQuery");
     promise_.set_error(std::move(status));
   }
 };
@@ -727,6 +759,20 @@ void NewsFeedManager::get_news_feed_hidden_chats(const string &query, const stri
                                                  Promise<td_api::object_ptr<td_api::newsfeedHiddenChats>> &&promise) {
   TRY_STATUS_PROMISE(promise, check_limit(limit, false, MAX_GET_NEWS_FEED_HIDDEN_CHATS, true));
   td_->create_handler<GetHiddenChannelsQuery>(std::move(promise))->send(query, offset, limit);
+}
+
+void NewsFeedManager::set_news_feed_chat_is_hidden(DialogId dialog_id, bool is_hidden, Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, td_->dialog_manager_->check_dialog_access(dialog_id, false, AccessRights::Read,
+                                                                        "set_news_feed_chat_is_hidden"));
+  if (!td_->dialog_manager_->is_broadcast_channel(dialog_id)) {
+    return promise.set_error(400, "The chat must be a channel");
+  }
+  auto channel_id = dialog_id.get_channel_id();
+  auto input_channel = td_->chat_manager_->get_input_channel(channel_id);
+  if (input_channel == nullptr) {
+    return promise.set_error(400, "Chat info not found");
+  }
+  td_->create_handler<SetChannelHiddenQuery>(std::move(promise))->send(channel_id, std::move(input_channel), is_hidden);
 }
 
 void NewsFeedManager::set_news_feed_recommended_tab_selected(bool is_selected, Promise<Unit> &&promise) {
