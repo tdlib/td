@@ -61,6 +61,8 @@ class NewsFeedManager final : public Actor {
 
   void get_news_feed_settings(Promise<td_api::object_ptr<td_api::newsfeedSettings>> &&promise);
 
+  void reload_news_feed_settings();
+
   void on_get_news_feed_settings(telegram_api::object_ptr<telegram_api::feedSettings> &&settings);
 
   td_api::object_ptr<td_api::newsfeedSettings> get_newsfeed_settings_object() const;

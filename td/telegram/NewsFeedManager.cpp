@@ -21,6 +21,7 @@
 #include "td/telegram/misc.h"
 #include "td/telegram/NewsFeedAction.h"
 #include "td/telegram/NewsFeedSettings.hpp"
+#include "td/telegram/OptionManager.h"
 #include "td/telegram/ServerMessageId.h"
 #include "td/telegram/Td.h"
 #include "td/telegram/TdDb.h"
@@ -557,6 +558,17 @@ void NewsFeedManager::set_news_feed_interest_categories(vector<int32> &&category
 
 void NewsFeedManager::get_news_feed_settings(Promise<td_api::object_ptr<td_api::newsfeedSettings>> &&promise) {
   td_->create_handler<GetFeedSettingsQuery>(std::move(promise))->send();
+}
+
+void NewsFeedManager::reload_news_feed_settings() {
+  if (!td_->option_manager_->get_option_boolean("is_newsfeed_available")) {
+    return;
+  }
+  get_news_feed_settings(PromiseCreator::lambda([](Result<td_api::object_ptr<td_api::newsfeedSettings>> result) {
+    if (result.is_error()) {
+      LOG(INFO) << "Failed to reload newsfeed settings: " << result.error();
+    }
+  }));
 }
 
 void NewsFeedManager::on_get_news_feed_settings(telegram_api::object_ptr<telegram_api::feedSettings> &&settings) {

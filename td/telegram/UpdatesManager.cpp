@@ -2459,6 +2459,7 @@ void UpdatesManager::try_reload_data() {
   get_recent_emoji_statuses(td_, Auto());
   get_upgraded_gift_emoji_statuses(td_, Auto());
   reload_paid_reaction_privacy(td_);
+  td_->news_feed_manager_->reload_news_feed_settings();
   td_->notification_settings_manager_->reload_saved_ringtones(Auto());
   td_->notification_settings_manager_->send_get_reaction_notification_settings_query(Auto());
   td_->notification_settings_manager_->send_get_scope_notification_settings_query(NotificationSettingsScope::Private,
