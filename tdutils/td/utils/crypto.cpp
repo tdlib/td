@@ -1059,13 +1059,13 @@ Result<BufferSlice> rsa_encrypt_pkcs1_oaep(Slice public_key, Slice data) {
 
   EVP_PKEY *pkey = PEM_read_bio_PUBKEY(mem_bio, nullptr, nullptr, nullptr);
   if (!pkey) {
-    return Status::Error("Cannot read public key");
+    return Status::OpensslError("Cannot read public key");
   }
   SCOPE_EXIT {
     EVP_PKEY_free(pkey);
   };
   if (get_evp_pkey_type(pkey) != EVP_PKEY_RSA) {
-    return Status::Error("Wrong key type, expected RSA");
+    return Status::OpensslError("Wrong key type, expected RSA");
   }
 
 #if OPENSSL_VERSION_NUMBER < 0x10000000L
@@ -1077,27 +1077,27 @@ Result<BufferSlice> rsa_encrypt_pkcs1_oaep(Slice public_key, Slice data) {
 #else
   EVP_PKEY_CTX *ctx = EVP_PKEY_CTX_new(pkey, nullptr);
   if (!ctx) {
-    return Status::Error("Cannot create EVP_PKEY_CTX");
+    return Status::OpensslError("Cannot create EVP_PKEY_CTX");
   }
   SCOPE_EXIT {
     EVP_PKEY_CTX_free(ctx);
   };
 
   if (EVP_PKEY_encrypt_init(ctx) <= 0) {
-    return Status::Error("Cannot init EVP_PKEY_CTX");
+    return Status::OpensslError("Cannot init EVP_PKEY_CTX");
   }
   if (EVP_PKEY_CTX_set_rsa_padding(ctx, RSA_PKCS1_OAEP_PADDING) <= 0) {
-    return Status::Error("Cannot set RSA_PKCS1_OAEP padding in EVP_PKEY_CTX");
+    return Status::OpensslError("Cannot set RSA_PKCS1_OAEP padding in EVP_PKEY_CTX");
   }
 
   size_t outlen;
   if (EVP_PKEY_encrypt(ctx, nullptr, &outlen, data.ubegin(), data.size()) <= 0) {
-    return Status::Error("Cannot calculate encrypted length");
+    return Status::OpensslError("Cannot calculate encrypted length");
   }
   BufferSlice res(outlen);
   if (EVP_PKEY_encrypt(ctx, res.as_mutable_slice().ubegin(), &outlen, data.ubegin(), data.size()) <= 0) {
 #endif
-    return Status::Error("Cannot encrypt");
+    return Status::OpensslError("Cannot encrypt");
   }
   return std::move(res);
 }
@@ -1111,13 +1111,13 @@ Result<BufferSlice> rsa_decrypt_pkcs1_oaep(Slice private_key, Slice data) {
 
   EVP_PKEY *pkey = PEM_read_bio_PrivateKey(mem_bio, nullptr, nullptr, nullptr);
   if (!pkey) {
-    return Status::Error("Cannot read private key");
+    return Status::OpensslError("Cannot read private key");
   }
   SCOPE_EXIT {
     EVP_PKEY_free(pkey);
   };
   if (get_evp_pkey_type(pkey) != EVP_PKEY_RSA) {
-    return Status::Error("Wrong key type, expected RSA");
+    return Status::OpensslError("Wrong key type, expected RSA");
   }
 
 #if OPENSSL_VERSION_NUMBER < 0x10000000L
@@ -1127,31 +1127,31 @@ Result<BufferSlice> rsa_decrypt_pkcs1_oaep(Slice private_key, Slice data) {
   auto outlen = RSA_private_decrypt(narrow_cast<int>(data.size()), const_cast<unsigned char *>(data.ubegin()),
                                     res.as_mutable_slice().ubegin(), rsa, RSA_PKCS1_OAEP_PADDING);
   if (outlen == -1) {
-    return Status::Error("Cannot decrypt");
+    return Status::OpensslError("Cannot decrypt");
   }
 #else
   EVP_PKEY_CTX *ctx = EVP_PKEY_CTX_new(pkey, nullptr);
   if (!ctx) {
-    return Status::Error("Cannot create EVP_PKEY_CTX");
+    return Status::OpensslError("Cannot create EVP_PKEY_CTX");
   }
   SCOPE_EXIT {
     EVP_PKEY_CTX_free(ctx);
   };
 
   if (EVP_PKEY_decrypt_init(ctx) <= 0) {
-    return Status::Error("Cannot init EVP_PKEY_CTX");
+    return Status::OpensslError("Cannot init EVP_PKEY_CTX");
   }
   if (EVP_PKEY_CTX_set_rsa_padding(ctx, RSA_PKCS1_OAEP_PADDING) <= 0) {
-    return Status::Error("Cannot set RSA_PKCS1_OAEP padding in EVP_PKEY_CTX");
+    return Status::OpensslError("Cannot set RSA_PKCS1_OAEP padding in EVP_PKEY_CTX");
   }
 
   size_t outlen;
   if (EVP_PKEY_decrypt(ctx, nullptr, &outlen, data.ubegin(), data.size()) <= 0) {
-    return Status::Error("Cannot calculate decrypted length");
+    return Status::OpensslError("Cannot calculate decrypted length");
   }
   BufferSlice res(outlen);
   if (EVP_PKEY_decrypt(ctx, res.as_mutable_slice().ubegin(), &outlen, data.ubegin(), data.size()) <= 0) {
-    return Status::Error("Cannot decrypt");
+    return Status::OpensslError("Cannot decrypt");
   }
 #endif
   res.truncate(outlen);

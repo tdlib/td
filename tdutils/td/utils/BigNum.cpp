@@ -104,7 +104,7 @@ Result<BigNum> BigNum::from_decimal(CSlice str) {
   BigNum result;
   int res = BN_dec2bn(&result.impl_->big_num, str.c_str());
   if (res == 0 || static_cast<size_t>(res) != str.size()) {
-    return Status::Error(PSLICE() << "Failed to parse \"" << str << "\" as BigNum");
+    return Status::OpensslError(PSLICE() << "Failed to parse \"" << str << "\" as BigNum");
   }
   return result;
 }
@@ -113,7 +113,7 @@ Result<BigNum> BigNum::from_hex(CSlice str) {
   BigNum result;
   int res = BN_hex2bn(&result.impl_->big_num, str.c_str());
   if (res == 0 || static_cast<size_t>(res) != str.size()) {
-    return Status::Error(PSLICE() << "Failed to parse \"" << str << "\" as hexadecimal BigNum");
+    return Status::OpensslError(PSLICE() << "Failed to parse \"" << str << "\" as hexadecimal BigNum");
   }
   return result;
 }
@@ -286,7 +286,7 @@ Result<BigNum> BigNum::mod_inverse(BigNum &a, const BigNum &m, BigNumContext &co
   auto *result = BN_mod_inverse(r.impl_->big_num, a.impl_->big_num, m.impl_->big_num, context.impl_->big_num_context);
   if (result != r.impl_->big_num) {
     CHECK(result == nullptr);
-    return Status::Error("Failed to compute modulo inverse");
+    return Status::OpensslError("Failed to compute modulo inverse");
   }
   return std::move(r);
 }
@@ -301,7 +301,7 @@ Status BigNum::div(BigNum *quotient, BigNum *remainder, const BigNum &dividend, 
 
   auto result = BN_div(q, r, dividend.impl_->big_num, divisor.impl_->big_num, context.impl_->big_num_context);
   if (result != 1) {
-    return Status::Error("Failed to compute quotient");
+    return Status::OpensslError("Failed to compute quotient");
   }
   return Status::OK();
 }
