@@ -50,12 +50,13 @@ class GetFeedQuery final : public Td::ResultHandler {
   explicit GetFeedQuery(Promise<td_api::object_ptr<td_api::messages>> &&promise) : promise_(std::move(promise)) {
   }
 
-  void send(DialogFilterId dialog_filter_id, telegram_api::object_ptr<telegram_api::feedPosition> &&offset_position,
-            bool offset_to_max_read, int32 offset, int32 limit) {
+  void send(DialogFilterId dialog_filter_id, telegram_api::object_ptr<telegram_api::feedSourcesSettings> &&settings,
+            telegram_api::object_ptr<telegram_api::feedPosition> &&offset_position, bool offset_to_max_read,
+            int32 offset, int32 limit) {
     dialog_filter_id_ = dialog_filter_id;
-    send_query(G()->net_query_creator().create(telegram_api::feed_getFeed(0, offset_to_max_read, dialog_filter_id.get(),
-                                                                          nullptr, std::move(offset_position), offset,
-                                                                          limit, nullptr, nullptr, 0)));
+    send_query(G()->net_query_creator().create(
+        telegram_api::feed_getFeed(0, offset_to_max_read, dialog_filter_id.get(), std::move(settings),
+                                   std::move(offset_position), offset, limit, nullptr, nullptr, 0)));
   }
 
   void on_result(BufferSlice packet) final {
@@ -478,7 +479,7 @@ void NewsFeedManager::get_news_feed(int32 chat_folder_id, td_api::object_ptr<td_
     offset_position = get_input_feed_position(read_state);
   }
   td_->create_handler<GetFeedQuery>(std::move(promise))
-      ->send(DialogFilterId(chat_folder_id), std::move(offset_position), from_read_position, offset, limit);
+      ->send(DialogFilterId(chat_folder_id), nullptr, std::move(offset_position), from_read_position, offset, limit);
 }
 
 void NewsFeedManager::get_channel_differences_if_needed(
@@ -646,6 +647,31 @@ void NewsFeedManager::get_news_feed_interest_categories(
 
 void NewsFeedManager::set_news_feed_interest_categories(vector<int32> &&category_ids, Promise<Unit> &&promise) {
   td_->create_handler<SetInterestCategoriesQuery>(std::move(promise))->send(std::move(category_ids));
+}
+
+void NewsFeedManager::set_news_feed_sources(bool exclude_archived_chats, const vector<int32> &chat_folder_ids,
+                                            Promise<Unit> &&promise) {
+  vector<int32> filter_ids;
+  for (auto chat_folder_id : chat_folder_ids) {
+    if (!DialogFilterId(chat_folder_id).is_valid()) {
+      return promise.set_error(400, "Invalid chat folder identifier specified");
+    }
+    if (!td::contains(filter_ids, chat_folder_id)) {
+      filter_ids.push_back(chat_folder_id);
+    }
+  }
+  auto settings = telegram_api::make_object<telegram_api::feedSourcesSettings>(
+      telegram_api::feedSourcesSettings::FILTER_IDS_MASK, exclude_archived_chats, std::move(filter_ids));
+  auto query_promise = PromiseCreator::lambda(
+      [promise = std::move(promise)](Result<td_api::object_ptr<td_api::messages>> result) mutable {
+        if (result.is_error()) {
+          promise.set_error(result.move_as_error());
+        } else {
+          promise.set_value(Unit());
+        }
+      });
+  td_->create_handler<GetFeedQuery>(std::move(query_promise))
+      ->send(DialogFilterId(), std::move(settings), nullptr, false, 0, 1);
 }
 
 void NewsFeedManager::set_news_feed_recommended_tab_selected(bool is_selected, Promise<Unit> &&promise) {

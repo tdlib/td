@@ -61,6 +61,9 @@ class NewsFeedManager final : public Actor {
 
   void set_news_feed_interest_categories(vector<int32> &&category_ids, Promise<Unit> &&promise);
 
+  void set_news_feed_sources(bool exclude_archived_chats, const vector<int32> &chat_folder_ids,
+                             Promise<Unit> &&promise);
+
   void set_news_feed_recommended_tab_selected(bool is_selected, Promise<Unit> &&promise);
 
   void set_news_feed_expanded_view(bool use_expanded_view, Promise<Unit> &&promise);

@@ -12070,7 +12070,7 @@ updateChatHasWelcomeMessages chat_id:int53 has_welcome_messages:Bool = Update;
 updateChatFolders chat_folders:vector<chatFolderInfo> main_chat_list_position:int32 are_tags_enabled:Bool = Update;
 
 //@description The position of the last read message in the newsfeed has changed
-//@chat_folder_id Identifier of the chat folder to which the newsfeed belongs; 0 for the newsfeed of all joined channels
+//@chat_folder_id Identifier of the chat folder to which the newsfeed belongs; 0 for the newsfeed of the channels chosen in newsfeedSettings
 //@read_position The new position of the last read message
 updateNewsfeedReadPosition chat_folder_id:int32 read_position:newsfeedPosition = Update;
 
@@ -13564,10 +13564,10 @@ getGroupsInCommon user_id:int53 offset_chat_id:int53 limit:int32 = Chats;
 //@only_local Pass true to get only messages that are available without sending network requests
 getChatHistory chat_id:int53 from_message_id:int53 offset:int32 limit:int32 only_local:Bool = Messages;
 
-//@description Returns messages from the newsfeed in reverse chronological order. The newsfeed contains messages from all channels joined by the current user,
+//@description Returns messages from the newsfeed in reverse chronological order. The newsfeed contains messages from the channels chosen in newsfeedSettings,
 //-including the channels hidden from chat lists, or only from the channels in a chat folder.
 //-Can be used only if getOption("is_newsfeed_available"). If getOption("need_premium_for_newsfeed"), then the method can be used only by Telegram Premium users
-//@chat_folder_id Identifier of the chat folder from whose channels messages must be returned; pass 0 to get messages from all joined channels
+//@chat_folder_id Identifier of the chat folder from whose channels messages must be returned; pass 0 to get messages from the channels chosen in newsfeedSettings
 //@from_position Position of the message starting from which messages must be returned; pass null to get results from the newest message. Ignored if from_read_position is true
 //@from_read_position Pass true to get results starting from the position of the last read message
 //@offset Specify 0 to get results from exactly the specified position or a negative number from -99 to -1 to get additionally -offset newer messages
@@ -13576,7 +13576,7 @@ getChatHistory chat_id:int53 from_message_id:int53 offset:int32 limit:int32 only
 getNewsfeed chat_folder_id:int32 from_position:newsfeedPosition from_read_position:Bool offset:int32 limit:int32 = Messages;
 
 //@description Marks messages in the newsfeed as read up to the specified position
-//@chat_folder_id Identifier of the chat folder whose newsfeed is read; pass 0 to read the newsfeed of all joined channels
+//@chat_folder_id Identifier of the chat folder whose newsfeed is read; pass 0 to read the newsfeed of the channels chosen in newsfeedSettings
 //@position Position of the last read message in the newsfeed
 readNewsfeed chat_folder_id:int32 position:newsfeedPosition = Ok;
 
@@ -13598,6 +13598,11 @@ getNewsfeedInterestCategories = NewsfeedInterestCategories;
 //@description Changes the list of interest categories chosen by the current user, which are used to recommend messages for the newsfeed
 //@category_ids Identifiers of the chosen interest categories; replaces the previously chosen categories
 setNewsfeedInterestCategories category_ids:vector<int32> = Ok;
+
+//@description Changes the channels, messages from which are returned by getNewsfeed for chat_folder_id == 0
+//@exclude_archived_chats Pass true to exclude messages from archived channels
+//@chat_folder_ids Identifiers of chat folders, messages from channels of which must be returned; pass an empty list to return messages from all joined channels
+setNewsfeedSources exclude_archived_chats:Bool chat_folder_ids:vector<int32> = Ok;
 
 //@description Changes the newsfeed tab selected by the user. Must be called only if the user explicitly selected the tab
 //@is_selected Pass true if the recommended newsfeed was selected; pass false if the newsfeed returned by getNewsfeed was selected

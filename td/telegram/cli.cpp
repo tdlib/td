@@ -4252,6 +4252,12 @@ class CliClient final : public Actor {
       string category_ids;
       get_args(args, category_ids);
       send_request(td_api::make_object<td_api::setNewsfeedInterestCategories>(to_integers<int32>(category_ids)));
+    } else if (op == "snfs") {
+      bool exclude_archived_chats;
+      string chat_folder_ids;
+      get_args(args, exclude_archived_chats, chat_folder_ids);
+      send_request(
+          td_api::make_object<td_api::setNewsfeedSources>(exclude_archived_chats, to_integers<int32>(chat_folder_ids)));
     } else if (op == "snfrts") {
       bool is_selected;
       get_args(args, is_selected);

@@ -212,7 +212,8 @@ bool TD_TL_writer_h::need_arg_mask(const tl::tl_combinator *t, const tl::arg &a)
     // flags for non-empty vectors are set automatically; masks are needed only to send or check empty vectors
     const std::string &type_name = t->name;
     return (type_name == "stories.editStory" && (a.name == "media_areas" || a.name == "privacy_rules")) ||
-           (type_name == "feed.setForYouSettings" && a.name == "do_not_translate_langs");
+           (type_name == "feed.setForYouSettings" && a.name == "do_not_translate_langs") ||
+           (type_name == "feedSourcesSettings" && a.name == "filter_ids");
   }
   if (!is_built_in_simple_type(name)) {
     return false;
