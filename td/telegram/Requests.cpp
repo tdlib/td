@@ -3944,6 +3944,20 @@ void Requests::on_request(uint64 id, const td_api::setNewsfeedChatIsHidden &requ
                                                         std::move(promise));
 }
 
+void Requests::on_request(uint64 id, td_api::translateNewsfeedMessages &request) {
+  CHECK_IS_USER();
+  CLEAN_INPUT_STRING(request.to_language_code_);
+  CREATE_REQUEST_PROMISE();
+  vector<MessageFullId> message_full_ids;
+  for (const auto &message_full_id : request.message_full_ids_) {
+    if (message_full_id == nullptr) {
+      return promise.set_error(400, "Message identifier must be non-empty");
+    }
+    message_full_ids.emplace_back(DialogId(message_full_id->chat_id_), MessageId(message_full_id->message_id_));
+  }
+  td_->messages_manager_->translate_news_feed_messages(message_full_ids, request.to_language_code_, std::move(promise));
+}
+
 void Requests::on_request(uint64 id, const td_api::setNewsfeedMessageInterest &request) {
   CHECK_IS_USER();
   CREATE_OK_REQUEST_PROMISE();

@@ -130,6 +130,9 @@ textRanges ranges:vector<textRange> = TextRanges;
 //-All other entities can't contain each other
 formattedText text:string entities:vector<textEntity> = FormattedText;
 
+//@description Contains a list of formatted texts @texts List of formatted texts
+formattedTexts texts:vector<formattedText> = FormattedTexts;
+
 //@description Describes a message with rich formatting
 //@blocks Content of the message
 //@is_rtl True, if the message must be shown from right to left
@@ -4029,6 +4032,9 @@ ephemeralMessageContent can_be_saved:Bool has_timestamped_media:Bool content:Mes
 //@chat_instance Identifier that uniquely corresponds to the chat to which the message was sent; for bots only
 message id:int53 sender_id:MessageSender receiver_id:MessageSender chat_id:int53 sending_state:MessageSendingState scheduling_state:MessageSchedulingState is_outgoing:Bool is_pinned:Bool is_from_offline:Bool can_be_saved:Bool has_timestamped_media:Bool is_channel_post:Bool is_paid_star_suggested_post:Bool is_paid_gram_suggested_post:Bool contains_unread_mention:Bool contains_unread_poll_votes:Bool date:int32 edit_date:int32 forward_info:messageForwardInfo import_info:messageImportInfo interaction_info:messageInteractionInfo unread_reactions:vector<unreadReaction> fact_check:factCheck suggested_post_info:suggestedPostInfo reply_to:MessageReplyTo topic_id:MessageTopic self_destruct_type:MessageSelfDestructType self_destruct_in:double auto_delete_in:double via_bot_user_id:int53 guest_bot_caller_id:MessageSender sender_business_bot_user_id:int53 sender_boost_count:int32 sender_tag:string paid_message_star_count:int53 author_signature:string media_album_id:int64 effect_id:int64 restriction_info:restrictionInfo summary_language_code:string content:MessageContent ephemeral_content:ephemeralMessageContent reply_markup:ReplyMarkup ephemeral_message_id:int32 chat_instance:int64 = Message;
 
+
+//@description Contains identifiers of a message and the chat to which the message belongs @chat_id Chat identifier @message_id Message identifier
+messageFullId chat_id:int53 message_id:int53 = MessageFullId;
 
 //@description Contains a list of messages @total_count Approximate total number of messages found @messages List of messages; messages may be null
 messages total_count:int32 messages:vector<message> = Messages;
@@ -13638,6 +13644,12 @@ getNewsfeedHiddenChats query:string offset:string limit:int32 = NewsfeedHiddenCh
 //@chat_id Chat identifier of the channel
 //@is_hidden Pass true to hide the chat; pass false to unhide the chat. Messages from an unhidden chat may not appear in the recommended newsfeed immediately
 setNewsfeedChatIsHidden chat_id:int53 is_hidden:Bool = Ok;
+
+//@description Extracts texts or captions of the given messages from channel chats and translates them to the given language. Returns translated texts in the same order;
+//-an empty text is returned for unavailable messages and messages without text. Use the method to translate messages from the recommended newsfeed
+//@message_full_ids Identifiers of the messages to translate; up to 20 messages. The messages can belong to different chats
+//@to_language_code Language code of the language to which the messages are translated. See translateText.to_language_code for the list of supported values
+translateNewsfeedMessages message_full_ids:vector<messageFullId> to_language_code:string = FormattedTexts;
 
 //@description Informs the server whether a recommended message from the newsfeed is interesting to the current user. The information is used to improve recommendations
 //@chat_id Identifier of the channel chat that sent the message

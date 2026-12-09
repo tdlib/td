@@ -49,6 +49,15 @@ class TranslationManager final : public Actor {
   void translate_text(InputText &&text, MessageFullId message_full_id, const string &to_language_code, string tone,
                       Promise<td_api::object_ptr<td_api::formattedText>> &&promise);
 
+  struct InputMessage {
+    MessageFullId message_full_id_;
+    bool skip_bot_commands_ = true;
+    int32 max_media_timestamp_ = -1;
+  };
+
+  void translate_news_feed_messages(vector<InputMessage> &&input_messages, const string &to_language_code,
+                                    Promise<td_api::object_ptr<td_api::formattedTexts>> &&promise);
+
   struct InputRichMessage {
     RichMessage message_;
     bool skip_bot_commands_ = true;
@@ -123,6 +132,8 @@ class TranslationManager final : public Actor {
   void get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const;
 
  private:
+  static constexpr size_t MAX_TRANSLATED_NEWS_FEED_MESSAGES = 20;
+
   void start_up() final;
 
   void tear_down() final;
@@ -134,6 +145,10 @@ class TranslationManager final : public Actor {
   void on_get_translated_texts(vector<telegram_api::object_ptr<telegram_api::textWithEntities>> texts,
                                bool skip_bot_commands, int32 max_media_timestamp,
                                Promise<td_api::object_ptr<td_api::formattedText>> &&promise);
+
+  void on_get_translated_news_feed_messages(vector<telegram_api::object_ptr<telegram_api::textWithEntities>> texts,
+                                            vector<InputMessage> &&input_messages,
+                                            Promise<td_api::object_ptr<td_api::formattedTexts>> &&promise);
 
   void on_get_translated_rich_messages(vector<telegram_api::object_ptr<telegram_api::richMessage>> rich_messages,
                                        bool skip_bot_commands,

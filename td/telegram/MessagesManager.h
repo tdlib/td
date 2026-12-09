@@ -679,6 +679,9 @@ class MessagesManager final : public Actor {
   void translate_message_rich_message(MessageFullId message_full_id, const string &to_language_code, const string &tone,
                                       Promise<td_api::object_ptr<td_api::richMessage>> &&promise);
 
+  void translate_news_feed_messages(const vector<MessageFullId> &message_full_ids, const string &to_language_code,
+                                    Promise<td_api::object_ptr<td_api::formattedTexts>> &&promise);
+
   bool is_message_edited_recently(MessageFullId message_full_id, int32 seconds);
 
   struct ReportDialogFromActionBar {

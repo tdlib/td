@@ -4269,6 +4269,16 @@ class CliClient final : public Actor {
       bool is_hidden;
       get_args(args, chat_id, is_hidden);
       send_request(td_api::make_object<td_api::setNewsfeedChatIsHidden>(chat_id, is_hidden));
+    } else if (op == "tnfm") {
+      string to_language_code;
+      ChatId chat_id;
+      string message_ids;
+      get_args(args, to_language_code, chat_id, message_ids);
+      auto message_full_ids = transform(as_message_ids(message_ids), [chat_id](int64 message_id) {
+        return td_api::make_object<td_api::messageFullId>(chat_id, message_id);
+      });
+      send_request(
+          td_api::make_object<td_api::translateNewsfeedMessages>(std::move(message_full_ids), to_language_code));
     } else if (op == "snfrts") {
       bool is_selected;
       get_args(args, is_selected);

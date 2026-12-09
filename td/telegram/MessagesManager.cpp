@@ -15188,6 +15188,31 @@ void MessagesManager::translate_message_text(MessageFullId message_full_id, cons
                                             tone, std::move(promise));
 }
 
+void MessagesManager::translate_news_feed_messages(const vector<MessageFullId> &message_full_ids,
+                                                   const string &to_language_code,
+                                                   Promise<td_api::object_ptr<td_api::formattedTexts>> &&promise) {
+  vector<TranslationManager::InputMessage> input_messages;
+  for (auto message_full_id : message_full_ids) {
+    auto dialog_id = message_full_id.get_dialog_id();
+    TRY_STATUS_PROMISE(promise, td_->dialog_manager_->check_dialog_access(dialog_id, false, AccessRights::Read,
+                                                                          "translate_news_feed_messages"));
+    if (!td_->dialog_manager_->is_broadcast_channel(dialog_id)) {
+      return promise.set_error(400, "The chat must be a channel");
+    }
+    if (!message_full_id.get_message_id().is_server()) {
+      return promise.set_error(400, "Invalid message identifier specified");
+    }
+    const auto *m = get_message_force(message_full_id, "translate_news_feed_messages");
+    TranslationManager::InputMessage input_message;
+    input_message.message_full_id_ = message_full_id;
+    input_message.skip_bot_commands_ = need_skip_bot_commands(dialog_id, m);
+    input_message.max_media_timestamp_ = m == nullptr ? -1 : get_message_max_media_timestamp(m);
+    input_messages.push_back(input_message);
+  }
+  td_->translation_manager_->translate_news_feed_messages(std::move(input_messages), to_language_code,
+                                                          std::move(promise));
+}
+
 void MessagesManager::translate_message_rich_message(MessageFullId message_full_id, const string &to_language_code,
                                                      const string &tone,
                                                      Promise<td_api::object_ptr<td_api::richMessage>> &&promise) {

@@ -82,6 +82,43 @@ class TranslateTextQuery final : public Td::ResultHandler {
   }
 };
 
+class TranslatePostsQuery final : public Td::ResultHandler {
+  Promise<vector<telegram_api::object_ptr<telegram_api::textWithEntities>>> promise_;
+
+ public:
+  explicit TranslatePostsQuery(Promise<vector<telegram_api::object_ptr<telegram_api::textWithEntities>>> &&promise)
+      : promise_(std::move(promise)) {
+  }
+
+  void send(const vector<MessageFullId> &message_full_ids, const string &to_language_code) {
+    vector<telegram_api::object_ptr<telegram_api::InputFeedPost>> posts;
+    for (auto message_full_id : message_full_ids) {
+      auto input_peer = td_->dialog_manager_->get_input_peer(message_full_id.get_dialog_id(), AccessRights::Read);
+      if (input_peer == nullptr) {
+        return on_error(Status::Error(400, "Can't access the chat"));
+      }
+      posts.push_back(telegram_api::make_object<telegram_api::inputFeedPost>(
+          std::move(input_peer), message_full_id.get_message_id().get_server_message_id().get()));
+    }
+    send_query(G()->net_query_creator().create(telegram_api::feed_translatePosts(std::move(posts), to_language_code)));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::feed_translatePosts>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    auto ptr = result_ptr.move_as_ok();
+    LOG(INFO) << "Receive result for TranslatePostsQuery: " << to_string(ptr);
+    promise_.set_value(std::move(ptr->result_));
+  }
+
+  void on_error(Status status) final {
+    promise_.set_error(std::move(status));
+  }
+};
+
 class TranslateRichMessageQuery final : public Td::ResultHandler {
   Promise<vector<telegram_api::object_ptr<telegram_api::richMessage>>> promise_;
   vector<FileId> file_ids_;
@@ -689,6 +726,48 @@ void TranslationManager::on_get_translated_texts(vector<telegram_api::object_ptr
                                            true, "on_get_translated_texts");
   promise.set_value(
       get_formatted_text_object(td_->user_manager_.get(), formatted_text, skip_bot_commands, max_media_timestamp));
+}
+
+void TranslationManager::translate_news_feed_messages(vector<InputMessage> &&input_messages,
+                                                      const string &to_language_code,
+                                                      Promise<td_api::object_ptr<td_api::formattedTexts>> &&promise) {
+  if (input_messages.size() > MAX_TRANSLATED_NEWS_FEED_MESSAGES) {
+    return promise.set_error(400, "Too many messages specified");
+  }
+  if (input_messages.empty()) {
+    return promise.set_value(td_api::make_object<td_api::formattedTexts>());
+  }
+  auto message_full_ids =
+      transform(input_messages, [](const InputMessage &input_message) { return input_message.message_full_id_; });
+  auto query_promise = PromiseCreator::lambda(
+      [actor_id = actor_id(this), input_messages = std::move(input_messages), promise = std::move(promise)](
+          Result<vector<telegram_api::object_ptr<telegram_api::textWithEntities>>> result) mutable {
+        if (result.is_error()) {
+          return promise.set_error(result.move_as_error());
+        }
+        send_closure(actor_id, &TranslationManager::on_get_translated_news_feed_messages, result.move_as_ok(),
+                     std::move(input_messages), std::move(promise));
+      });
+  td_->create_handler<TranslatePostsQuery>(std::move(query_promise))->send(message_full_ids, to_language_code);
+}
+
+void TranslationManager::on_get_translated_news_feed_messages(
+    vector<telegram_api::object_ptr<telegram_api::textWithEntities>> texts, vector<InputMessage> &&input_messages,
+    Promise<td_api::object_ptr<td_api::formattedTexts>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
+  if (texts.size() != input_messages.size()) {
+    return promise.set_error(500, "Receive invalid number of results");
+  }
+  vector<td_api::object_ptr<td_api::formattedText>> result;
+  for (size_t i = 0; i < texts.size(); i++) {
+    const auto &input_message = input_messages[i];
+    auto formatted_text =
+        get_formatted_text(td_->user_manager_.get(), std::move(texts[i]), input_message.max_media_timestamp_ == -1,
+                           true, "on_get_translated_news_feed_messages");
+    result.push_back(get_formatted_text_object(td_->user_manager_.get(), formatted_text,
+                                               input_message.skip_bot_commands_, input_message.max_media_timestamp_));
+  }
+  promise.set_value(td_api::make_object<td_api::formattedTexts>(std::move(result)));
 }
 
 Result<TranslationManager::InputRichMessage> TranslationManager::get_input_rich_message(
