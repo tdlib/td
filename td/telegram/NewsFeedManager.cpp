@@ -710,6 +710,14 @@ void NewsFeedManager::on_update_read_feed(telegram_api::object_ptr<telegram_api:
   on_update_read_state(DialogFilterId(chat_folder_id), ReadState(update->max_position_));
 }
 
+void NewsFeedManager::on_update_for_you_settings(
+    telegram_api::object_ptr<telegram_api::updateForYouSettings> &&update) {
+  if (td_->auth_manager_->is_bot()) {
+    return;
+  }
+  on_get_news_feed_settings(std::move(update->settings_));
+}
+
 void NewsFeedManager::on_update_read_state(DialogFilterId dialog_filter_id, const ReadState &new_read_state) {
   auto &read_state = read_states_[dialog_filter_id];
   if (!read_state.is_before(new_read_state)) {

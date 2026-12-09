@@ -74,6 +74,8 @@ class NewsFeedManager final : public Actor {
 
   void on_update_read_feed(telegram_api::object_ptr<telegram_api::updateReadFeed> &&update);
 
+  void on_update_for_you_settings(telegram_api::object_ptr<telegram_api::updateForYouSettings> &&update);
+
   void on_binlog_events(vector<BinlogEvent> &&events);
 
   void get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const;

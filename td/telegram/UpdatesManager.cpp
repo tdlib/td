@@ -5323,6 +5323,11 @@ void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateReadFeed> updat
   promise.set_value(Unit());
 }
 
+void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateForYouSettings> update, Promise<Unit> &&promise) {
+  td_->news_feed_manager_->on_update_for_you_settings(std::move(update));
+  promise.set_value(Unit());
+}
+
 // unsupported updates
 
 void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateNewStoryReaction> update, Promise<Unit> &&promise) {
@@ -5330,10 +5335,6 @@ void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateNewStoryReactio
 }
 
 void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateSimBindState> update, Promise<Unit> &&promise) {
-  promise.set_value(Unit());
-}
-
-void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateForYouSettings> update, Promise<Unit> &&promise) {
   promise.set_value(Unit());
 }
 
