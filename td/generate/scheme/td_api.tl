@@ -4118,6 +4118,17 @@ newsfeedInterestCategory id:int32 title:string emoji:string custom_emoji_id:int6
 //@selected_category_ids Identifiers of the interest categories chosen by the current user
 newsfeedInterestCategories categories:vector<newsfeedInterestCategory> selected_category_ids:vector<int32> = NewsfeedInterestCategories;
 
+//@description Contains settings of the newsfeed
+//@exclude_archived_chats True, if messages from archived channels aren't included in the newsfeed returned by getNewsfeed for chat_folder_id == 0
+//@chat_folder_ids Identifiers of chat folders, messages from channels of which are included in the newsfeed returned by getNewsfeed for chat_folder_id == 0;
+//-if empty, then messages from all joined channels are included. Messages from channels hidden from chat lists are always included
+//@is_recommended_newsfeed_selected True, if the recommended newsfeed was selected by the user last time; otherwise, the newsfeed returned by getNewsfeed was selected
+//@use_expanded_view True, if messages in the newsfeed must be shown in an expanded view with larger media
+//@recommended_newsfeed_translation_language_code Language code of the language to which messages in the recommended newsfeed must be automatically translated;
+//-empty if the messages must not be translated automatically
+//@recommended_newsfeed_do_not_translate_language_codes Language codes of languages, messages in which must not be translated automatically in the recommended newsfeed
+newsfeedSettings exclude_archived_chats:Bool chat_folder_ids:vector<int32> is_recommended_newsfeed_selected:Bool use_expanded_view:Bool recommended_newsfeed_translation_language_code:string recommended_newsfeed_do_not_translate_language_codes:vector<string> = NewsfeedSettings;
+
 
 //@class NewsfeedAction @description Describes an action with a message or a chat from the newsfeed that can't be observed by the server
 

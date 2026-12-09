@@ -573,6 +573,7 @@ set(TDLIB_SOURCE_PART2
   td/telegram/NewPasswordState.cpp
   td/telegram/NewsFeedAction.cpp
   td/telegram/NewsFeedManager.cpp
+  td/telegram/NewsFeedSettings.cpp
   td/telegram/NotificationGroupInfo.cpp
   td/telegram/NotificationGroupType.cpp
   td/telegram/NotificationManager.cpp
@@ -1007,6 +1008,7 @@ set(TDLIB_SOURCE_PART2
   td/telegram/NewPasswordState.h
   td/telegram/NewsFeedAction.h
   td/telegram/NewsFeedManager.h
+  td/telegram/NewsFeedSettings.h
   td/telegram/Notification.h
   td/telegram/NotificationGroupFromDatabase.h
   td/telegram/NotificationGroupId.h
@@ -1269,6 +1271,7 @@ set(TDLIB_SOURCE_PART2
   td/telegram/MessageReplyInfo.hpp
   td/telegram/MessageTopic.hpp
   td/telegram/MinChannel.hpp
+  td/telegram/NewsFeedSettings.hpp
   td/telegram/NotificationGroupInfo.hpp
   td/telegram/OrderInfo.hpp
   td/telegram/PaidReactionType.hpp
