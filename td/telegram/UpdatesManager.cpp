@@ -2798,6 +2798,10 @@ void UpdatesManager::on_pending_updates(vector<tl_object_ptr<telegram_api::Updat
         on_update(move_tl_object_as<telegram_api::updateEncryption>(update), get_promise());
         update = nullptr;
       }
+      if (id == telegram_api::updateSimBindState::ID) {
+        on_update(move_tl_object_as<telegram_api::updateSimBindState>(update), get_promise());
+        update = nullptr;
+      }
       // check that if getDifference wasn't run than it isn't run still
       CHECK(need_postpone || !running_get_difference_);
     }
