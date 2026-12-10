@@ -11,11 +11,19 @@
 
 #if TD_HAVE_OPENSSL
 #include <openssl/rand.h>
+#if defined(OPENSSL_IS_BORINGSSL)
+#include <openssl/evp.h>
+#include <openssl/mem.h>
+#include <openssl/sha.h>
+#endif
 #endif
 
 #include <atomic>
 #include <cstring>
 #include <limits>
+#if TD_HAVE_OPENSSL && defined(OPENSSL_IS_BORINGSSL)
+#include <mutex>
+#endif
 #include <random>
 
 namespace td {
@@ -24,6 +32,67 @@ namespace td {
 
 namespace {
 std::atomic<int64> random_seed_generation{0};
+
+#if defined(OPENSSL_IS_BORINGSSL)
+// RAND_add does nothing in BoringSSL, so added seeds are mixed into a separate state,
+// which is then used to modify all bytes returned by RAND_bytes:
+// they are encrypted with AES-256-CTR using a one-time key derived from the state
+std::mutex random_seed_mutex;
+std::atomic<bool> has_random_seed{false};
+unsigned char random_seed_state[SHA256_DIGEST_LENGTH];
+uint64 random_seed_counter = 0;
+
+void add_random_seed(Slice bytes) {
+  std::lock_guard<std::mutex> lock(random_seed_mutex);
+  SHA256_CTX ctx;
+  SHA256_Init(&ctx);
+  SHA256_Update(&ctx, random_seed_state, sizeof(random_seed_state));
+  SHA256_Update(&ctx, bytes.ubegin(), bytes.size());
+  SHA256_Final(random_seed_state, &ctx);
+  OPENSSL_cleanse(&ctx, sizeof(ctx));
+  has_random_seed.store(true, std::memory_order_release);
+}
+
+void apply_random_seed(unsigned char *ptr, size_t size) {
+  if (!has_random_seed.load(std::memory_order_acquire)) {
+    return;
+  }
+
+  unsigned char key[SHA256_DIGEST_LENGTH];
+  {
+    std::lock_guard<std::mutex> lock(random_seed_mutex);
+    auto counter = random_seed_counter++;
+    SHA256_CTX ctx;
+    SHA256_Init(&ctx);
+    SHA256_Update(&ctx, &counter, sizeof(counter));
+    SHA256_Update(&ctx, random_seed_state, sizeof(random_seed_state));
+    SHA256_Final(key, &ctx);
+    OPENSSL_cleanse(&ctx, sizeof(ctx));
+  }
+
+  // the key is never reused, so the IV can be constant
+  static const unsigned char iv[16] = {};
+  EVP_CIPHER_CTX ctx;
+  EVP_CIPHER_CTX_init(&ctx);
+  int init_result = EVP_EncryptInit_ex(&ctx, EVP_aes_256_ctr(), nullptr, key, iv);
+  OPENSSL_cleanse(key, sizeof(key));
+  LOG_IF(FATAL, init_result != 1);
+  int out_len = 0;
+  int update_result = EVP_EncryptUpdate(&ctx, ptr, &out_len, ptr, static_cast<int>(size));
+  LOG_IF(FATAL, update_result != 1 || static_cast<size_t>(out_len) != size);
+  EVP_CIPHER_CTX_cleanup(&ctx);
+}
+#endif
+
+void rand_bytes(unsigned char *ptr, size_t size) {
+  CHECK(size <= static_cast<size_t>(std::numeric_limits<int>::max()));
+  int err = RAND_bytes(ptr, static_cast<int>(size));
+  // TODO: it CAN fail
+  LOG_IF(FATAL, err != 1);
+#if defined(OPENSSL_IS_BORINGSSL)
+  apply_random_seed(ptr, size);
+#endif
+}
 }  // namespace
 
 void Random::secure_bytes(MutableSlice dest) {
@@ -60,18 +129,13 @@ void Random::secure_bytes(unsigned char *ptr, size_t size) {
     }
   }
   if (size < BUF_SIZE) {
-    int err = RAND_bytes(buf, static_cast<int>(BUF_SIZE));
-    // TODO: it CAN fail
-    LOG_IF(FATAL, err != 1);
+    rand_bytes(buf, BUF_SIZE);
     buf_pos = size;
     std::memcpy(ptr, buf, size);
     return;
   }
 
-  CHECK(size <= static_cast<size_t>(std::numeric_limits<int>::max()));
-  int err = RAND_bytes(ptr, static_cast<int>(size));
-  // TODO: it CAN fail
-  LOG_IF(FATAL, err != 1);
+  rand_bytes(ptr, size);
 }
 
 int32 Random::secure_int32() {
@@ -99,7 +163,11 @@ uint64 Random::secure_uint64() {
 }
 
 void Random::add_seed(Slice bytes, double entropy) {
+#if defined(OPENSSL_IS_BORINGSSL)
+  add_random_seed(bytes);
+#else
   RAND_add(bytes.data(), static_cast<int>(bytes.size()), entropy);
+#endif
   random_seed_generation++;
 }
 
