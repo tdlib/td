@@ -41,6 +41,7 @@ void SimBindingManager::on_authorization_success() {
 }
 
 void SimBindingManager::on_sim_bind_required_error() {
+  need_get_difference_ = true;
   auto now = Time::now();
   if (now < next_reload_on_error_time_) {
     return;
@@ -72,13 +73,18 @@ void SimBindingManager::on_update_sim_bind_state(telegram_api::object_ptr<telegr
     return;
   }
   SimBindingState new_state(std::move(state));
-  if (new_state == state_) {
-    return;
+  if (new_state != state_) {
+    LOG(INFO) << "Receive " << new_state;
+    state_ = std::move(new_state);
+    save_sim_binding_state();
+    send_update_sim_binding_state();
   }
-  LOG(INFO) << "Receive " << new_state;
-  state_ = std::move(new_state);
-  save_sim_binding_state();
-  send_update_sim_binding_state();
+  if (state_.is_restricted()) {
+    need_get_difference_ = true;
+  } else if (need_get_difference_) {
+    need_get_difference_ = false;
+    td_->updates_manager_->get_difference("on_update_sim_bind_state");
+  }
 }
 
 string SimBindingManager::get_sim_binding_state_database_key() {
@@ -98,6 +104,7 @@ void SimBindingManager::load_sim_binding_state() {
       state_ = SimBindingState();
     }
   }
+  need_get_difference_ = state_.is_restricted();
   send_update_sim_binding_state();
 }
 

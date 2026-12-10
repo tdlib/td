@@ -30,6 +30,10 @@ class SimBindingManager final : public Actor {
 
   void on_update_sim_bind_state(telegram_api::object_ptr<telegram_api::account_simBindState> &&state);
 
+  bool is_restricted() const {
+    return state_.is_restricted();
+  }
+
   void get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const;
 
  private:
@@ -56,6 +60,7 @@ class SimBindingManager final : public Actor {
 
   SimBindingState state_;
   bool is_reloading_ = false;
+  bool need_get_difference_ = false;
   double next_reload_on_error_time_ = 0.0;
 };
 

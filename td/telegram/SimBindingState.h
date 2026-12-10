@@ -33,6 +33,10 @@ class SimBindingState {
 
   td_api::object_ptr<td_api::simBindingState> get_sim_binding_state_object() const;
 
+  bool is_restricted() const {
+    return is_restricted_;
+  }
+
   template <class StorerT>
   void store(StorerT &storer) const;
 

@@ -1332,6 +1332,11 @@ void UpdatesManager::on_failed_get_updates_state(Status &&error) {
   if (G()->close_flag() || !td_->auth_manager_->is_authorized()) {
     return;
   }
+  if (error.message() == Slice("SIM_BIND_REQUIRED")) {
+    // will be retried after the SIM card is verified
+    running_get_difference_ = false;
+    return;
+  }
   if (error.code() != 401) {
     LOG(ERROR) << "Receive updates.getState error: " << error;
   }
@@ -1342,6 +1347,11 @@ void UpdatesManager::on_failed_get_updates_state(Status &&error) {
 
 void UpdatesManager::on_failed_get_difference(Status &&error) {
   if (G()->close_flag() || !td_->auth_manager_->is_authorized()) {
+    return;
+  }
+  if (error.message() == Slice("SIM_BIND_REQUIRED")) {
+    // will be retried after the SIM card is verified
+    running_get_difference_ = false;
     return;
   }
   if (error.code() != 401) {
@@ -2434,7 +2444,7 @@ void UpdatesManager::try_reload_data_static(void *td) {
 
 void UpdatesManager::try_reload_data() {
   if (!td_->auth_manager_->is_authorized() || td_->auth_manager_->is_bot() || running_get_difference_ ||
-      !td_->online_manager_->is_online()) {
+      !td_->online_manager_->is_online() || td_->sim_binding_manager_->is_restricted()) {
     return;
   }
 
@@ -2545,7 +2555,7 @@ void UpdatesManager::try_reload_often_data_static(void *td) {
 
 void UpdatesManager::try_reload_often_data() {
   if (!td_->auth_manager_->is_authorized() || td_->auth_manager_->is_bot() || running_get_difference_ ||
-      !td_->online_manager_->is_online()) {
+      !td_->online_manager_->is_online() || td_->sim_binding_manager_->is_restricted()) {
     return;
   }
 
