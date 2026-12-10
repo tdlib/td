@@ -25,6 +25,33 @@
 
 namespace td {
 
+class ReportSimBindDiagnosticsQuery final : public Td::ResultHandler {
+  Promise<Unit> promise_;
+
+ public:
+  explicit ReportSimBindDiagnosticsQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
+  }
+
+  void send(vector<telegram_api::object_ptr<telegram_api::inputSimBindDiagnosticEvent>> &&events) {
+    send_query(G()->net_query_creator().create(telegram_api::account_reportSimBindDiagnostics(std::move(events))));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::account_reportSimBindDiagnostics>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    auto ptr = result_ptr.move_as_ok();
+    LOG(INFO) << "Receive result for ReportSimBindDiagnosticsQuery: " << to_string(ptr);
+    td_->updates_manager_->on_get_updates(std::move(ptr), std::move(promise_));
+  }
+
+  void on_error(Status status) final {
+    promise_.set_error(std::move(status));
+  }
+};
+
 SimBindingManager::SimBindingManager(Td *td, ActorShared<> parent) : td_(td), parent_(std::move(parent)) {
 }
 
@@ -244,6 +271,19 @@ td_api::object_ptr<td_api::updateSimBindingState> SimBindingManager::get_update_
 
 void SimBindingManager::send_update_sim_binding_state() const {
   send_closure(G()->td(), &Td::send_update, get_update_sim_binding_state_object());
+}
+
+void SimBindingManager::report_sim_binding_diagnostics(
+    vector<td_api::object_ptr<td_api::simBindingDiagnosticEvent>> &&events, Promise<Unit> &&promise) {
+  if (events.empty() || events.size() > MAX_DIAGNOSTIC_EVENTS) {
+    return promise.set_error(400, "Invalid number of events specified");
+  }
+  vector<telegram_api::object_ptr<telegram_api::inputSimBindDiagnosticEvent>> input_events;
+  for (auto &event : events) {
+    TRY_RESULT_PROMISE(promise, input_event, get_input_sim_bind_diagnostic_event(std::move(event)));
+    input_events.push_back(std::move(input_event));
+  }
+  td_->create_handler<ReportSimBindDiagnosticsQuery>(std::move(promise))->send(std::move(input_events));
 }
 
 void SimBindingManager::get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const {

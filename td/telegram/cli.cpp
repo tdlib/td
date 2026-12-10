@@ -3910,6 +3910,16 @@ class CliClient final : public Actor {
       send_request(td_api::make_object<td_api::resendPhoneNumberCode>(nullptr));
     } else if (op == "cpnc") {
       send_request(td_api::make_object<td_api::checkPhoneNumberCode>(args));
+    } else if (op == "rsbd") {
+      string event_id;
+      string trigger;
+      get_args(args, event_id, trigger);
+      vector<td_api::object_ptr<td_api::simBindingDiagnosticEvent>> events;
+      events.push_back(td_api::make_object<td_api::simBindingDiagnosticEvent>(
+          event_id, string(), trigger, "wifi", static_cast<int32>(std::time(nullptr)),
+          vector<td_api::object_ptr<td_api::simBindingDiagnosticSubscription>>(), 1, -1, -1, string(), string(), 0,
+          string(), string(), string(), -1, string(), true, false, nullptr));
+      send_request(td_api::make_object<td_api::reportSimBindingDiagnostics>(std::move(events)));
     } else if (op == "gco") {
       if (args.empty()) {
         send_request(td_api::make_object<td_api::getContacts>());

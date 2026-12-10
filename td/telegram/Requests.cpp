@@ -2540,6 +2540,12 @@ void Requests::on_request(uint64 id, td_api::checkPhoneNumberCode &request) {
   td_->phone_number_manager_->check_code(std::move(request.code_), std::move(promise));
 }
 
+void Requests::on_request(uint64 id, td_api::reportSimBindingDiagnostics &request) {
+  CHECK_IS_USER();
+  CREATE_OK_REQUEST_PROMISE();
+  td_->sim_binding_manager_->report_sim_binding_diagnostics(std::move(request.events_), std::move(promise));
+}
+
 void Requests::on_request(uint64 id, const td_api::getUserLink &request) {
   CHECK_IS_USER();
   CREATE_REQUEST_PROMISE();

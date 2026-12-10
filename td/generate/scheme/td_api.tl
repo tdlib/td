@@ -17125,6 +17125,11 @@ resendPhoneNumberCode reason:ResendCodeReason = AuthenticationCodeInfo;
 checkPhoneNumberCode code:string = Ok;
 
 
+//@description Reports diagnostic events for SIM card binding; for official mobile applications only
+//@events The events to report in the order they happened; 1-20 events
+reportSimBindingDiagnostics events:vector<simBindingDiagnosticEvent> = Ok;
+
+
 //@description Returns information about the business bot that is connected to the current user account. Returns a 404 error if there is no connected bot
 getBusinessConnectedBot = BusinessConnectedBotInfo;
 

@@ -226,6 +226,8 @@ class Requests {
 
   void on_request(uint64 id, td_api::checkPhoneNumberCode &request);
 
+  void on_request(uint64 id, td_api::reportSimBindingDiagnostics &request);
+
   void on_request(uint64 id, const td_api::getUserLink &request);
 
   void on_request(uint64 id, td_api::searchUserByToken &request);

@@ -13,6 +13,7 @@
 #include "td/actor/actor.h"
 
 #include "td/utils/common.h"
+#include "td/utils/Promise.h"
 #include "td/utils/Status.h"
 
 namespace td {
@@ -35,10 +36,14 @@ class SimBindingManager final : public Actor {
     return state_.is_restricted();
   }
 
+  void report_sim_binding_diagnostics(vector<td_api::object_ptr<td_api::simBindingDiagnosticEvent>> &&events,
+                                      Promise<Unit> &&promise);
+
   void get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const;
 
  private:
   static constexpr double RELOAD_DELAY = 10.0;
+  static constexpr size_t MAX_DIAGNOSTIC_EVENTS = 20;
 
   static Result<telegram_api::object_ptr<telegram_api::inputSimInfo>> get_input_sim_info(
       td_api::object_ptr<td_api::simInfo> &&sim_info, bool allow_ios_token);
