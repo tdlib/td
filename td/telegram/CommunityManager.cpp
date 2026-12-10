@@ -21,6 +21,7 @@
 #include "td/telegram/files/FileManager.h"
 #include "td/telegram/Global.h"
 #include "td/telegram/logevent/LogEvent.h"
+#include "td/telegram/logevent/LogEventHelper.h"
 #include "td/telegram/MessageSender.h"
 #include "td/telegram/MessagesManager.h"
 #include "td/telegram/misc.h"
@@ -921,6 +922,7 @@ void CommunityManager::CommunityFull::store(StorerT &storer) const {
   bool has_banned_count = banned_count != 0;
   bool has_peer_link_requests_pending = peer_link_requests_pending != 0;
   bool has_notification_settings = notification_settings.is_synchronized;
+  bool has_expires_at = expires_at != 0.0;
   BEGIN_STORE_FLAGS();
   STORE_FLAG(has_about);
   STORE_FLAG(has_photo);
@@ -928,6 +930,7 @@ void CommunityManager::CommunityFull::store(StorerT &storer) const {
   STORE_FLAG(has_banned_count);
   STORE_FLAG(has_peer_link_requests_pending);
   STORE_FLAG(has_notification_settings);
+  STORE_FLAG(has_expires_at);
   END_STORE_FLAGS();
   store(dialogs, storer);
   if (has_about) {
@@ -948,6 +951,9 @@ void CommunityManager::CommunityFull::store(StorerT &storer) const {
   if (has_notification_settings) {
     store(notification_settings, storer);
   }
+  if (has_expires_at) {
+    store_time(expires_at, storer);
+  }
 }
 
 template <class ParserT>
@@ -959,6 +965,7 @@ void CommunityManager::CommunityFull::parse(ParserT &parser) {
   bool has_banned_count;
   bool has_peer_link_requests_pending;
   bool has_notification_settings;
+  bool has_expires_at;
   BEGIN_PARSE_FLAGS();
   PARSE_FLAG(has_about);
   PARSE_FLAG(has_photo);
@@ -966,6 +973,7 @@ void CommunityManager::CommunityFull::parse(ParserT &parser) {
   PARSE_FLAG(has_banned_count);
   PARSE_FLAG(has_peer_link_requests_pending);
   PARSE_FLAG(has_notification_settings);
+  PARSE_FLAG(has_expires_at);
   END_PARSE_FLAGS();
   parse(dialogs, parser);
   if (has_about) {
@@ -985,6 +993,9 @@ void CommunityManager::CommunityFull::parse(ParserT &parser) {
   }
   if (has_notification_settings) {
     parse(notification_settings, parser);
+  }
+  if (has_expires_at) {
+    parse_time(expires_at, parser);
   }
 }
 
@@ -1274,7 +1285,7 @@ CommunityManager::CommunityFull *CommunityManager::get_community_full(CommunityI
     return nullptr;
   }
 
-  if (!only_local && !td_->auth_manager_->is_bot()) {
+  if (!only_local && community_full->is_expired() && !td_->auth_manager_->is_bot()) {
     reload_community_full(community_id, Auto(), source);
   }
 
@@ -1538,6 +1549,10 @@ void CommunityManager::on_update_community_photo(Community *c, CommunityId commu
       if (community_full != nullptr) {
         on_update_community_full_photo(community_full, community_id, Photo());
         if (c->photo.small_file_id.is_valid()) {
+          if (community_full->expires_at > 0.0) {
+            community_full->expires_at = 0.0;
+            community_full->need_save_to_database = true;
+          }
           reload_community_full(community_id, Auto(), "on_update_community_photo");
         }
         update_community_full(community_full, community_id, "on_update_community_photo");
@@ -1659,12 +1674,11 @@ void CommunityManager::on_load_community_full_from_database(CommunityId communit
   Community *c = get_community(community_id);
   CHECK(c != nullptr);
 
-  bool need_reload_community_full = false;
   if (!is_same_dialog_photo(td_->file_manager_.get(), community_id.get_fake_dialog_id(), community_full->photo,
                             c->photo, false)) {
     community_full->photo = Photo();
     if (c->photo.small_file_id.is_valid()) {
-      need_reload_community_full = true;
+      community_full->expires_at = 0.0;
     }
   }
   auto photo = std::move(community_full->photo);
@@ -1674,14 +1688,14 @@ void CommunityManager::on_load_community_full_from_database(CommunityId communit
   community_full->is_update_community_full_sent = true;
   update_community_full(community_full, community_id, "on_load_community_full_from_database", true);
 
-  if (need_reload_community_full) {
+  if (community_full->expires_at == 0.0) {
     reload_community_full(community_id, Auto(), "on_load_community_full_from_database");
   }
 }
 
 void CommunityManager::get_community_full(CommunityId community_id,
                                           Promise<td_api::object_ptr<td_api::communityFullInfo>> &&promise) {
-  auto community_full = get_community_full_force(community_id, true, "get_community_full");
+  auto community_full = get_community_full_force(community_id, false, "get_community_full");
   if (community_full != nullptr) {
     return promise.set_value(get_community_full_info_object(community_id, community_full));
   }
@@ -1728,6 +1742,7 @@ void CommunityManager::on_get_community_full(telegram_api::object_ptr<telegram_a
   }
 
   CommunityFull *community_full = add_community_full(community_id);
+  community_full->expires_at = Time::now() + COMMUNITY_FULL_EXPIRE_TIME;
   auto community_dialogs =
       transform(std::move(community->linked_peers_), [](auto &&linked_peer) { return CommunityDialog(linked_peer); });
   td::remove_if(community_dialogs, [td = td_](const CommunityDialog &dialog) {

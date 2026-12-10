@@ -27,6 +27,7 @@
 #include "td/utils/FlatHashMap.h"
 #include "td/utils/FlatHashSet.h"
 #include "td/utils/Promise.h"
+#include "td/utils/Time.h"
 #include "td/utils/WaitFreeHashMap.h"
 
 namespace td {
@@ -151,6 +152,8 @@ class CommunityManager final : public Actor {
 
   static constexpr int32 MAX_GET_COMMUNITY_BANNED_PARTICIPANTS = 200;  // server-side limit
 
+  static constexpr int32 COMMUNITY_FULL_EXPIRE_TIME = 60;
+
   struct Community {
     int64 access_hash = 0;
     string title;
@@ -234,6 +237,12 @@ class CommunityManager final : public Actor {
     bool is_being_updated = false;
     bool need_save_to_database = true;
     bool is_changed = true;
+
+    double expires_at = 0.0;
+
+    bool is_expired() const {
+      return expires_at < Time::now();
+    }
 
     template <class StorerT>
     void store(StorerT &storer) const;
