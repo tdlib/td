@@ -12534,6 +12534,9 @@ updateTermsOfService terms_of_service_id:string terms_of_service:termsOfService 
 //@description The first unconfirmed session has changed @session The unconfirmed session; may be null if none @unconfirmed_session_count The total number of unconfirmed sessions
 updateUnconfirmedSession session:unconfirmedSession unconfirmed_session_count:int32 = Update;
 
+//@description The state of binding of the SIM card to a session has changed @state The new state
+updateSimBindingState state:simBindingState = Update;
+
 //@description The list of bots added to the attachment or side menu has changed @bots The new list of bots. The bots must not be shown on the scheduled messages screen
 updateAttachmentMenuBots bots:vector<attachmentMenuBot> = Update;
 

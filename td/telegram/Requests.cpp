@@ -147,6 +147,7 @@
 #include "td/telegram/SecureManager.h"
 #include "td/telegram/SecureValue.h"
 #include "td/telegram/SentEmailCode.h"
+#include "td/telegram/SimBindingManager.h"
 #include "td/telegram/SponsoredMessageManager.h"
 #include "td/telegram/StarGiftCollectionId.h"
 #include "td/telegram/StarGiftId.h"
@@ -2281,6 +2282,8 @@ void Requests::on_request(uint64 id, const td_api::getCurrentState &request) {
     if (!td_->auth_manager_->is_bot()) {
       td_->download_manager_->get_current_state(updates);
     }
+
+    td_->sim_binding_manager_->get_current_state(updates);
 
     // TODO updateFileGenerationStart generation_id:int64 original_path:string destination_path:string conversion:string = Update;
     // TODO updateCall call:call = Update;

@@ -29,6 +29,7 @@
 #include "td/telegram/PromoDataManager.h"
 #include "td/telegram/ReactionManager.h"
 #include "td/telegram/SendCodeHelper.hpp"
+#include "td/telegram/SimBindingManager.h"
 #include "td/telegram/StateManager.h"
 #include "td/telegram/StickersManager.h"
 #include "td/telegram/Td.h"
@@ -1563,6 +1564,7 @@ void AuthManager::on_get_authorization(tl_object_ptr<telegram_api::auth_Authoriz
   td_->online_manager_->init();
   td_->promo_data_manager_->init();
   td_->reaction_manager_->init();
+  td_->sim_binding_manager_->on_authorization_success();
   td_->stickers_manager_->init();
   td_->terms_of_service_manager_->init();
   td_->theme_manager_->init();
