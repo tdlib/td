@@ -10,10 +10,14 @@
 #include "td/utils/port/thread_local.h"
 
 #if TD_HAVE_OPENSSL
+#include <openssl/opensslv.h>
 #include <openssl/rand.h>
-#if defined(OPENSSL_IS_BORINGSSL)
+
+// RAND_add does nothing in BoringSSL and LibreSSL
+#if defined(OPENSSL_IS_BORINGSSL) || defined(LIBRESSL_VERSION_NUMBER)
+#define TD_EMULATE_RAND_ADD 1
+#include <openssl/crypto.h>
 #include <openssl/evp.h>
-#include <openssl/mem.h>
 #include <openssl/sha.h>
 #endif
 #endif
@@ -21,7 +25,7 @@
 #include <atomic>
 #include <cstring>
 #include <limits>
-#if TD_HAVE_OPENSSL && defined(OPENSSL_IS_BORINGSSL)
+#if TD_EMULATE_RAND_ADD
 #include <mutex>
 #endif
 #include <random>
@@ -33,8 +37,8 @@ namespace td {
 namespace {
 std::atomic<int64> random_seed_generation{0};
 
-#if defined(OPENSSL_IS_BORINGSSL)
-// RAND_add does nothing in BoringSSL, so added seeds are mixed into a separate state,
+#if TD_EMULATE_RAND_ADD
+// RAND_add does nothing, so added seeds are mixed into a separate state,
 // which is then used to modify all bytes returned by RAND_bytes:
 // they are encrypted with AES-256-CTR using a one-time key derived from the state
 std::mutex random_seed_mutex;
@@ -72,15 +76,15 @@ void apply_random_seed(unsigned char *ptr, size_t size) {
 
   // the key is never reused, so the IV can be constant
   static const unsigned char iv[16] = {};
-  EVP_CIPHER_CTX ctx;
-  EVP_CIPHER_CTX_init(&ctx);
-  int init_result = EVP_EncryptInit_ex(&ctx, EVP_aes_256_ctr(), nullptr, key, iv);
+  EVP_CIPHER_CTX *ctx = EVP_CIPHER_CTX_new();
+  LOG_IF(FATAL, ctx == nullptr);
+  int init_result = EVP_EncryptInit_ex(ctx, EVP_aes_256_ctr(), nullptr, key, iv);
   OPENSSL_cleanse(key, sizeof(key));
   LOG_IF(FATAL, init_result != 1);
   int out_len = 0;
-  int update_result = EVP_EncryptUpdate(&ctx, ptr, &out_len, ptr, static_cast<int>(size));
+  int update_result = EVP_EncryptUpdate(ctx, ptr, &out_len, ptr, static_cast<int>(size));
   LOG_IF(FATAL, update_result != 1 || static_cast<size_t>(out_len) != size);
-  EVP_CIPHER_CTX_cleanup(&ctx);
+  EVP_CIPHER_CTX_free(ctx);
 }
 #endif
 
@@ -89,7 +93,7 @@ void rand_bytes(unsigned char *ptr, size_t size) {
   int err = RAND_bytes(ptr, static_cast<int>(size));
   // TODO: it CAN fail
   LOG_IF(FATAL, err != 1);
-#if defined(OPENSSL_IS_BORINGSSL)
+#if TD_EMULATE_RAND_ADD
   apply_random_seed(ptr, size);
 #endif
 }
@@ -163,7 +167,7 @@ uint64 Random::secure_uint64() {
 }
 
 void Random::add_seed(Slice bytes, double entropy) {
-#if defined(OPENSSL_IS_BORINGSSL)
+#if TD_EMULATE_RAND_ADD
   add_random_seed(bytes);
 #else
   RAND_add(bytes.data(), static_cast<int>(bytes.size()), entropy);
