@@ -37,11 +37,17 @@ class SimBindingManager final : public Actor {
   void get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const;
 
  private:
-  static constexpr double RELOAD_ON_ERROR_DELAY = 60.0;
+  static constexpr double RELOAD_DELAY = 10.0;
 
   void start_up() final;
 
+  void timeout_expired() final;
+
   void tear_down() final;
+
+  void on_online();
+
+  void schedule_sim_binding_state_reload();
 
   static string get_sim_binding_state_database_key();
 
@@ -61,7 +67,7 @@ class SimBindingManager final : public Actor {
   SimBindingState state_;
   bool is_reloading_ = false;
   bool need_get_difference_ = false;
-  double next_reload_on_error_time_ = 0.0;
+  double next_reload_time_ = 0.0;
 };
 
 }  // namespace td

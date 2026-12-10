@@ -9,7 +9,9 @@
 #include "td/telegram/AuthManager.h"
 #include "td/telegram/Global.h"
 #include "td/telegram/logevent/LogEvent.h"
+#include "td/telegram/OnlineManager.h"
 #include "td/telegram/SimBindingState.hpp"
+#include "td/telegram/StateManager.h"
 #include "td/telegram/Td.h"
 #include "td/telegram/TdDb.h"
 #include "td/telegram/UpdatesManager.h"
@@ -27,6 +29,26 @@ SimBindingManager::SimBindingManager(Td *td, ActorShared<> parent) : td_(td), pa
 
 void SimBindingManager::start_up() {
   load_sim_binding_state();
+
+  class StateCallback final : public StateManager::Callback {
+   public:
+    explicit StateCallback(ActorId<SimBindingManager> parent) : parent_(std::move(parent)) {
+    }
+    bool on_online(bool is_online) final {
+      if (is_online) {
+        send_closure(parent_, &SimBindingManager::on_online);
+      }
+      return parent_.is_alive();
+    }
+
+   private:
+    ActorId<SimBindingManager> parent_;
+  };
+  send_closure(G()->state_manager(), &StateManager::add_callback, make_unique<StateCallback>(actor_id(this)));
+}
+
+void SimBindingManager::timeout_expired() {
+  reload_sim_binding_state();
 }
 
 void SimBindingManager::tear_down() {
@@ -40,13 +62,14 @@ void SimBindingManager::on_authorization_success() {
   send_update_sim_binding_state();
 }
 
+void SimBindingManager::on_online() {
+  if (state_.is_restricted()) {
+    reload_sim_binding_state();
+  }
+}
+
 void SimBindingManager::on_sim_bind_required_error() {
   need_get_difference_ = true;
-  auto now = Time::now();
-  if (now < next_reload_on_error_time_) {
-    return;
-  }
-  next_reload_on_error_time_ = now + RELOAD_ON_ERROR_DELAY;
   reload_sim_binding_state();
 }
 
@@ -54,6 +77,14 @@ void SimBindingManager::reload_sim_binding_state() {
   if (is_reloading_ || G()->close_flag() || !td_->auth_manager_->is_authorized() || td_->auth_manager_->is_bot()) {
     return;
   }
+  auto now = Time::now();
+  if (now < next_reload_time_) {
+    if (!has_timeout()) {
+      set_timeout_at(next_reload_time_);
+    }
+    return;
+  }
+  cancel_timeout();
   is_reloading_ = true;
   auto promise = PromiseCreator::lambda([actor_id = actor_id(this)](Result<Unit> result) {
     send_closure(actor_id, &SimBindingManager::on_reload_sim_binding_state, std::move(result));
@@ -63,9 +94,18 @@ void SimBindingManager::reload_sim_binding_state() {
 
 void SimBindingManager::on_reload_sim_binding_state(Result<Unit> &&result) {
   is_reloading_ = false;
+  next_reload_time_ = Time::now() + RELOAD_DELAY;
   if (result.is_error()) {
     LOG(INFO) << "Failed to reload SIM binding state: " << result.error();
   }
+  schedule_sim_binding_state_reload();
+}
+
+void SimBindingManager::schedule_sim_binding_state_reload() {
+  if (is_reloading_ || has_timeout() || !state_.is_restricted() || !td_->online_manager_->is_online()) {
+    return;
+  }
+  set_timeout_at(max(next_reload_time_, Time::now() + RELOAD_DELAY));
 }
 
 void SimBindingManager::on_update_sim_bind_state(telegram_api::object_ptr<telegram_api::account_simBindState> &&state) {
@@ -81,6 +121,7 @@ void SimBindingManager::on_update_sim_bind_state(telegram_api::object_ptr<telegr
   }
   if (state_.is_restricted()) {
     need_get_difference_ = true;
+    schedule_sim_binding_state_reload();
   } else if (need_get_difference_) {
     need_get_difference_ = false;
     td_->updates_manager_->get_difference("on_update_sim_bind_state");
