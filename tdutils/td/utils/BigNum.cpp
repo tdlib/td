@@ -89,7 +89,7 @@ BigNum BigNum::from_binary(Slice str) {
 }
 
 BigNum BigNum::from_le_binary(Slice str) {
-#if defined(OPENSSL_IS_BORINGSSL) && BORINGSSL_API_VERSION < 27
+#if (defined(OPENSSL_IS_BORINGSSL) && BORINGSSL_API_VERSION < 27) || defined(OPENSSL_IS_AWSLC)
   return BigNum(make_unique<Impl>(BN_le2bn(str.ubegin(), str.size(), nullptr)));
 #elif (OPENSSL_VERSION_NUMBER >= 0x10100000L && !defined(LIBRESSL_VERSION_NUMBER)) || defined(OPENSSL_IS_BORINGSSL) || \
     LIBRESSL_VERSION_NUMBER >= 0x3040100fL
@@ -222,7 +222,7 @@ string BigNum::to_le_binary(int exact_size) const {
     CHECK(exact_size >= num_size);
   }
   string result(exact_size, '\0');
-#if defined(OPENSSL_IS_BORINGSSL) && BORINGSSL_API_VERSION < 27
+#if (defined(OPENSSL_IS_BORINGSSL) && BORINGSSL_API_VERSION < 27) || defined(OPENSSL_IS_AWSLC)
   BN_bn2le_padded(MutableSlice(result).ubegin(), exact_size, impl_->big_num);
 #else
   BN_bn2lebinpad(impl_->big_num, MutableSlice(result).ubegin(), exact_size);

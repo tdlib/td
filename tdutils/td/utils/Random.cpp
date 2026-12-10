@@ -13,8 +13,8 @@
 #include <openssl/opensslv.h>
 #include <openssl/rand.h>
 
-// RAND_add does nothing in BoringSSL and LibreSSL
-#if defined(OPENSSL_IS_BORINGSSL) || defined(LIBRESSL_VERSION_NUMBER)
+// RAND_add does nothing in BoringSSL, LibreSSL and AWS-LC
+#if defined(OPENSSL_IS_BORINGSSL) || defined(LIBRESSL_VERSION_NUMBER) || defined(OPENSSL_IS_AWSLC)
 #define TD_EMULATE_RAND_ADD 1
 #include <openssl/crypto.h>
 #include <openssl/evp.h>
