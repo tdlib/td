@@ -10499,6 +10499,13 @@ simBindingState is_required:Bool is_bound:Bool is_current_session_primary:Bool i
 //@ios_token Token received from the system API for verification of the SIM card on iOS; may be empty if unknown
 simInfo subscription_id:int32 is_ambiguous:Bool carrier:string ios_token:string = SimInfo;
 
+//@description Describes a subscription of a SIM card in the device for a diagnostic event
+//@subscription_id Identifier of the subscription
+//@slot_index 0-based index of the SIM card slot; 0-7; pass -1 if unknown
+//@sim_state State of the SIM card as returned by the system API; pass -1 if unknown
+//@home_mobile_network_code Mobile country code and mobile network code of the home network of the SIM card; 5-6 digits; pass an empty string if unknown
+simBindingDiagnosticSubscription subscription_id:int32 slot_index:int32 sim_state:int32 home_mobile_network_code:string = SimBindingDiagnosticSubscription;
+
 
 //@description Contains information about an unconfirmed session
 //@type Session type

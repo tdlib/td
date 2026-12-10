@@ -43,6 +43,10 @@ class SimBindingManager final : public Actor {
   static Result<telegram_api::object_ptr<telegram_api::inputSimInfo>> get_input_sim_info(
       td_api::object_ptr<td_api::simInfo> &&sim_info, bool allow_ios_token);
 
+  static Result<telegram_api::object_ptr<telegram_api::inputSimBindDiagnosticSubscription>>
+  get_input_sim_bind_diagnostic_subscription(
+      td_api::object_ptr<td_api::simBindingDiagnosticSubscription> &&subscription);
+
   void start_up() final;
 
   void timeout_expired() final;

@@ -47,6 +47,27 @@ Result<telegram_api::object_ptr<telegram_api::inputSimInfo>> SimBindingManager::
       flags, sim_info->is_ambiguous_, sim_info->subscription_id_, sim_info->carrier_, sim_info->ios_token_);
 }
 
+Result<telegram_api::object_ptr<telegram_api::inputSimBindDiagnosticSubscription>>
+SimBindingManager::get_input_sim_bind_diagnostic_subscription(
+    td_api::object_ptr<td_api::simBindingDiagnosticSubscription> &&subscription) {
+  if (subscription == nullptr) {
+    return Status::Error(400, "Subscription must be non-empty");
+  }
+  if (!clean_input_string(subscription->home_mobile_network_code_)) {
+    return Status::Error(400, "Strings must be encoded in UTF-8");
+  }
+  int32 flags = 0;
+  if (subscription->slot_index_ >= 0) {
+    flags |= telegram_api::inputSimBindDiagnosticSubscription::SLOT_INDEX_MASK;
+  }
+  if (subscription->sim_state_ >= 0) {
+    flags |= telegram_api::inputSimBindDiagnosticSubscription::SIM_STATE_MASK;
+  }
+  return telegram_api::make_object<telegram_api::inputSimBindDiagnosticSubscription>(
+      flags, subscription->subscription_id_, subscription->slot_index_, subscription->sim_state_,
+      subscription->home_mobile_network_code_);
+}
+
 void SimBindingManager::start_up() {
   load_sim_binding_state();
 
