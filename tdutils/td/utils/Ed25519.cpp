@@ -17,6 +17,12 @@
 #include <openssl/pem.h>
 #include <openssl/x509.h>
 
+// Ed25519 and X25519 keys are supported since OpenSSL 1.1.1 and LibreSSL 3.7.2
+#if OPENSSL_VERSION_NUMBER >= 0x10101000L && \
+    (!defined(LIBRESSL_VERSION_NUMBER) || LIBRESSL_VERSION_NUMBER >= 0x3070200fL)
+#define TD_HAVE_OPENSSL_ED25519 1
+#endif
+
 namespace td {
 
 Ed25519::PublicKey::PublicKey(SecureString octet_string) : octet_string_(std::move(octet_string)) {
@@ -33,7 +39,7 @@ SecureString Ed25519::PrivateKey::as_octet_string() const {
   return octet_string_.copy();
 }
 
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
 namespace detail {
 
 static Result<SecureString> X25519_key_from_PKEY(EVP_PKEY *pkey, bool is_private) {
@@ -97,7 +103,7 @@ static EVP_PKEY *X25519_pem_to_PKEY(Slice pem, Slice password) {
 #endif
 
 Result<Ed25519::PrivateKey> Ed25519::generate_private_key() {
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
   EVP_PKEY_CTX *pctx = EVP_PKEY_CTX_new_id(NID_ED25519, nullptr);
   if (pctx == nullptr) {
     return Status::OpensslError("Can't create EVP_PKEY_CTX");
@@ -126,7 +132,7 @@ Result<Ed25519::PrivateKey> Ed25519::generate_private_key() {
 }
 
 Result<Ed25519::PublicKey> Ed25519::PrivateKey::get_public_key() const {
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
   auto pkey = detail::X25519_key_to_PKEY(octet_string_, true);
   if (pkey == nullptr) {
     return Status::OpensslError("Can't import private key");
@@ -143,7 +149,7 @@ Result<Ed25519::PublicKey> Ed25519::PrivateKey::get_public_key() const {
 }
 
 Result<SecureString> Ed25519::PrivateKey::as_pem(Slice password) const {
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
   auto pkey = detail::X25519_key_to_PKEY(octet_string_, true);
   if (pkey == nullptr) {
     return Status::OpensslError("Can't import private key");
@@ -159,7 +165,7 @@ Result<SecureString> Ed25519::PrivateKey::as_pem(Slice password) const {
 }
 
 Result<Ed25519::PrivateKey> Ed25519::PrivateKey::from_pem(Slice pem, Slice password) {
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
   auto pkey = detail::X25519_pem_to_PKEY(pem, password);
   if (pkey == nullptr) {
     return Status::OpensslError("Can't import private key from pem");
@@ -172,7 +178,7 @@ Result<Ed25519::PrivateKey> Ed25519::PrivateKey::from_pem(Slice pem, Slice passw
 }
 
 struct Ed25519::PreparedPrivateKey {
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
   explicit PreparedPrivateKey(EVP_PKEY *pkey) : pkey_(pkey) {
   }
   EVP_PKEY *pkey_ = nullptr;
@@ -190,7 +196,7 @@ struct Ed25519::PreparedPrivateKey {
 };
 
 Result<std::shared_ptr<const Ed25519::PreparedPrivateKey>> Ed25519::PrivateKey::prepare() const {
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
   auto pkey = detail::X25519_key_to_PKEY(octet_string_, true);
   if (pkey == nullptr) {
     return Status::OpensslError("Can't import private key");
@@ -202,7 +208,7 @@ Result<std::shared_ptr<const Ed25519::PreparedPrivateKey>> Ed25519::PrivateKey::
 }
 
 Result<SecureString> Ed25519::PrivateKey::sign(const PreparedPrivateKey &prepared_private_key, Slice data) {
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
   CHECK(prepared_private_key.pkey_ != nullptr);
   EVP_MD_CTX *md_ctx = EVP_MD_CTX_new();
   if (md_ctx == nullptr) {
@@ -228,7 +234,7 @@ Result<SecureString> Ed25519::PrivateKey::sign(const PreparedPrivateKey &prepare
 }
 
 Result<SecureString> Ed25519::PrivateKey::sign(Slice data) const {
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
   auto pkey = detail::X25519_key_to_PKEY(octet_string_, true);
   if (pkey == nullptr) {
     return Status::OpensslError("Can't import private key");
@@ -240,7 +246,7 @@ Result<SecureString> Ed25519::PrivateKey::sign(Slice data) const {
 }
 
 Status Ed25519::PublicKey::verify_signature(Slice data, Slice signature) const {
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
   auto pkey = detail::X25519_key_to_PKEY(octet_string_, false);
   if (pkey == nullptr) {
     return Status::OpensslError("Can't import public key");
@@ -271,7 +277,7 @@ Status Ed25519::PublicKey::verify_signature(Slice data, Slice signature) const {
 }
 
 Result<SecureString> Ed25519::compute_shared_secret(const PublicKey &public_key, const PrivateKey &private_key) {
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
   BigNum p = BigNum::from_hex("7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffed").move_as_ok();
   auto public_y = public_key.as_octet_string();
   MutableSlice pub_slc = public_y.as_mutable_slice();
@@ -354,7 +360,7 @@ Result<SecureString> Ed25519::compute_shared_secret(const PublicKey &public_key,
 }
 
 Result<SecureString> Ed25519::get_public_key(Slice private_key) {
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
   if (private_key.size() != PrivateKey::LENGTH) {
     return Status::Error("Invalid X25519 private key");
   }

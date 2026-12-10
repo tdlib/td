@@ -21,7 +21,12 @@
 
 #include <openssl/bio.h>
 #include <openssl/evp.h>
+#include <openssl/opensslv.h>
 #include <openssl/pem.h>
+
+// X25519 keys are supported since OpenSSL 1.1.1 and LibreSSL 3.7.2
+#if OPENSSL_VERSION_NUMBER >= 0x10101000L && \
+    (!defined(LIBRESSL_VERSION_NUMBER) || LIBRESSL_VERSION_NUMBER >= 0x3070200fL)
 
 class BasicHandshake {
  public:
@@ -302,3 +307,11 @@ int main() {
   run_test(pregenerated_test());
   LOG(ERROR) << "\n" << pregenerated_test();
 }
+
+#else
+
+int main() {
+  LOG(ERROR) << "X25519 isn't supported by the used OpenSSL version";
+}
+
+#endif
