@@ -2024,6 +2024,7 @@ Result<vector<MessageEntity>> parse_markdown(string &text) {
     }
 
     int32 entity_offset = utf16_offset;
+    size_t entity_begin_pos = result_size;
     while (i < size && (text[i] != end_character || (is_pre && !(text[i + 1] == '`' && text[i + 2] == '`')))) {
       auto cur_ch = static_cast<unsigned char>(text[i]);
       if (is_utf8_character_first_code_unit(cur_ch)) {
@@ -2048,7 +2049,7 @@ Result<vector<MessageEntity>> parse_markdown(string &text) {
           string url;
           if (text[i + 1] != '(') {
             // use text as a URL
-            url.assign(text, begin_pos + 1, i - begin_pos - 1);
+            url.assign(text, entity_begin_pos, result_size - entity_begin_pos);
           } else {
             i += 2;
             while (i < size && text[i] != ')') {

@@ -1673,6 +1673,29 @@ TEST(MessageEntities, parse_markdown) {
   check_parse_markdown(">||", "", {});
 }
 
+static void check_parse_markdown_v1(td::string text, const td::string &result,
+                                    const td::vector<td::MessageEntity> &entities) {
+  auto r_entities = td::parse_markdown(text);
+  if (r_entities.is_error()) {
+    LOG(ERROR) << r_entities.error();
+  }
+  ASSERT_TRUE(r_entities.is_ok());
+  ASSERT_EQ(entities, r_entities.ok());
+  ASSERT_STREQ(result, text);
+}
+
+TEST(MessageEntities, parse_markdown_v1) {
+  check_parse_markdown_v1("[telegram.org]", "telegram.org",
+                          {{td::MessageEntity::Type::TextUrl, 0, 12, "http://telegram.org/"}});
+  check_parse_markdown_v1("a [telegram.org]a", "a telegram.orga",
+                          {{td::MessageEntity::Type::TextUrl, 2, 12, "http://telegram.org/"}});
+  check_parse_markdown_v1("*a* [telegram.org]", "a telegram.org",
+                          {{td::MessageEntity::Type::Bold, 0, 1},
+                           {td::MessageEntity::Type::TextUrl, 2, 12, "http://telegram.org/"}});
+  check_parse_markdown_v1("[telegram.org](telegram.dog)", "telegram.org",
+                          {{td::MessageEntity::Type::TextUrl, 0, 12, "http://telegram.dog/"}});
+}
+
 static void check_parse_markdown_v3(td::string text, td::vector<td::MessageEntity> entities,
                                     const td::string &result_text, const td::vector<td::MessageEntity> &result_entities,
                                     bool fix = false) {
