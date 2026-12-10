@@ -10506,6 +10506,30 @@ simInfo subscription_id:int32 is_ambiguous:Bool carrier:string ios_token:string 
 //@home_mobile_network_code Mobile country code and mobile network code of the home network of the SIM card; 5-6 digits; pass an empty string if unknown
 simBindingDiagnosticSubscription subscription_id:int32 slot_index:int32 sim_state:int32 home_mobile_network_code:string = SimBindingDiagnosticSubscription;
 
+//@description Describes a diagnostic event for SIM card binding
+//@id Unique identifier of the event; exactly 16 lowercase hexadecimal characters. The identifier must be kept the same when the event is sent again
+//@correlation_id Identifier of a group of related events in the same format as id; pass an empty string if none
+//@trigger Reason for the event; one of "foreground", "resume", "subscription_changed", "background", "bind", "recovery", "login", "logout"
+//@network_type Type of the network used by the device; one of "wifi", "cellular", "offline", "other"
+//@date Point in time (Unix timestamp) when the event happened according to the device clock
+//@subscriptions Current subscriptions of SIM cards in the device; up to 8. Pass an empty list if unknown
+//@active_subscription_count Number of active subscriptions of SIM cards in the device; 0-8; pass -1 if unknown. Must be non-negative if subscriptions are unknown
+//@background_duration The duration of the application being in the background, in seconds; 0-31536000; pass -1 if unknown
+//@check_duration The duration of the check of the SIM card in the device, in milliseconds; 0-3600000; pass -1 if unknown
+//@reason Result of the check of the SIM card; one of "bound_ready", "bound_missing", "different_subscription", "no_subscription", "permission_missing",
+//-"cached_server_state", "api_error", "other"; pass an empty string if unknown
+//@interface_event Event in the application interface; one of "main_shown", "verify_shown", "cleared_auto", "cleared_tap", "stuck"; pass an empty string if unknown
+//@local_bound_subscription_id Identifier of the subscription of the SIM card bound to the session as known to the application; 0 if unknown
+//@code_entry_type Type of entering of the code for SIM card binding; one of "auto", "manual", "none"; pass an empty string if unknown
+//@sms_retriever_result Result of SMS Retriever API usage; one of "received", "timeout", "not_started", "error"; pass an empty string if unknown
+//@sms_retriever_error Status of an SMS Retriever API error; up to 32 characters; pass an empty string if unknown
+//@cached_state_age Age of the state of SIM card binding cached by the application, in seconds; 0-31536000; pass -1 if unknown
+//@last_server_outcome Result of the last request to the server; one of "ok", "restricted", or "error:<CODE>"; up to 40 characters; pass an empty string if unknown
+//@is_sim_present True, if the SIM card was present in the device according to the check
+//@is_sim_changed True, if the SIM card was changed according to the check
+//@sim_info Information about the SIM card in the device; pass null if unknown. The field ios_token must be empty
+simBindingDiagnosticEvent id:string correlation_id:string trigger:string network_type:string date:int32 subscriptions:vector<simBindingDiagnosticSubscription> active_subscription_count:int32 background_duration:int32 check_duration:int32 reason:string interface_event:string local_bound_subscription_id:int32 code_entry_type:string sms_retriever_result:string sms_retriever_error:string cached_state_age:int32 last_server_outcome:string is_sim_present:Bool is_sim_changed:Bool sim_info:simInfo = SimBindingDiagnosticEvent;
+
 
 //@description Contains information about an unconfirmed session
 //@type Session type

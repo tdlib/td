@@ -47,6 +47,9 @@ class SimBindingManager final : public Actor {
   get_input_sim_bind_diagnostic_subscription(
       td_api::object_ptr<td_api::simBindingDiagnosticSubscription> &&subscription);
 
+  static Result<telegram_api::object_ptr<telegram_api::inputSimBindDiagnosticEvent>>
+  get_input_sim_bind_diagnostic_event(td_api::object_ptr<td_api::simBindingDiagnosticEvent> &&event);
+
   void start_up() final;
 
   void timeout_expired() final;

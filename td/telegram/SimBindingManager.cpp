@@ -68,6 +68,49 @@ SimBindingManager::get_input_sim_bind_diagnostic_subscription(
       subscription->home_mobile_network_code_);
 }
 
+Result<telegram_api::object_ptr<telegram_api::inputSimBindDiagnosticEvent>>
+SimBindingManager::get_input_sim_bind_diagnostic_event(td_api::object_ptr<td_api::simBindingDiagnosticEvent> &&event) {
+  if (event == nullptr) {
+    return Status::Error(400, "Event must be non-empty");
+  }
+  if (!clean_input_string(event->id_) || !clean_input_string(event->correlation_id_) ||
+      !clean_input_string(event->trigger_) || !clean_input_string(event->network_type_) ||
+      !clean_input_string(event->reason_) || !clean_input_string(event->interface_event_) ||
+      !clean_input_string(event->code_entry_type_) || !clean_input_string(event->sms_retriever_result_) ||
+      !clean_input_string(event->sms_retriever_error_) || !clean_input_string(event->last_server_outcome_)) {
+    return Status::Error(400, "Strings must be encoded in UTF-8");
+  }
+  vector<telegram_api::object_ptr<telegram_api::inputSimBindDiagnosticSubscription>> subscriptions;
+  for (auto &subscription : event->subscriptions_) {
+    TRY_RESULT(input_subscription, get_input_sim_bind_diagnostic_subscription(std::move(subscription)));
+    subscriptions.push_back(std::move(input_subscription));
+  }
+  TRY_RESULT(sim_info, get_input_sim_info(std::move(event->sim_info_), false));
+
+  int32 flags = 0;
+  if (event->active_subscription_count_ >= 0) {
+    flags |= telegram_api::inputSimBindDiagnosticEvent::ACTIVE_SUBSCRIPTION_COUNT_MASK;
+  }
+  if (event->background_duration_ >= 0) {
+    flags |= telegram_api::inputSimBindDiagnosticEvent::BACKGROUND_SECONDS_MASK;
+  }
+  if (event->check_duration_ >= 0) {
+    flags |= telegram_api::inputSimBindDiagnosticEvent::CHECK_DURATION_MS_MASK;
+  }
+  if (event->local_bound_subscription_id_ > 0) {
+    flags |= telegram_api::inputSimBindDiagnosticEvent::LOCAL_BOUND_SUBSCRIPTION_ID_MASK;
+  }
+  if (event->cached_state_age_ >= 0) {
+    flags |= telegram_api::inputSimBindDiagnosticEvent::CACHED_STATE_AGE_SECONDS_MASK;
+  }
+  return telegram_api::make_object<telegram_api::inputSimBindDiagnosticEvent>(
+      flags, event->is_sim_present_, event->is_sim_changed_, event->id_, event->correlation_id_, event->trigger_,
+      event->network_type_, event->date_, std::move(subscriptions), event->active_subscription_count_,
+      event->background_duration_, event->check_duration_, event->reason_, event->interface_event_,
+      event->local_bound_subscription_id_, event->code_entry_type_, event->sms_retriever_result_,
+      event->sms_retriever_error_, event->cached_state_age_, event->last_server_outcome_, std::move(sim_info));
+}
+
 void SimBindingManager::start_up() {
   load_sim_binding_state();
 
