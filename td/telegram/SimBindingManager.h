@@ -24,11 +24,17 @@ class SimBindingManager final : public Actor {
 
   void on_authorization_success();
 
+  void on_sim_bind_required_error();
+
+  void reload_sim_binding_state();
+
   void on_update_sim_bind_state(telegram_api::object_ptr<telegram_api::account_simBindState> &&state);
 
   void get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const;
 
  private:
+  static constexpr double RELOAD_ON_ERROR_DELAY = 60.0;
+
   void start_up() final;
 
   void tear_down() final;
@@ -39,6 +45,8 @@ class SimBindingManager final : public Actor {
 
   void save_sim_binding_state() const;
 
+  void on_reload_sim_binding_state(Result<Unit> &&result);
+
   td_api::object_ptr<td_api::updateSimBindingState> get_update_sim_binding_state_object() const;
 
   void send_update_sim_binding_state() const;
@@ -47,6 +55,8 @@ class SimBindingManager final : public Actor {
   ActorShared<> parent_;
 
   SimBindingState state_;
+  bool is_reloading_ = false;
+  double next_reload_on_error_time_ = 0.0;
 };
 
 }  // namespace td

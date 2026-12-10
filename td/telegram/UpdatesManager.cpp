@@ -2476,6 +2476,7 @@ void UpdatesManager::try_reload_data() {
     auto reaction_list_type = static_cast<ReactionListType>(type);
     td_->reaction_manager_->reload_reaction_list(reaction_list_type, "try_reload_data");
   }
+  td_->sim_binding_manager_->reload_sim_binding_state();
   td_->star_manager_->reload_owned_star_count();
   td_->star_manager_->reload_owned_ton_count();
   for (int32 type = 0; type < MAX_STICKER_TYPE; type++) {

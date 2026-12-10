@@ -14,6 +14,7 @@
 #include "td/telegram/net/NetQuery.h"
 #include "td/telegram/net/NetQueryDispatcher.h"
 #include "td/telegram/net/NetType.h"
+#include "td/telegram/SimBindingManager.h"
 #include "td/telegram/StateManager.h"
 #include "td/telegram/telegram_api.h"
 #include "td/telegram/UniqueId.h"
@@ -943,6 +944,7 @@ void Session::on_message_result_error(mtproto::MessageId message_id, int error_c
     if (message == "SIM_BIND_REQUIRED") {
       // the session remains authorized, but can't be used until the SIM card is verified
       error_code = 400;
+      send_closure(G()->sim_binding_manager(), &SimBindingManager::on_sim_bind_required_error);
     } else if (auth_data_.use_pfs() && message == Slice("AUTH_KEY_PERM_EMPTY")) {
       LOG(INFO) << "Receive AUTH_KEY_PERM_EMPTY in session " << auth_data_.get_session_id() << " for auth key "
                 << auth_data_.get_tmp_auth_key().id();

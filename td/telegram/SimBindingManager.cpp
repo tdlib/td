@@ -12,8 +12,11 @@
 #include "td/telegram/SimBindingState.hpp"
 #include "td/telegram/Td.h"
 #include "td/telegram/TdDb.h"
+#include "td/telegram/UpdatesManager.h"
 
+#include "td/utils/buffer.h"
 #include "td/utils/logging.h"
+#include "td/utils/Time.h"
 
 #include <utility>
 
@@ -35,6 +38,33 @@ void SimBindingManager::on_authorization_success() {
     return;
   }
   send_update_sim_binding_state();
+}
+
+void SimBindingManager::on_sim_bind_required_error() {
+  auto now = Time::now();
+  if (now < next_reload_on_error_time_) {
+    return;
+  }
+  next_reload_on_error_time_ = now + RELOAD_ON_ERROR_DELAY;
+  reload_sim_binding_state();
+}
+
+void SimBindingManager::reload_sim_binding_state() {
+  if (is_reloading_ || G()->close_flag() || !td_->auth_manager_->is_authorized() || td_->auth_manager_->is_bot()) {
+    return;
+  }
+  is_reloading_ = true;
+  auto promise = PromiseCreator::lambda([actor_id = actor_id(this)](Result<Unit> result) {
+    send_closure(actor_id, &SimBindingManager::on_reload_sim_binding_state, std::move(result));
+  });
+  promise.set_error(500, "Unsupported");
+}
+
+void SimBindingManager::on_reload_sim_binding_state(Result<Unit> &&result) {
+  is_reloading_ = false;
+  if (result.is_error()) {
+    LOG(INFO) << "Failed to reload SIM binding state: " << result.error();
+  }
 }
 
 void SimBindingManager::on_update_sim_bind_state(telegram_api::object_ptr<telegram_api::account_simBindState> &&state) {
