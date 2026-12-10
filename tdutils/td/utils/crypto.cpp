@@ -1122,8 +1122,7 @@ Result<BufferSlice> rsa_decrypt_pkcs1_oaep(Slice private_key, Slice data) {
 
 #if OPENSSL_VERSION_NUMBER < 0x10000000L
   RSA *rsa = pkey->pkey.rsa;
-  size_t outlen = RSA_size(rsa);
-  BufferSlice res(outlen);
+  BufferSlice res(RSA_size(rsa));
   auto outlen = RSA_private_decrypt(narrow_cast<int>(data.size()), const_cast<unsigned char *>(data.ubegin()),
                                     res.as_mutable_slice().ubegin(), rsa, RSA_PKCS1_OAEP_PADDING);
   if (outlen == -1) {
