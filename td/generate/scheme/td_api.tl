@@ -10492,6 +10492,13 @@ sessions sessions:vector<session> inactive_session_ttl_days:int32 = Sessions;
 //-The app must show a screen asking to verify the SIM card on the primary device
 simBindingState is_required:Bool is_bound:Bool is_current_session_primary:Bool is_weak:Bool expiration_date:int32 is_restricted:Bool = SimBindingState;
 
+//@description Contains information about the SIM card in the device
+//@subscription_id Identifier of the subscription of the SIM card on Android; 0 if unknown. The identifier changes when the SIM card is replaced
+//@is_ambiguous True, if the subscription of the SIM card couldn't be identified unambiguously, for example, because there are multiple SIM cards in the device
+//@carrier Name of the carrier of the SIM card; may be empty if unknown
+//@ios_token Token received from the system API for verification of the SIM card on iOS; may be empty if unknown
+simInfo subscription_id:int32 is_ambiguous:Bool carrier:string ios_token:string = SimInfo;
+
 
 //@description Contains information about an unconfirmed session
 //@type Session type

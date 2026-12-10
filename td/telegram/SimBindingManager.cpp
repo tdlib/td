@@ -9,6 +9,7 @@
 #include "td/telegram/AuthManager.h"
 #include "td/telegram/Global.h"
 #include "td/telegram/logevent/LogEvent.h"
+#include "td/telegram/misc.h"
 #include "td/telegram/OnlineManager.h"
 #include "td/telegram/SimBindingState.hpp"
 #include "td/telegram/StateManager.h"
@@ -25,6 +26,22 @@
 namespace td {
 
 SimBindingManager::SimBindingManager(Td *td, ActorShared<> parent) : td_(td), parent_(std::move(parent)) {
+}
+
+Result<telegram_api::object_ptr<telegram_api::inputSimInfo>> SimBindingManager::get_input_sim_info(
+    td_api::object_ptr<td_api::simInfo> &&sim_info) {
+  if (sim_info == nullptr) {
+    return nullptr;
+  }
+  if (!clean_input_string(sim_info->carrier_) || !clean_input_string(sim_info->ios_token_)) {
+    return Status::Error(400, "Strings must be encoded in UTF-8");
+  }
+  int32 flags = 0;
+  if (sim_info->subscription_id_ > 0) {
+    flags |= telegram_api::inputSimInfo::SUBSCRIPTION_ID_MASK;
+  }
+  return telegram_api::make_object<telegram_api::inputSimInfo>(
+      flags, sim_info->is_ambiguous_, sim_info->subscription_id_, sim_info->carrier_, sim_info->ios_token_);
 }
 
 void SimBindingManager::start_up() {
