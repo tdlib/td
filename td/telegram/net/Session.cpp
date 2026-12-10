@@ -940,7 +940,10 @@ void Session::on_message_result_error(mtproto::MessageId message_id, int error_c
 
   // UNAUTHORIZED
   if (error_code == 401 && message != "SESSION_PASSWORD_NEEDED") {
-    if (auth_data_.use_pfs() && message == Slice("AUTH_KEY_PERM_EMPTY")) {
+    if (message == "SIM_BIND_REQUIRED") {
+      // the session remains authorized, but can't be used until the SIM card is verified
+      error_code = 400;
+    } else if (auth_data_.use_pfs() && message == Slice("AUTH_KEY_PERM_EMPTY")) {
       LOG(INFO) << "Receive AUTH_KEY_PERM_EMPTY in session " << auth_data_.get_session_id() << " for auth key "
                 << auth_data_.get_tmp_auth_key().id();
       // temporary key can be dropped any time
