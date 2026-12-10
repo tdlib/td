@@ -107,7 +107,7 @@ class Manager final : public td::Actor {
 };
 
 static void test_workers(int threads_n, int workers_n, int queries_n, int query_size) {
-  td::ConcurrentScheduler sched(threads_n, 0);
+  td::ConcurrentScheduler sched(threads_n);
 
   td::vector<td::ActorId<PowerWorker>> workers;
   for (int i = 0; i < workers_n; i++) {
@@ -174,7 +174,7 @@ class SenderActor final : public td::Actor {
 };
 
 TEST(Actors, send_closure_while_finish) {
-  td::ConcurrentScheduler sched(1, 0);
+  td::ConcurrentScheduler sched(1);
 
   auto receiver = sched.create_actor_unsafe<ReceiverActor>(0, "ReceiverActor").release();
   sched.create_actor_unsafe<SenderActor>(1, "SenderActor", receiver).release();

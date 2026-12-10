@@ -18,7 +18,7 @@
 #include <atomic>
 
 TEST(MultiTimeout, bug) {
-  td::ConcurrentScheduler sched(0, 0);
+  td::ConcurrentScheduler sched(0);
 
   sched.start();
   td::unique_ptr<td::MultiTimeout> multi_timeout;
@@ -93,7 +93,7 @@ class TimeoutManager final : public td::Actor {
 td::int32 TimeoutManager::count;
 
 TEST(MultiTimeout, Destroy) {
-  td::ConcurrentScheduler sched(0, 0);
+  td::ConcurrentScheduler sched(0);
 
   auto timeout_manager = sched.create_actor_unsafe<TimeoutManager>(0, "TimeoutManager");
   TimeoutManager *manager = timeout_manager.get().get_actor_unsafe();
@@ -154,7 +154,7 @@ class CreateActorInDestructor final : public td::Actor {
 TEST(Actors, create_actor_during_finish) {
   for (auto is_started : {false, true}) {
     for (td::int32 sched_id = 0; sched_id < 2; sched_id++) {
-      td::ConcurrentScheduler sched(1, 0);
+      td::ConcurrentScheduler sched(1);
       sched.create_actor_unsafe<CreateActorInDestructor>(0, "CreateActorInDestructor", sched_id).release();
       sched.start();
       if (is_started) {
@@ -208,7 +208,7 @@ std::atomic<bool> MigrateDuringFinish::is_started;
 TEST(Actors, migrate_actor_during_finish) {
   for (auto send_actor : {false, true}) {
     MigrateDuringFinish::is_started = false;
-    td::ConcurrentScheduler sched(1, 0);
+    td::ConcurrentScheduler sched(1);
     auto receiver = sched.create_actor_unsafe<CountedActorReceiver>(0, "CountedActorReceiver").release();
     sched.create_actor_unsafe<MigrateDuringFinish>(1, "MigrateDuringFinish", &sched, receiver, send_actor).release();
     sched.start();
@@ -282,7 +282,7 @@ TEST(Actors, send_closure_during_event_destroying) {
   using Sender = SendClosureInDestructor<Receiver>;
   Receiver::count = 0;
 
-  td::ConcurrentScheduler sched(0, 0);
+  td::ConcurrentScheduler sched(0);
   auto receiver = sched.create_actor_unsafe<Receiver>(0, "ClosureReceiver");
   sched.start();
   {
@@ -310,7 +310,7 @@ static void test_send_closure_during_mailbox_destroying() {
   using Sender = SendClosureInDestructor<Receiver>;
   Receiver::count = 0;
 
-  td::ConcurrentScheduler sched(0, 0);
+  td::ConcurrentScheduler sched(0);
   sched.start();
   {
     auto guard = sched.get_main_guard();

@@ -87,7 +87,7 @@ class MessageDbBench final : public td::Benchmark {
   std::shared_ptr<td::MessageDbAsyncInterface> message_db_async_;
 
   td::Status do_start_up() {
-    scheduler_ = td::make_unique<td::ConcurrentScheduler>(1, 0);
+    scheduler_ = td::make_unique<td::ConcurrentScheduler>(1);
 
     auto guard = scheduler_->get_main_guard();
 

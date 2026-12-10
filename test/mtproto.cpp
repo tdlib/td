@@ -51,7 +51,7 @@
 
 TEST(Mtproto, GetHostByNameActor) {
   int threads_n = 1;
-  td::ConcurrentScheduler sched(threads_n, 0);
+  td::ConcurrentScheduler sched(threads_n);
 
   int cnt = 1;
   td::vector<td::ActorOwn<td::GetHostByNameActor>> actors;
@@ -142,7 +142,7 @@ TEST(Time, parse_http_date) {
 
 TEST(Mtproto, config) {
   int threads_n = 0;
-  td::ConcurrentScheduler sched(threads_n, 0);
+  td::ConcurrentScheduler sched(threads_n);
 
   int cnt = 1;
   {
@@ -291,7 +291,7 @@ class Mtproto_ping final : public td::Test {
 
  private:
   bool is_inited_ = false;
-  td::ConcurrentScheduler sched_{0, 0};
+  td::ConcurrentScheduler sched_{0};
   td::Status result_;
 };
 td::RegisterTest<Mtproto_ping> mtproto_ping("Mtproto_ping");
@@ -433,7 +433,7 @@ class Mtproto_handshake final : public td::Test {
 
  private:
   bool is_inited_ = false;
-  td::ConcurrentScheduler sched_{0, 0};
+  td::ConcurrentScheduler sched_{0};
   td::Status result_;
 };
 td::RegisterTest<Mtproto_handshake> mtproto_handshake("Mtproto_handshake");
@@ -483,7 +483,7 @@ class Socks5TestActor final : public td::Actor {
 TEST(Mtproto, socks5) {
   return;
   int threads_n = 0;
-  td::ConcurrentScheduler sched(threads_n, 0);
+  td::ConcurrentScheduler sched(threads_n);
 
   sched.create_actor_unsafe<Socks5TestActor>(0, "Socks5TestActor").release();
   sched.start();
@@ -655,7 +655,7 @@ class Mtproto_FastPing final : public td::Test {
 
  private:
   bool is_inited_ = false;
-  td::ConcurrentScheduler sched_{0, 0};
+  td::ConcurrentScheduler sched_{0};
   td::Status result_;
 };
 td::RegisterTest<Mtproto_FastPing> mtproto_fastping("Mtproto_FastPing");
@@ -673,7 +673,7 @@ TEST(Mtproto, Grease) {
 
 TEST(Mtproto, TlsTransport) {
   int threads_n = 1;
-  td::ConcurrentScheduler sched(threads_n, 0);
+  td::ConcurrentScheduler sched(threads_n);
   {
     auto guard = sched.get_main_guard();
     class RunTest final : public td::Actor {

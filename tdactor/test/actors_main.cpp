@@ -394,7 +394,7 @@ TEST(Actors, send_to_dead) {
   //TODO: fix CHECK(storage_count_.load() == 0)
   return;
   int threads_n = 5;
-  td::ConcurrentScheduler sched(threads_n, 0);
+  td::ConcurrentScheduler sched(threads_n);
 
   sched.create_actor_unsafe<SendToDead>(0, "SendToDead").release();
   sched.start();
@@ -406,7 +406,7 @@ TEST(Actors, send_to_dead) {
 
 TEST(Actors, main_simple) {
   int threads_n = 3;
-  td::ConcurrentScheduler sched(threads_n, 0);
+  td::ConcurrentScheduler sched(threads_n);
 
   sched.create_actor_unsafe<SimpleActor>(threads_n > 1 ? 1 : 0, "simple", threads_n).release();
   sched.start();
@@ -418,7 +418,7 @@ TEST(Actors, main_simple) {
 
 TEST(Actors, main) {
   int threads_n = 9;
-  td::ConcurrentScheduler sched(threads_n, 0);
+  td::ConcurrentScheduler sched(threads_n);
 
   sched.create_actor_unsafe<MainQueryActor>(threads_n > 1 ? 1 : 0, "MainQuery", threads_n).release();
   sched.start();
@@ -443,7 +443,7 @@ class DoAfterStop final : public td::Actor {
 
 TEST(Actors, do_after_stop) {
   int threads_n = 0;
-  td::ConcurrentScheduler sched(threads_n, 0);
+  td::ConcurrentScheduler sched(threads_n);
 
   sched.create_actor_unsafe<DoAfterStop>(0, "DoAfterStop").release();
   sched.start();
@@ -488,7 +488,7 @@ static void check_context() {
 
 TEST(Actors, context_during_destruction) {
   int threads_n = 0;
-  td::ConcurrentScheduler sched(threads_n, 0);
+  td::ConcurrentScheduler sched(threads_n);
 
   {
     auto guard = sched.get_main_guard();

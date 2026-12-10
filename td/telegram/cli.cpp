@@ -10186,7 +10186,7 @@ void main(int argc, char **argv) {
   }
 
   {
-    ConcurrentScheduler scheduler(3, 0);
+    ConcurrentScheduler scheduler(3);
 
     class CreateClient final : public Actor {
      public:
