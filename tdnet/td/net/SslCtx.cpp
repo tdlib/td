@@ -178,7 +178,7 @@ Result<SslCtxPtr> do_create_ssl_ctx(CSlice cert_file, SslCtx::VerifyPeer verify_
 #endif
   SSL_CTX_set_options(ssl_ctx, options);
 #if OPENSSL_VERSION_NUMBER >= 0x10100000L
-  SSL_CTX_set_min_proto_version(ssl_ctx, TLS1_VERSION);
+  SSL_CTX_set_min_proto_version(ssl_ctx, TLS1_2_VERSION);
 #endif
   SSL_CTX_set_mode(ssl_ctx, SSL_MODE_ACCEPT_MOVING_WRITE_BUFFER | SSL_MODE_ENABLE_PARTIAL_WRITE);
 
