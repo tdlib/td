@@ -8,7 +8,10 @@
 
 #include "td/telegram/AuthManager.h"
 #include "td/telegram/Global.h"
+#include "td/telegram/logevent/LogEvent.h"
+#include "td/telegram/SimBindingState.hpp"
 #include "td/telegram/Td.h"
+#include "td/telegram/TdDb.h"
 
 #include "td/utils/logging.h"
 
@@ -17,6 +20,10 @@
 namespace td {
 
 SimBindingManager::SimBindingManager(Td *td, ActorShared<> parent) : td_(td), parent_(std::move(parent)) {
+}
+
+void SimBindingManager::start_up() {
+  load_sim_binding_state();
 }
 
 void SimBindingManager::tear_down() {
@@ -40,7 +47,33 @@ void SimBindingManager::on_update_sim_bind_state(telegram_api::object_ptr<telegr
   }
   LOG(INFO) << "Receive " << new_state;
   state_ = std::move(new_state);
+  save_sim_binding_state();
   send_update_sim_binding_state();
+}
+
+string SimBindingManager::get_sim_binding_state_database_key() {
+  return "sim_binding_state";
+}
+
+void SimBindingManager::load_sim_binding_state() {
+  if (!td_->auth_manager_->is_authorized() || td_->auth_manager_->is_bot()) {
+    return;
+  }
+
+  auto log_event_string = G()->td_db()->get_binlog_pmc()->get(get_sim_binding_state_database_key());
+  if (!log_event_string.empty()) {
+    auto status = log_event_parse(state_, log_event_string);
+    if (status.is_error()) {
+      LOG(ERROR) << "Failed to parse SIM binding state from binlog: " << status;
+      state_ = SimBindingState();
+    }
+  }
+  send_update_sim_binding_state();
+}
+
+void SimBindingManager::save_sim_binding_state() const {
+  G()->td_db()->get_binlog_pmc()->set(get_sim_binding_state_database_key(),
+                                      log_event_store(state_, false).as_slice().str());
 }
 
 td_api::object_ptr<td_api::updateSimBindingState> SimBindingManager::get_update_sim_binding_state_object() const {

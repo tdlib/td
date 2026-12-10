@@ -29,7 +29,15 @@ class SimBindingManager final : public Actor {
   void get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const;
 
  private:
+  void start_up() final;
+
   void tear_down() final;
+
+  static string get_sim_binding_state_database_key();
+
+  void load_sim_binding_state();
+
+  void save_sim_binding_state() const;
 
   td_api::object_ptr<td_api::updateSimBindingState> get_update_sim_binding_state_object() const;
 
