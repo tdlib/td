@@ -955,7 +955,7 @@ static void pbkdf2_impl(Slice password, Slice salt, int iteration_count, Mutable
   unsigned char counter[4] = {0, 0, 0, 1};
   auto password_len = narrow_cast<int>(password.size());
   HMAC_Init_ex(&ctx, password.data(), password_len, evp_md, nullptr);
-  HMAC_Update(&ctx, salt.ubegin(), narrow_cast<int>(salt.size()));
+  HMAC_Update(&ctx, salt.ubegin(), salt.size());
   HMAC_Update(&ctx, counter, 4);
   HMAC_Final(&ctx, dest.ubegin(), nullptr);
   HMAC_CTX_cleanup(&ctx);
@@ -1017,8 +1017,8 @@ static void hmac_impl_sha512(Slice key, Slice message, MutableSlice dest) {
 #else
 static void hmac_impl(const EVP_MD *evp_md, Slice key, Slice message, MutableSlice dest) {
   unsigned int len = 0;
-  auto result = HMAC(evp_md, key.ubegin(), narrow_cast<int>(key.size()), message.ubegin(),
-                     narrow_cast<int>(message.size()), dest.ubegin(), &len);
+  auto result =
+      HMAC(evp_md, key.ubegin(), narrow_cast<int>(key.size()), message.ubegin(), message.size(), dest.ubegin(), &len);
   CHECK(result == dest.ubegin());
   CHECK(len == dest.size());
 }

@@ -90,7 +90,7 @@ BigNum BigNum::from_binary(Slice str) {
 
 BigNum BigNum::from_le_binary(Slice str) {
 #if defined(OPENSSL_IS_BORINGSSL) && BORINGSSL_API_VERSION < 27
-  return BigNum(make_unique<Impl>(BN_le2bn(str.ubegin(), narrow_cast<int>(str.size()), nullptr)));
+  return BigNum(make_unique<Impl>(BN_le2bn(str.ubegin(), str.size(), nullptr)));
 #elif (OPENSSL_VERSION_NUMBER >= 0x10100000L && !defined(LIBRESSL_VERSION_NUMBER)) || defined(OPENSSL_IS_BORINGSSL)
   return BigNum(make_unique<Impl>(BN_lebin2bn(str.ubegin(), narrow_cast<int>(str.size()), nullptr)));
 #else
