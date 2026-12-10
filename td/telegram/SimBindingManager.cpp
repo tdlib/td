@@ -235,7 +235,7 @@ void SimBindingManager::on_update_sim_bind_state(telegram_api::object_ptr<telegr
     schedule_sim_binding_state_reload();
   } else if (need_get_difference_) {
     need_get_difference_ = false;
-    td_->updates_manager_->get_difference("on_update_sim_bind_state");
+    send_closure_later(G()->updates_manager(), &UpdatesManager::get_difference, "on_update_sim_bind_state");
   }
 }
 
