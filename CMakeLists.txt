@@ -643,6 +643,7 @@ set(TDLIB_SOURCE_PART2
   td/telegram/SentEmailCode.cpp
   td/telegram/SequenceDispatcher.cpp
   td/telegram/SharedDialog.cpp
+  td/telegram/SimBindingManager.cpp
   td/telegram/SimBindingState.cpp
   td/telegram/SpecialStickerSetType.cpp
   td/telegram/SponsoredMessageManager.cpp
@@ -1102,6 +1103,7 @@ set(TDLIB_SOURCE_PART2
   td/telegram/ServerMessageId.h
   td/telegram/SetWithPosition.h
   td/telegram/SharedDialog.h
+  td/telegram/SimBindingManager.h
   td/telegram/SimBindingState.h
   td/telegram/SpecialStickerSetType.h
   td/telegram/SponsoredMessageManager.h

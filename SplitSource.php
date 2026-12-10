@@ -446,6 +446,7 @@ function split_file($file, $chunks, $undo) {
             'secure_manager[_(-](?![.]get[(][)])|SecureManager' => 'SecureManager',
             'SentEmailCode' => 'SentEmailCode',
             'SharedDialog' => 'SharedDialog',
+            'sim_binding_manager[_(-](?![.]get[(][)])|SimBindingManager' => 'SimBindingManager',
             'sponsored_message_manager[_(-](?![.]get[(][)])|SponsoredMessageManager' => 'SponsoredMessageManager',
             'StarAmount' => 'StarAmount',
             'StarGift[^A-Z]' => 'StarGift',

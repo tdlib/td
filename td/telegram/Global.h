@@ -80,6 +80,7 @@ class ReactionManager;
 class ReferralProgramManager;
 class SavedMessagesManager;
 class SecretChatsManager;
+class SimBindingManager;
 class SponsoredMessageManager;
 class StarManager;
 class StateManager;
@@ -537,6 +538,13 @@ class Global final : public ActorContext {
     secret_chats_manager_ = secret_chats_manager;
   }
 
+  ActorId<SimBindingManager> sim_binding_manager() const {
+    return sim_binding_manager_;
+  }
+  void set_sim_binding_manager(ActorId<SimBindingManager> sim_binding_manager) {
+    sim_binding_manager_ = sim_binding_manager;
+  }
+
   ActorId<SponsoredMessageManager> sponsored_message_manager() const {
     return sponsored_message_manager_;
   }
@@ -852,6 +860,7 @@ class Global final : public ActorContext {
   ActorId<ReferralProgramManager> referral_program_manager_;
   ActorId<SavedMessagesManager> saved_messages_manager_;
   ActorId<SecretChatsManager> secret_chats_manager_;
+  ActorId<SimBindingManager> sim_binding_manager_;
   ActorId<SponsoredMessageManager> sponsored_message_manager_;
   ActorId<StarManager> star_manager_;
   ActorId<StickersManager> stickers_manager_;
