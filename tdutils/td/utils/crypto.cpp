@@ -1222,9 +1222,12 @@ Status create_openssl_error(int code, Slice message) {
 }
 
 void clear_openssl_errors(Slice source) {
-  if (ERR_peek_error() != 0) {
+  auto last_error = ERR_peek_last_error();
+  if (last_error != 0) {
+    // OpenSSL 1.1 leaves this error if the default configuration file exists, but can't be opened
+    bool is_expected = ERR_GET_LIB(last_error) == ERR_LIB_CONF && ERR_GET_REASON(last_error) == ERR_R_SYS_LIB;
     auto error = create_openssl_error(0, "Unprocessed OPENSSL_ERROR");
-    if (!ends_with(error.message(), ":def_load:system lib}")) {
+    if (!is_expected) {
       LOG(ERROR) << source << ": " << error;
     }
   }
