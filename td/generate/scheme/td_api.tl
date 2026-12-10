@@ -10482,6 +10482,16 @@ session id:int64 is_current:Bool is_password_pending:Bool is_unconfirmed:Bool ca
 //@inactive_session_ttl_days Number of days of inactivity before sessions will automatically be terminated; 1-366 days
 sessions sessions:vector<session> inactive_session_ttl_days:int32 = Sessions;
 
+//@description Describes the state of binding of the SIM card with the phone number of the account to a session
+//@is_required True, if binding of the SIM card is required for the account. If false, then the interface for SIM card binding must not be shown
+//@is_bound True, if the SIM card is bound to a session of the account
+//@is_current_session_primary True, if the SIM card is bound to the current session. Other sessions of the account follow the state of the primary session
+//@is_weak True, if the bound SIM card couldn't be identified unambiguously; the SIM card needs to be bound again
+//@expiration_date Point in time (Unix timestamp) until which the current verification of the SIM card is valid; 0 if unknown
+//@is_restricted True, if the session can't be used until the SIM card is verified in the primary session. Most requests will fail with the error "SIM_BIND_REQUIRED".
+//-The app must show a screen asking to verify the SIM card on the primary device
+simBindingState is_required:Bool is_bound:Bool is_current_session_primary:Bool is_weak:Bool expiration_date:int32 is_restricted:Bool = SimBindingState;
+
 
 //@description Contains information about an unconfirmed session
 //@type Session type
