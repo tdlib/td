@@ -29,12 +29,15 @@ SimBindingManager::SimBindingManager(Td *td, ActorShared<> parent) : td_(td), pa
 }
 
 Result<telegram_api::object_ptr<telegram_api::inputSimInfo>> SimBindingManager::get_input_sim_info(
-    td_api::object_ptr<td_api::simInfo> &&sim_info) {
+    td_api::object_ptr<td_api::simInfo> &&sim_info, bool allow_ios_token) {
   if (sim_info == nullptr) {
     return nullptr;
   }
   if (!clean_input_string(sim_info->carrier_) || !clean_input_string(sim_info->ios_token_)) {
     return Status::Error(400, "Strings must be encoded in UTF-8");
+  }
+  if (!allow_ios_token && !sim_info->ios_token_.empty()) {
+    return Status::Error(400, "iOS token must be empty");
   }
   int32 flags = 0;
   if (sim_info->subscription_id_ > 0) {

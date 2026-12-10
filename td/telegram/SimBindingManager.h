@@ -41,7 +41,7 @@ class SimBindingManager final : public Actor {
   static constexpr double RELOAD_DELAY = 10.0;
 
   static Result<telegram_api::object_ptr<telegram_api::inputSimInfo>> get_input_sim_info(
-      td_api::object_ptr<td_api::simInfo> &&sim_info);
+      td_api::object_ptr<td_api::simInfo> &&sim_info, bool allow_ios_token);
 
   void start_up() final;
 
