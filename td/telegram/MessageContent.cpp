@@ -11486,7 +11486,7 @@ unique_ptr<MessageContent> get_action_message_content(Td *td, tl_object_ptr<tele
       if (action->from_request_) {
         return td::make_unique<MessageWriteAccessAllowedByRequest>();
       }
-      return td::make_unique<MessageUnsupported>();
+      break;
     }
     case telegram_api::messageActionSecureValuesSent::ID: {
       LOG_IF(ERROR, td->auth_manager_->is_bot()) << "Receive MessageActionSecureValuesSent in " << owner_dialog_id;
@@ -12023,7 +12023,7 @@ unique_ptr<MessageContent> get_action_message_content(Td *td, tl_object_ptr<tele
       auto action = telegram_api::move_object_as<telegram_api::messageActionNoForwardsRequest>(action_ptr);
       if (!action->prev_value_ || action->new_value_) {
         LOG(ERROR) << "Receive " << to_string(action);
-        return td::make_unique<MessageUnsupported>();
+        break;
       }
       return td::make_unique<MessageNoForwardsRequest>(action->expired_, action->prev_value_, action->new_value_);
     }
@@ -12032,7 +12032,7 @@ unique_ptr<MessageContent> get_action_message_content(Td *td, tl_object_ptr<tele
       auto reply_to_message_id = replied_message_info.get_same_chat_reply_to_message_id(true);
       if (!reply_to_message_id.is_valid()) {
         LOG(ERROR) << "Receive poll option addition with " << reply_to_message_id << " in " << owner_dialog_id;
-        return td::make_unique<MessageUnsupported>();
+        break;
       }
       vector<std::pair<ChannelId, MinChannel>> min_channels;
       PollOption option(td, std::move(action->answer_), min_channels);
@@ -12043,7 +12043,7 @@ unique_ptr<MessageContent> get_action_message_content(Td *td, tl_object_ptr<tele
       auto reply_to_message_id = replied_message_info.get_same_chat_reply_to_message_id(true);
       if (!reply_to_message_id.is_valid()) {
         LOG(ERROR) << "Receive poll option deletion with " << reply_to_message_id << " in " << owner_dialog_id;
-        return td::make_unique<MessageUnsupported>();
+        break;
       }
       vector<std::pair<ChannelId, MinChannel>> min_channels;
       PollOption option(td, std::move(action->answer_), min_channels);
@@ -12132,7 +12132,7 @@ unique_ptr<MessageContent> get_action_message_content(Td *td, tl_object_ptr<tele
       UNREACHABLE();
   }
   // explicit empty or wrong action
-  return td::make_unique<MessageText>(FormattedText(), WebPageId(), false, false, false, string());
+  return td::make_unique<MessageUnsupported>();
 }
 
 td_api::object_ptr<td_api::MessageContent> get_message_content_object(
