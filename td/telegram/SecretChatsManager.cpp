@@ -188,6 +188,17 @@ void SecretChatsManager::on_update_chat(tl_object_ptr<telegram_api::updateEncryp
 }
 
 void SecretChatsManager::do_update_chat(tl_object_ptr<telegram_api::updateEncryption> update) {
+  if (update->chat_->get_id() == telegram_api::encryptedChatRequested::ID) {
+    // the chat could have been closed and its state erased while the update was delayed,
+    // so the request must be checked right before it is applied
+    SecretChatId secret_chat_id(static_cast<const telegram_api::encryptedChatRequested *>(update->chat_.get())->id_);
+    auto *user_manager = G()->td().get_actor_unsafe()->user_manager_.get();
+    if (user_manager->have_secret_chat_force(secret_chat_id, "do_update_chat") &&
+        user_manager->get_secret_chat_state(secret_chat_id) == SecretChatState::Closed) {
+      LOG(ERROR) << "Ignore request for already closed " << secret_chat_id;
+      return;
+    }
+  }
   auto actor_id = [this, chat = update->chat_.get()] {
     switch (chat->get_id()) {
       case telegram_api::encryptedChatEmpty::ID:
