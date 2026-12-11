@@ -12071,7 +12071,7 @@ unique_ptr<MessageContent> get_action_message_content(Td *td, tl_object_ptr<tele
       auto community_id = CommunityId(action->community_id_);
       if (!community_id.is_valid()) {
         LOG(ERROR) << "Receive " << to_string(action);
-        community_id = {};
+        break;
       }
       return td::make_unique<MessageChatJoinedViaCommunity>(community_id);
     }
