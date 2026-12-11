@@ -2600,7 +2600,10 @@ tonWalletCard address:string gram_amount:int64 stickers:vector<tonWalletCardStic
 //@available_amount The part of staked_amount that can be withdrawn immediately, in the smallest units of TON Grams
 //@pending_amount The amount that will be automatically received after the end of the current staking round, in the smallest units of TON Grams
 //@round_close_date Point in time (Unix timestamp) when the current staking round ends
-tonWalletStakingInfo is_halted:Bool are_deposits_closed:Bool annual_rate:double staked_amount:int64 available_amount:int64 pending_amount:int64 round_close_date:int32 = TonWalletStakingInfo;
+//@expected_daily_profit_amount Expected profit from the current staking position in a day at the current rate, in the smallest units of TON Grams; -1 if unknown
+//@expected_monthly_profit_amount Expected profit from the current staking position in 30 days at the current rate, in the smallest units of TON Grams; -1 if unknown
+//@total_profit_amount Total profit received from staking for all time, including the current position and the pending amount, in the smallest units of TON Grams; -1 if unknown
+tonWalletStakingInfo is_halted:Bool are_deposits_closed:Bool annual_rate:double staked_amount:int64 available_amount:int64 pending_amount:int64 round_close_date:int32 expected_daily_profit_amount:int64 expected_monthly_profit_amount:int64 total_profit_amount:int64 = TonWalletStakingInfo;
 
 //@description Describes a staking transaction that must be sent from the TON wallet of the current user.
 //-The transaction must be signed with the default send mode for regular transfers and sent using sendTonWalletTransaction

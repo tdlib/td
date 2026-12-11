@@ -494,10 +494,19 @@ class GetWalletStakingInfoQuery final : public Td::ResultHandler {
 
     auto info = result_ptr.move_as_ok();
     LOG(INFO) << "Receive result for GetWalletStakingInfoQuery: " << to_string(info);
+    auto get_profit = [flags = info->flags_](int32 mask, int64 profit) {
+      if ((flags & mask) == 0) {
+        return static_cast<int64>(-1);
+      }
+      return max(static_cast<int64>(0), profit);
+    };
     promise_.set_value(td_api::make_object<td_api::tonWalletStakingInfo>(
         info->halted_, info->deposits_closed_, max(0.0, info->apr_), max(static_cast<int64>(0), info->staked_),
         max(static_cast<int64>(0), info->available_), max(static_cast<int64>(0), info->pending_ton_),
-        max(0, info->round_closes_at_)));
+        max(0, info->round_closes_at_),
+        get_profit(telegram_api::walletStakingInfo::DAILY_PROFIT_MASK, info->daily_profit_),
+        get_profit(telegram_api::walletStakingInfo::MONTHLY_PROFIT_MASK, info->monthly_profit_),
+        get_profit(telegram_api::walletStakingInfo::EARNED_TOTAL_MASK, info->earned_total_)));
   }
 
   void on_error(Status status) final {
