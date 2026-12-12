@@ -4436,6 +4436,11 @@ chatListArchive = ChatList;
 //@description A list of chats added to a chat folder @chat_folder_id Chat folder identifier
 chatListFolder chat_folder_id:int32 = ChatList;
 
+//@description A list of chats belonging to a community, which chats are shown in other chat lists as one item while the community's are_chats_collapsed is true.
+//-The chats have no position in other chat lists while they are in the list, but still belong to them
+//@community_id Community identifier
+chatListCommunity community_id:int53 = ChatList;
+
 //@description Contains a list of chat lists @chat_lists List of chat lists
 chatLists chat_lists:vector<ChatList> = ChatLists;
 

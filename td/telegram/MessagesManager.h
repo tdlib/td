@@ -921,6 +921,8 @@ class MessagesManager final : public Actor {
   void on_update_dialog_linked_community_id(DialogId dialog_id, CommunityId old_linked_community_id,
                                             CommunityId new_linked_community_id);
 
+  void on_update_community_are_dialogs_collapsed(CommunityId community_id, bool are_dialogs_collapsed);
+
   void on_update_dialog_notify_settings(DialogId dialog_id,
                                         tl_object_ptr<telegram_api::peerNotifySettings> &&peer_notify_settings,
                                         const char *source);
@@ -2857,10 +2859,22 @@ class MessagesManager final : public Actor {
 
   bool need_dialog_in_list(const Dialog *d, const DialogList &list) const;
 
+  bool is_dialog_folded(const Dialog *d, bool actual) const;
+
+  bool is_dialog_hidden_in_list(const DialogList *list, const Dialog *d, bool actual,
+                                const DialogFilter *dialog_filter = nullptr) const;
+
+  vector<Dialog *> get_community_dialogs(CommunityId community_id);
+
+  void update_community_dialog_list(CommunityId community_id);
+
+  void delete_dialog_list(DialogListId dialog_list_id, const char *source);
+
   static bool need_send_update_chat_position(const DialogPositionInList &old_position,
                                              const DialogPositionInList &new_position);
 
-  DialogPositionInList get_dialog_position_in_list(const DialogList *list, const Dialog *d, bool actual = false) const;
+  DialogPositionInList get_dialog_position_in_list(const DialogList *list, const Dialog *d, bool actual = false,
+                                                   const DialogFilter *dialog_filter = nullptr) const;
 
   std::unordered_map<DialogListId, DialogPositionInList, DialogListIdHash> get_dialog_positions(const Dialog *d) const;
 
@@ -3453,6 +3467,7 @@ class MessagesManager final : public Actor {
 
   int64 current_dialog_list_unique_id_ = 0;
   std::unordered_map<DialogListId, DialogList, DialogListIdHash> dialog_lists_;
+  int32 community_dialog_list_count_ = 0;
   std::unordered_map<FolderId, DialogFolder, FolderIdHash> dialog_folders_;
 
   struct PendingGetChannelDifference {
