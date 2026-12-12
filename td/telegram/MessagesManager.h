@@ -1554,7 +1554,8 @@ class MessagesManager final : public Actor {
 
     // for community lists only
     std::set<DialogDate> community_dialog_dates_;
-    int64 community_public_order_ = 0;  // the last sent order of the community in the Main chat list
+    // the last sent orders of the community in the Main chat list and chat folders
+    std::unordered_map<DialogListId, int64, DialogListIdHash> community_public_orders_;
   };
 
   struct DialogFolder {
@@ -2880,14 +2881,21 @@ class MessagesManager final : public Actor {
 
   void update_community_dialog_list(CommunityId community_id);
 
-  int64 get_community_order(const DialogList &list) const;
+  static bool can_contain_community(DialogListId dialog_list_id);
 
-  td_api::object_ptr<td_api::updateCommunityPosition> get_update_community_position_object(
-      const DialogList &list) const;
+  int64 get_community_order(const DialogList &list, DialogListId dialog_list_id) const;
+
+  td_api::object_ptr<td_api::updateCommunityPosition> get_update_community_position_object(CommunityId community_id,
+                                                                                           DialogListId dialog_list_id,
+                                                                                           int64 public_order) const;
+
+  void update_community_position(DialogList &list, DialogListId dialog_list_id, const char *source);
 
   void update_community_position(DialogList &list, const char *source);
 
   void update_community_positions(const char *source);
+
+  void update_community_positions(DialogListId dialog_list_id, const char *source);
 
   void delete_dialog_list(DialogListId dialog_list_id, const char *source);
 

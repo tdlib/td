@@ -12198,7 +12198,8 @@ updateStopMessageDraft chat_id:int53 forum_topic_id:int32 draft_id:int64 = Updat
 //@community New data about the community
 updateCommunity community:community = Update;
 
-//@description The position of a community in a chat list has changed. The community is shown as one item in place of the chats from its chatListCommunity
+//@description The position of a community in a chat list has changed. The community is shown as one item in place of the chats from its chatListCommunity.
+//-In a chat folder, the community is shown if it was added to the folder or if any of its chats matches the folder
 //@community_id Community identifier
 //@position New position of the community in the chat list. If the new order is 0, then the community needs to be removed from the list
 updateCommunityPosition community_id:int53 position:chatPosition = Update;

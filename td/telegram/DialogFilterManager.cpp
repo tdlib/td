@@ -790,7 +790,7 @@ vector<DialogId> DialogFilterManager::get_pinned_dialog_ids(DialogFilterId dialo
   if (dialog_filter == nullptr) {
     return {};
   }
-  return InputDialogId::get_dialog_ids(dialog_filter->get_pinned_input_dialog_ids());
+  return dialog_filter->get_pinned_dialog_ids();
 }
 
 Status DialogFilterManager::set_dialog_is_pinned(DialogFilterId dialog_filter_id, InputDialogId input_dialog_id,

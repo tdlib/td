@@ -468,6 +468,10 @@ telegram_api::object_ptr<telegram_api::DialogFilter> DialogFilter::get_input_dia
       InputDialogId::get_input_peers(excluded_dialog_ids_));
 }
 
+vector<DialogId> DialogFilter::get_pinned_dialog_ids() const {
+  return InputDialogId::get_dialog_ids(pinned_dialog_ids_);
+}
+
 vector<InputDialogId> DialogFilter::get_pinned_input_dialog_ids() const {
   auto result = pinned_dialog_ids_;
   td::remove_if(result, [](const InputDialogId &input_dialog_id) {
