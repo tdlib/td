@@ -7,6 +7,8 @@
 #include "td/telegram/DialogFilter.h"
 
 #include "td/telegram/ChatManager.h"
+#include "td/telegram/CommunityId.h"
+#include "td/telegram/CommunityManager.h"
 #include "td/telegram/DialogId.h"
 #include "td/telegram/DialogManager.h"
 #include "td/telegram/Global.h"
@@ -147,8 +149,31 @@ Result<unique_ptr<DialogFilter>> DialogFilter::create_dialog_filter(Td *td, Dial
       input_dialog_ids.push_back(td->dialog_manager_->get_input_dialog_id(DialogId(chat_id)));
     }
   };
+  auto add_communities = [td, &added_dialog_ids](vector<InputDialogId> &input_dialog_ids,
+                                                 const vector<int64> &community_ids) -> Status {
+    for (auto community_id_int : community_ids) {
+      CommunityId community_id(community_id_int);
+      if (!community_id.is_valid()) {
+        return Status::Error(400, "Invalid community identifier specified");
+      }
+      auto dialog_id = community_id.get_fake_dialog_id();
+      if (!added_dialog_ids.insert(dialog_id.get()).second) {
+        continue;
+      }
+      if (!td->community_manager_->have_community_force(community_id, "create_dialog_filter")) {
+        return Status::Error(400, "Community not found");
+      }
+      if (!td->community_manager_->get_community_are_dialogs_collapsed(community_id)) {
+        return Status::Error(400, "Chats of the community must be collapsed");
+      }
+      input_dialog_ids.push_back(td->dialog_manager_->get_input_dialog_id(dialog_id));
+    }
+    return Status::OK();
+  };
+  TRY_STATUS(add_communities(dialog_filter->pinned_dialog_ids_, filter->pinned_community_ids_));
   add_chats(dialog_filter->pinned_dialog_ids_, filter->pinned_chat_ids_);
   add_chats(dialog_filter->included_dialog_ids_, filter->included_chat_ids_);
+  TRY_STATUS(add_communities(dialog_filter->included_dialog_ids_, filter->included_community_ids_));
   add_chats(dialog_filter->excluded_dialog_ids_, filter->excluded_chat_ids_);
 
   dialog_filter->title_ = std::move(title);
@@ -178,7 +203,7 @@ Result<unique_ptr<DialogFilter>> DialogFilter::create_dialog_filter(Td *td, Dial
   Status status;
   dialog_filter->for_each_dialog(
       [messages_manager = td->messages_manager_.get(), &status](const InputDialogId &input_dialog_id) {
-        if (status.is_error()) {
+        if (status.is_error() || is_community_dialog_id(input_dialog_id.get_dialog_id())) {
           return;
         }
         status = messages_manager->can_add_dialog_to_filter(input_dialog_id.get_dialog_id());
@@ -345,6 +370,25 @@ Status DialogFilter::check_limits() const {
 
 void DialogFilter::update_from(const DialogFilter &old_filter) {
   has_my_invites_ = old_filter.has_my_invites_;
+
+  // chatFolder has no place for pinned communities among pinned chats, so the communities that were pinned keep theirs
+  auto is_kept_community = [&old_filter](DialogId dialog_id) {
+    return is_community_dialog_id(dialog_id) && InputDialogId::contains(old_filter.pinned_dialog_ids_, dialog_id);
+  };
+  vector<InputDialogId> pinned_dialog_ids;
+  for (const auto &input_dialog_id : pinned_dialog_ids_) {
+    if (!is_kept_community(input_dialog_id.get_dialog_id())) {
+      pinned_dialog_ids.push_back(input_dialog_id);
+    }
+  }
+  for (size_t i = 0; i < old_filter.pinned_dialog_ids_.size(); i++) {
+    const auto &input_dialog_id = old_filter.pinned_dialog_ids_[i];
+    if (is_kept_community(input_dialog_id.get_dialog_id()) &&
+        InputDialogId::contains(pinned_dialog_ids_, input_dialog_id.get_dialog_id())) {
+      pinned_dialog_ids.insert(pinned_dialog_ids.begin() + min(i, pinned_dialog_ids.size()), input_dialog_id);
+    }
+  }
+  pinned_dialog_ids_ = std::move(pinned_dialog_ids);
 }
 
 string DialogFilter::get_emoji_by_icon_name(const string &icon_name) {
@@ -468,6 +512,10 @@ telegram_api::object_ptr<telegram_api::DialogFilter> DialogFilter::get_input_dia
       InputDialogId::get_input_peers(excluded_dialog_ids_));
 }
 
+vector<DialogId> DialogFilter::get_pinned_dialog_ids() const {
+  return InputDialogId::get_dialog_ids(pinned_dialog_ids_);
+}
+
 vector<InputDialogId> DialogFilter::get_pinned_input_dialog_ids() const {
   auto result = pinned_dialog_ids_;
   td::remove_if(result, [](const InputDialogId &input_dialog_id) {
@@ -494,11 +542,21 @@ td_api::object_ptr<td_api::chatFolder> DialogFilter::get_chat_folder_object(
     chat_ids.reserve(input_dialog_ids.size());
     for (auto &input_dialog_id : input_dialog_ids) {
       auto dialog_id = input_dialog_id.get_dialog_id();
-      if (!td::contains(unknown_dialog_ids, dialog_id)) {
+      if (!td::contains(unknown_dialog_ids, dialog_id) && !is_community_dialog_id(dialog_id)) {
         chat_ids.push_back(dialog_id.get());
       }
     }
     return chat_ids;
+  };
+  auto get_community_ids = [unknown_dialog_ids](const vector<InputDialogId> &input_dialog_ids) {
+    vector<int64> community_ids;
+    for (auto &input_dialog_id : input_dialog_ids) {
+      auto dialog_id = input_dialog_id.get_dialog_id();
+      if (!td::contains(unknown_dialog_ids, dialog_id) && is_community_dialog_id(dialog_id)) {
+        community_ids.push_back(CommunityId::get_community_id(dialog_id).get());
+      }
+    }
+    return community_ids;
   };
 
   td_api::object_ptr<td_api::chatFolderIcon> icon;
@@ -510,8 +568,9 @@ td_api::object_ptr<td_api::chatFolder> DialogFilter::get_chat_folder_object(
       td_api::make_object<td_api::chatFolderName>(get_formatted_text_object(nullptr, title_, true, -1), animate_title_);
   return td_api::make_object<td_api::chatFolder>(
       std::move(name), std::move(icon), color_id_, is_shareable_, get_chat_ids(pinned_dialog_ids_),
-      get_chat_ids(included_dialog_ids_), get_chat_ids(excluded_dialog_ids_), exclude_muted_, exclude_read_,
-      exclude_archived_, include_contacts_, include_non_contacts_, include_bots_, include_groups_, include_channels_);
+      get_chat_ids(included_dialog_ids_), get_chat_ids(excluded_dialog_ids_), get_community_ids(pinned_dialog_ids_),
+      get_community_ids(included_dialog_ids_), exclude_muted_, exclude_read_, exclude_archived_, include_contacts_,
+      include_non_contacts_, include_bots_, include_groups_, include_channels_);
 }
 
 td_api::object_ptr<td_api::chatFolderInfo> DialogFilter::get_chat_folder_info_object() const {

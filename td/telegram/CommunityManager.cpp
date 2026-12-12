@@ -1395,6 +1395,11 @@ void CommunityManager::update_community(Community *c, CommunityId community_id, 
     c->is_update_community_sent = true;
   }
 
+  if (!td_->auth_manager_->is_bot()) {
+    td_->messages_manager_->on_update_community_are_dialogs_collapsed(community_id,
+                                                                      get_community_are_dialogs_collapsed(c));
+  }
+
   if (!from_database) {
     save_community(c, community_id, from_binlog);
   }
@@ -2419,6 +2424,14 @@ FileSourceId CommunityManager::get_community_full_file_source_id(CommunityId com
   }
   VLOG(file_references) << "Return " << source_id << " for full " << community_id;
   return source_id;
+}
+
+bool CommunityManager::get_community_are_dialogs_collapsed(CommunityId community_id) const {
+  return get_community_are_dialogs_collapsed(get_community(community_id));
+}
+
+bool CommunityManager::get_community_are_dialogs_collapsed(const Community *c) {
+  return c != nullptr && c->collapsed_in_dialogs && c->status.is_member();
 }
 
 int64 CommunityManager::get_community_id_object(CommunityId community_id, const char *source) const {

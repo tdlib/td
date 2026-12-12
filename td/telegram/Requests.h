@@ -1190,6 +1190,8 @@ class Requests {
 
   void on_request(uint64 id, const td_api::toggleChatIsPinned &request);
 
+  void on_request(uint64 id, const td_api::toggleCommunityIsPinned &request);
+
   void on_request(uint64 id, const td_api::toggleChatViewAsTopics &request);
 
   void on_request(uint64 id, const td_api::toggleChatIsTranslatable &request);

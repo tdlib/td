@@ -40,6 +40,10 @@ class CommunityId {
     return DialogId(ChannelId(id));
   }
 
+  static CommunityId get_community_id(DialogId fake_dialog_id) {
+    return CommunityId(fake_dialog_id.get_channel_id().get());
+  }
+
   bool operator==(const CommunityId &other) const {
     return id == other.id;
   }

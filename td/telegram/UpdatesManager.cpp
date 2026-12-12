@@ -20,6 +20,7 @@
 #include "td/telegram/ChannelType.h"
 #include "td/telegram/ChatId.h"
 #include "td/telegram/ChatManager.h"
+#include "td/telegram/CommunityId.h"
 #include "td/telegram/CommunityManager.h"
 #include "td/telegram/ConfigManager.h"
 #include "td/telegram/DialogAction.h"
@@ -4569,8 +4570,14 @@ void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateDraftMessage> u
 }
 
 void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateDialogPinned> update, Promise<Unit> &&promise) {
-  td_->messages_manager_->on_update_dialog_is_pinned(FolderId(update->folder_id_), DialogId(update->peer_),
-                                                     update->pinned_);
+  if (update->peer_->get_id() == telegram_api::dialogPeerCommunity::ID) {
+    auto community_id = static_cast<const telegram_api::dialogPeerCommunity *>(update->peer_.get())->community_id_;
+    td_->messages_manager_->on_update_community_is_pinned(FolderId(update->folder_id_), CommunityId(community_id),
+                                                          update->pinned_);
+  } else {
+    td_->messages_manager_->on_update_dialog_is_pinned(FolderId(update->folder_id_), DialogId(update->peer_),
+                                                       update->pinned_);
+  }
   promise.set_value(Unit());
 }
 

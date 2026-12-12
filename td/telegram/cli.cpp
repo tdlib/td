@@ -2718,8 +2718,8 @@ class CliClient final : public Actor {
     return td_api::make_object<td_api::chatFolder>(
         td_api::make_object<td_api::chatFolderName>(td_api::make_object<td_api::formattedText>(title, Auto()), true),
         td_api::make_object<td_api::chatFolderIcon>(icon_name), -1, is_shareable, as_chat_ids(pinned_chat_ids),
-        as_chat_ids(included_chat_ids), as_chat_ids(excluded_chat_ids), rand_bool(), rand_bool(), rand_bool(),
-        rand_bool(), rand_bool(), rand_bool(), rand_bool(), rand_bool());
+        as_chat_ids(included_chat_ids), as_chat_ids(excluded_chat_ids), Auto(), Auto(), rand_bool(), rand_bool(),
+        rand_bool(), rand_bool(), rand_bool(), rand_bool(), rand_bool(), rand_bool());
   }
 
   static td_api::object_ptr<td_api::chatAdministratorRights> as_chat_administrator_rights(

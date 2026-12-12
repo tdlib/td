@@ -6,6 +6,7 @@
 //
 #pragma once
 
+#include "td/telegram/CommunityId.h"
 #include "td/telegram/DialogFilterId.h"
 #include "td/telegram/FolderId.h"
 #include "td/telegram/td_api.h"
@@ -23,6 +24,7 @@ class DialogListId {
   int64 id = 0;
 
   static constexpr int64 FILTER_ID_SHIFT = static_cast<int64>(1) << 32;
+  static constexpr int64 COMMUNITY_ID_SHIFT = static_cast<int64>(1) << 48;
 
  public:
   DialogListId() = default;
@@ -36,6 +38,9 @@ class DialogListId {
   }
 
   explicit DialogListId(FolderId folder_id) : id(folder_id.get()) {
+  }
+
+  explicit DialogListId(CommunityId community_id) : id(community_id.get() + COMMUNITY_ID_SHIFT) {
   }
 
   explicit DialogListId(const td_api::object_ptr<td_api::ChatList> &chat_list);
@@ -66,6 +71,10 @@ class DialogListId {
            id <= std::numeric_limits<int32>::max() + FILTER_ID_SHIFT;
   }
 
+  bool is_community() const {
+    return id > COMMUNITY_ID_SHIFT;
+  }
+
   FolderId get_folder_id() const {
     CHECK(is_folder());
     return FolderId(static_cast<int32>(id));
@@ -74,6 +83,11 @@ class DialogListId {
   DialogFilterId get_filter_id() const {
     CHECK(is_filter());
     return DialogFilterId(static_cast<int32>(id - FILTER_ID_SHIFT));
+  }
+
+  CommunityId get_community_id() const {
+    CHECK(is_community());
+    return CommunityId(id - COMMUNITY_ID_SHIFT);
   }
 };
 

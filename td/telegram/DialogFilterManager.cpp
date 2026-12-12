@@ -9,6 +9,8 @@
 #include "td/telegram/AccessRights.h"
 #include "td/telegram/AuthManager.h"
 #include "td/telegram/ChatManager.h"
+#include "td/telegram/CommunityId.h"
+#include "td/telegram/CommunityManager.h"
 #include "td/telegram/DialogFilter.h"
 #include "td/telegram/DialogFilter.hpp"
 #include "td/telegram/DialogFilterInviteLink.h"
@@ -774,6 +776,11 @@ bool DialogFilterManager::is_dialog_pinned(DialogFilterId dialog_filter_id, Dial
   return dialog_filter != nullptr && dialog_filter->is_dialog_pinned(dialog_id);
 }
 
+bool DialogFilterManager::is_dialog_included(DialogFilterId dialog_filter_id, DialogId dialog_id) const {
+  const auto *dialog_filter = get_dialog_filter(dialog_filter_id);
+  return dialog_filter != nullptr && dialog_filter->is_dialog_included(dialog_id);
+}
+
 vector<InputDialogId> DialogFilterManager::get_pinned_input_dialog_ids(DialogFilterId dialog_filter_id) const {
   auto *dialog_filter = get_dialog_filter(dialog_filter_id);
   CHECK(dialog_filter != nullptr);
@@ -785,7 +792,7 @@ vector<DialogId> DialogFilterManager::get_pinned_dialog_ids(DialogFilterId dialo
   if (dialog_filter == nullptr) {
     return {};
   }
-  return InputDialogId::get_dialog_ids(dialog_filter->get_pinned_input_dialog_ids());
+  return dialog_filter->get_pinned_dialog_ids();
 }
 
 Status DialogFilterManager::set_dialog_is_pinned(DialogFilterId dialog_filter_id, InputDialogId input_dialog_id,
@@ -862,6 +869,13 @@ td_api::object_ptr<td_api::chatFolder> DialogFilterManager::get_chat_folder_obje
   vector<DialogId> unknown_dialog_ids;
   dialog_filter->for_each_dialog([&](const InputDialogId &input_dialog_id) {
     auto dialog_id = input_dialog_id.get_dialog_id();
+    if (DialogFilter::is_community_dialog_id(dialog_id)) {
+      if (!td_->community_manager_->have_community_force(CommunityId::get_community_id(dialog_id),
+                                                         "get_chat_folder_object")) {
+        unknown_dialog_ids.push_back(dialog_id);
+      }
+      return;
+    }
     if (td_->messages_manager_->is_dialog_in_dialog_list(dialog_id)) {
       return;
     }

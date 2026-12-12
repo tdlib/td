@@ -6022,6 +6022,10 @@ void MessagesManager::on_update_dialog_community_notification_settings(DialogId 
 void MessagesManager::on_update_dialog_linked_community_id(DialogId dialog_id, CommunityId old_linked_community_id,
                                                            CommunityId new_linked_community_id) {
   if (td_->auth_manager_->is_bot()) {
+    auto d = get_dialog(dialog_id);
+    if (d != nullptr && d->is_update_new_chat_sent) {
+      send_update_chat_community(d);
+    }
     return;
   }
 
@@ -6041,6 +6045,180 @@ void MessagesManager::on_update_dialog_linked_community_id(DialogId dialog_id, C
   }
   on_dialog_default_notification_settings_changed(d, old_community_settings, new_community_settings,
                                                   "on_update_dialog_linked_community_id");
+
+  if (d->is_update_new_chat_sent) {
+    send_update_chat_community(d);
+  }
+
+  if (d->order != DEFAULT_ORDER) {
+    update_community_dialog_list(new_linked_community_id);
+    update_dialog_lists(d, get_dialog_positions(d), true, false, "on_update_dialog_linked_community_id");
+  }
+}
+
+bool MessagesManager::can_contain_community(DialogListId dialog_list_id) {
+  return dialog_list_id == DialogListId(FolderId::main()) || dialog_list_id.is_filter();
+}
+
+// the newest chat of the community, which is known to be in the right place in its chat list;
+// in a chat folder, which doesn't include the community, the newest chat that matches the folder
+int64 MessagesManager::get_community_order(const DialogList &list, DialogListId dialog_list_id) const {
+  CHECK(list.dialog_list_id.is_community());
+  bool is_included = !dialog_list_id.is_filter() ||
+                     td_->dialog_filter_manager_->is_dialog_included(
+                         dialog_list_id.get_filter_id(), list.dialog_list_id.get_community_id().get_fake_dialog_id());
+  for (const auto &dialog_date : list.community_dialog_dates_) {
+    const auto *d = get_dialog(dialog_date.get_dialog_id());
+    CHECK(d != nullptr);
+    if (dialog_date <= get_dialog_folder(d->folder_id)->folder_last_dialog_date_ &&
+        (is_included || is_dialog_in_list(d, dialog_list_id))) {
+      return dialog_date.get_order();
+    }
+  }
+  return DEFAULT_ORDER;
+}
+
+td_api::object_ptr<td_api::updateCommunityPosition> MessagesManager::get_update_community_position_object(
+    CommunityId community_id, DialogListId dialog_list_id, int64 public_order) const {
+  bool is_pinned =
+      public_order != 0 && get_dialog_pinned_order(dialog_list_id, community_id.get_fake_dialog_id()) == public_order;
+  return td_api::make_object<td_api::updateCommunityPosition>(
+      td_->community_manager_->get_community_id_object(community_id, "updateCommunityPosition"),
+      td_api::make_object<td_api::chatPosition>(dialog_list_id.get_chat_list_object(), public_order, is_pinned,
+                                                nullptr));
+}
+
+void MessagesManager::update_community_position(DialogList &list, DialogListId dialog_list_id, const char *source) {
+  const auto *position_list = get_dialog_list(dialog_list_id);
+  CHECK(position_list != nullptr);
+  auto community_id = list.dialog_list_id.get_community_id();
+  auto fake_dialog_id = community_id.get_fake_dialog_id();
+  auto order = get_dialog_pinned_order(position_list, fake_dialog_id);
+  if (order == DEFAULT_ORDER) {
+    order = get_community_order(list, dialog_list_id);
+  }
+  int64 public_order = 0;
+  if (order != DEFAULT_ORDER && DialogDate(order, fake_dialog_id) <= position_list->list_last_dialog_date_) {
+    public_order = order;
+  }
+  auto it = list.community_public_orders_.find(dialog_list_id);
+  int64 old_public_order = it == list.community_public_orders_.end() ? 0 : it->second;
+  if (public_order == old_public_order) {
+    return;
+  }
+  LOG(INFO) << "Update order of " << community_id << " in " << dialog_list_id << " from " << old_public_order << " to "
+            << public_order << " from " << source;
+  if (public_order == 0) {
+    list.community_public_orders_.erase(it);
+  } else {
+    list.community_public_orders_[dialog_list_id] = public_order;
+  }
+  send_closure(G()->td(), &Td::send_update,
+               get_update_community_position_object(community_id, dialog_list_id, public_order));
+}
+
+void MessagesManager::update_community_position(DialogList &list, const char *source) {
+  for (const auto &dialog_list : dialog_lists_) {
+    if (can_contain_community(dialog_list.first)) {
+      update_community_position(list, dialog_list.first, source);
+    }
+  }
+}
+
+void MessagesManager::update_community_positions(const char *source) {
+  if (community_dialog_list_count_ == 0) {
+    return;
+  }
+  for (auto &dialog_list : dialog_lists_) {
+    if (dialog_list.first.is_community()) {
+      update_community_position(dialog_list.second, source);
+    }
+  }
+}
+
+void MessagesManager::update_community_positions(DialogListId dialog_list_id, const char *source) {
+  if (community_dialog_list_count_ == 0) {
+    return;
+  }
+  for (auto &dialog_list : dialog_lists_) {
+    if (dialog_list.first.is_community()) {
+      update_community_position(dialog_list.second, dialog_list_id, source);
+    }
+  }
+}
+
+void MessagesManager::update_community_dialog_list(CommunityId community_id) {
+  if (community_id.is_valid() &&
+      td_->community_manager_->have_community_force(community_id, "update_community_dialog_list")) {
+    on_update_community_are_dialogs_collapsed(
+        community_id, td_->community_manager_->get_community_are_dialogs_collapsed(community_id));
+  }
+}
+
+vector<MessagesManager::Dialog *> MessagesManager::get_community_dialogs(CommunityId community_id) {
+  vector<Dialog *> result;
+  for (auto folder_id : {FolderId::main(), FolderId::archive()}) {
+    const auto *folder = get_dialog_folder(folder_id);
+    CHECK(folder != nullptr);
+    for (const auto &dialog_date : folder->ordered_dialogs_) {
+      if (dialog_date.get_order() == DEFAULT_ORDER) {
+        break;
+      }
+      auto dialog_id = dialog_date.get_dialog_id();
+      if (td_->dialog_manager_->get_dialog_linked_community_id(dialog_id) == community_id) {
+        auto d = get_dialog(dialog_id);
+        CHECK(d != nullptr);
+        result.push_back(d);
+      }
+    }
+  }
+  return result;
+}
+
+void MessagesManager::on_update_community_are_dialogs_collapsed(CommunityId community_id, bool are_dialogs_collapsed) {
+  if (td_->auth_manager_->is_bot() || get_dialog_folder(FolderId::main()) == nullptr) {
+    return;
+  }
+  DialogListId dialog_list_id(community_id);
+  if ((get_dialog_list(dialog_list_id) != nullptr) == are_dialogs_collapsed) {
+    return;
+  }
+  LOG(INFO) << "Set are_dialogs_collapsed in " << community_id << " to " << are_dialogs_collapsed;
+
+  auto dialogs = get_community_dialogs(community_id);
+  auto positions = transform(dialogs, [this](const Dialog *d) { return get_dialog_positions(d); });
+  if (are_dialogs_collapsed) {
+    auto &list = add_dialog_list(dialog_list_id);
+    if (G()->use_message_database()) {
+      list.is_message_unread_count_inited_ = true;
+      list.is_dialog_unread_count_inited_ = true;
+    }
+    list.are_pinned_dialogs_inited_ = true;
+    community_dialog_list_count_++;
+    update_list_last_pinned_dialog_date(list);
+    update_list_last_dialog_date(list);
+  } else {
+    delete_dialog_list(dialog_list_id, "on_update_community_are_dialogs_collapsed");
+    CHECK(community_dialog_list_count_ > 0);
+    community_dialog_list_count_--;
+    for (auto &dialog_positions : positions) {
+      dialog_positions.erase(dialog_list_id);
+    }
+  }
+  for (size_t i = 0; i < dialogs.size(); i++) {
+    update_dialog_lists(dialogs[i], std::move(positions[i]), true, false, "on_update_community_are_dialogs_collapsed");
+  }
+}
+
+void MessagesManager::send_update_chat_community(const Dialog *d) {
+  auto linked_community_id = td_->dialog_manager_->get_dialog_linked_community_id(d->dialog_id);
+  if (linked_community_id.is_valid()) {
+    td_->community_manager_->have_community_force(linked_community_id, "send_update_chat_community");
+  }
+  send_closure(G()->td(), &Td::send_update,
+               td_api::make_object<td_api::updateChatCommunity>(
+                   get_chat_id_object(d->dialog_id, "updateChatCommunity"),
+                   td_->community_manager_->get_community_id_object(linked_community_id, "updateChatCommunity")));
 }
 
 void MessagesManager::on_dialog_default_notification_settings_changed(
@@ -12375,42 +12553,61 @@ bool MessagesManager::set_dialog_is_pinned(DialogListId dialog_list_id, Dialog *
   if (list == nullptr) {
     return false;
   }
-  if (!list->are_pinned_dialogs_inited_) {
+  if (!set_list_dialog_is_pinned(*list, d->dialog_id, is_pinned)) {
     return false;
   }
-  auto dialog_id = d->dialog_id;
+
+  if (need_update_dialog_lists) {
+    update_dialog_lists(d, std::move(positions), true, false, "set_dialog_is_pinned");
+  }
+  return true;
+}
+
+bool MessagesManager::set_list_dialog_is_pinned(DialogList &list, DialogId dialog_id, bool is_pinned) {
+  if (!list.are_pinned_dialogs_inited_) {
+    return false;
+  }
   auto is_changed_dialog = [dialog_id](const DialogDate &dialog_date) {
     return dialog_date.get_dialog_id() == dialog_id;
   };
   if (is_pinned) {
-    if (!list->pinned_dialogs_.empty() && is_changed_dialog(list->pinned_dialogs_[0])) {
+    if (!list.pinned_dialogs_.empty() && is_changed_dialog(list.pinned_dialogs_[0])) {
       return false;
     }
     auto order = get_next_pinned_dialog_order();
     DialogDate dialog_date(order, dialog_id);
-    add_to_top_if(list->pinned_dialogs_, list->pinned_dialogs_.size() + 1, dialog_date, is_changed_dialog);
-    auto it = list->pinned_dialog_id_orders_.find(dialog_id);
-    if (it != list->pinned_dialog_id_orders_.end()) {
-      CHECK(list->pinned_dialogs_[0] != dialog_date);
-      list->pinned_dialogs_[0] = dialog_date;
+    add_to_top_if(list.pinned_dialogs_, list.pinned_dialogs_.size() + 1, dialog_date, is_changed_dialog);
+    auto it = list.pinned_dialog_id_orders_.find(dialog_id);
+    if (it != list.pinned_dialog_id_orders_.end()) {
+      CHECK(list.pinned_dialogs_[0] != dialog_date);
+      list.pinned_dialogs_[0] = dialog_date;
       it->second = order;
     } else {
-      CHECK(list->pinned_dialogs_[0] == dialog_date);
-      list->pinned_dialog_id_orders_.emplace(dialog_id, order);
+      CHECK(list.pinned_dialogs_[0] == dialog_date);
+      list.pinned_dialog_id_orders_.emplace(dialog_id, order);
     }
   } else {
-    if (!td::remove_if(list->pinned_dialogs_, is_changed_dialog)) {
+    if (!td::remove_if(list.pinned_dialogs_, is_changed_dialog)) {
       return false;
     }
-    list->pinned_dialog_id_orders_.erase(dialog_id);
+    list.pinned_dialog_id_orders_.erase(dialog_id);
   }
 
-  LOG(INFO) << "Set " << d->dialog_id << " is pinned in " << dialog_list_id << " to " << is_pinned;
+  LOG(INFO) << "Set " << dialog_id << " is pinned in " << list.dialog_list_id << " to " << is_pinned;
 
-  save_pinned_folder_dialog_ids(*list);
+  save_pinned_folder_dialog_ids(list);
+  return true;
+}
 
-  if (need_update_dialog_lists) {
-    update_dialog_lists(d, std::move(positions), true, false, "set_dialog_is_pinned");
+// pinned communities are kept among pinned chats as channels with the same identifier
+bool MessagesManager::set_community_is_pinned(FolderId folder_id, CommunityId community_id, bool is_pinned) {
+  auto *list = get_dialog_list(DialogListId(folder_id));
+  if (list == nullptr || !set_list_dialog_is_pinned(*list, community_id.get_fake_dialog_id(), is_pinned)) {
+    return false;
+  }
+  auto *community_list = get_dialog_list(DialogListId(community_id));
+  if (community_list != nullptr) {
+    update_community_position(*community_list, "set_community_is_pinned");
   }
   return true;
 }
@@ -12707,6 +12904,7 @@ void MessagesManager::on_get_dialogs(FolderId folder_id, vector<tl_object_ptr<te
   }
 
   vector<telegram_api::object_ptr<telegram_api::dialog>> dialogs;
+  vector<std::pair<size_t, DialogId>> pinned_community_dialog_ids;
   for (auto &dialog_folder : dialog_folders) {
     switch (dialog_folder->get_id()) {
       case telegram_api::dialog::ID:
@@ -12732,6 +12930,9 @@ void MessagesManager::on_get_dialogs(FolderId folder_id, vector<tl_object_ptr<te
         if (community_id.is_valid()) {
           td_->community_manager_->on_update_community_notify_settings(
               community_id, std::move(dialog_community->notify_settings_), "on_get_dialogs");
+          if (from_pinned_dialog_list) {
+            pinned_community_dialog_ids.emplace_back(dialogs.size(), community_id.get_fake_dialog_id());
+          }
         } else {
           LOG(ERROR) << "Receive " << to_string(dialog_community);
         }
@@ -13155,6 +13356,10 @@ void MessagesManager::on_get_dialogs(FolderId folder_id, vector<tl_object_ptr<te
   }
   if (from_pinned_dialog_list) {
     CHECK(!td_->auth_manager_->is_bot());
+    for (size_t i = 0; i < pinned_community_dialog_ids.size(); i++) {
+      auto pos = min(pinned_community_dialog_ids[i].first + i, added_dialog_ids.size());
+      added_dialog_ids.insert(added_dialog_ids.begin() + pos, pinned_community_dialog_ids[i].second);
+    }
     auto *folder_list = get_dialog_list(DialogListId(folder_id));
     CHECK(folder_list != nullptr);
     auto pinned_dialog_ids = DialogId::remove_secret_chat_dialog_ids(get_pinned_dialog_ids(DialogListId(folder_id)));
@@ -14049,6 +14254,9 @@ vector<DialogId> MessagesManager::get_dialogs(DialogListId dialog_list_id, Dialo
     for (auto &pinned_dialog : pinned_dialogs) {
       if (offset < pinned_dialog) {
         auto dialog_id = pinned_dialog.get_dialog_id();
+        if (DialogFilter::is_community_dialog_id(dialog_id)) {
+          continue;
+        }
         auto d = get_dialog_force(dialog_id, "get_dialogs pinned");
         if (d == nullptr) {
           LOG(ERROR) << "Failed to load pinned " << dialog_id << " from " << dialog_list_id;
@@ -14061,6 +14269,9 @@ vector<DialogId> MessagesManager::get_dialogs(DialogListId dialog_list_id, Dialo
         }
         if (d->order == DEFAULT_ORDER || get_dialog_pinned_order(&list, dialog_id) == DEFAULT_ORDER) {
           LOG(INFO) << "Loaded pinned " << dialog_id << " with default order in " << dialog_list_id;
+          continue;
+        }
+        if (is_dialog_hidden_in_list(&list, d, false)) {
           continue;
         }
         result.push_back(dialog_id);
@@ -14108,7 +14319,8 @@ vector<DialogId> MessagesManager::get_dialogs(DialogListId dialog_list_id, Dialo
       while (folder_iterators[i] != folders[i]->ordered_dialogs_.end() &&
              *folder_iterators[i] <= list.list_last_dialog_date_ &&
              (!is_dialog_in_list(get_dialog(folder_iterators[i]->get_dialog_id()), dialog_list_id) ||
-              get_dialog_pinned_order(&list, folder_iterators[i]->get_dialog_id()) != DEFAULT_ORDER)) {
+              get_dialog_pinned_order(&list, folder_iterators[i]->get_dialog_id()) != DEFAULT_ORDER ||
+              is_dialog_hidden_in_list(&list, get_dialog(folder_iterators[i]->get_dialog_id()), false))) {
         ++folder_iterators[i];
       }
       if (folder_iterators[i] != folders[i]->ordered_dialogs_.end() &&
@@ -14535,6 +14747,8 @@ void MessagesManager::reload_pinned_dialogs(DialogListId dialog_list_id, Promise
     td_->create_handler<GetPinnedDialogsQuery>(std::move(promise))->send(dialog_list_id.get_folder_id());
   } else if (dialog_list_id.is_filter()) {
     td_->dialog_filter_manager_->schedule_reload_dialog_filters(std::move(promise));
+  } else {
+    promise.set_value(Unit());
   }
 }
 
@@ -16257,6 +16471,9 @@ Status MessagesManager::toggle_dialog_is_pinned(DialogListId dialog_list_id, Dia
   if (!list->are_pinned_dialogs_inited_) {
     return Status::Error(400, "Pinned chats must be loaded first");
   }
+  if (is_pinned && (dialog_list_id.is_community() || is_dialog_hidden_in_list(list, d, false))) {
+    return Status::Error(400, "The chat can't be pinned in the chat list");
+  }
 
   bool was_pinned = is_dialog_pinned(dialog_list_id, dialog_id);
   if (is_pinned == was_pinned) {
@@ -16295,6 +16512,44 @@ Status MessagesManager::toggle_dialog_is_pinned(DialogListId dialog_list_id, Dia
   return Status::OK();
 }
 
+Status MessagesManager::toggle_community_is_pinned(CommunityId community_id, bool is_pinned) {
+  if (td_->auth_manager_->is_bot()) {
+    return Status::Error(400, "Bots can't change community pin state");
+  }
+
+  if (!td_->community_manager_->have_community_force(community_id, "toggle_community_is_pinned")) {
+    return Status::Error(400, "Community not found");
+  }
+
+  DialogListId dialog_list_id(FolderId::main());
+  auto *list = get_dialog_list(dialog_list_id);
+  CHECK(list != nullptr);
+  if (!list->are_pinned_dialogs_inited_) {
+    return Status::Error(400, "Pinned chats must be loaded first");
+  }
+
+  auto dialog_id = community_id.get_fake_dialog_id();
+  bool was_pinned = get_dialog_pinned_order(list, dialog_id) != DEFAULT_ORDER;
+  if (is_pinned == was_pinned) {
+    return Status::OK();
+  }
+
+  if (is_pinned) {
+    if (get_dialog_list(DialogListId(community_id)) == nullptr) {
+      return Status::Error(400, "The community can't be pinned");
+    }
+    auto pinned_dialog_ids = DialogId::remove_secret_chat_dialog_ids(get_pinned_dialog_ids(dialog_list_id));
+    if (pinned_dialog_ids.size() >= static_cast<size_t>(get_pinned_dialogs_limit(dialog_list_id))) {
+      return Status::Error(400, "The maximum number of pinned chats exceeded");
+    }
+  }
+
+  if (set_community_is_pinned(FolderId::main(), community_id, is_pinned)) {
+    td_->dialog_manager_->toggle_dialog_is_pinned_on_server(dialog_id, is_pinned, 0);
+  }
+  return Status::OK();
+}
+
 bool MessagesManager::set_folder_pinned_dialogs(FolderId folder_id, vector<DialogId> old_dialog_ids,
                                                 vector<DialogId> new_dialog_ids) {
   LOG(INFO) << "Reorder pinned chats in " << folder_id << " from " << old_dialog_ids << " to " << new_dialog_ids;
@@ -16322,11 +16577,19 @@ bool MessagesManager::set_folder_pinned_dialogs(FolderId folder_id, vector<Dialo
       ++old_it;
       continue;
     }
-    if (set_dialog_is_pinned(dialog_id, true)) {
+    if (DialogFilter::is_community_dialog_id(dialog_id)
+            ? set_community_is_pinned(folder_id, CommunityId::get_community_id(dialog_id), true)
+            : set_dialog_is_pinned(dialog_id, true)) {
       are_pinned_dialogs_saved = true;
     }
   }
   for (auto dialog_id : all_old_pinned_dialog_ids) {
+    if (DialogFilter::is_community_dialog_id(dialog_id)) {
+      if (set_community_is_pinned(folder_id, CommunityId::get_community_id(dialog_id), false)) {
+        are_pinned_dialogs_saved = true;
+      }
+      continue;
+    }
     Dialog *d = get_dialog_force(dialog_id, "set_folder_pinned_dialogs 1");
     if (d == nullptr) {
       LOG(ERROR) << "Failed to find " << dialog_id << " to unpin in " << folder_id;
@@ -16343,6 +16606,10 @@ bool MessagesManager::set_folder_pinned_dialogs(FolderId folder_id, vector<Dialo
 Status MessagesManager::set_pinned_dialogs(DialogListId dialog_list_id, vector<DialogId> dialog_ids) {
   if (td_->auth_manager_->is_bot()) {
     return Status::Error(400, "Bots can't reorder pinned chats");
+  }
+
+  if (dialog_list_id.is_community() && !dialog_ids.empty()) {
+    return Status::Error(400, "Chats can't be pinned in the chat list");
   }
 
   int32 dialog_count = 0;
@@ -16382,6 +16649,15 @@ Status MessagesManager::set_pinned_dialogs(DialogListId dialog_list_id, vector<D
   }
 
   auto pinned_dialog_ids = get_pinned_dialog_ids(dialog_list_id);
+  for (size_t i = 0; i < pinned_dialog_ids.size(); i++) {
+    if (DialogFilter::is_community_dialog_id(pinned_dialog_ids[i])) {
+      dialog_ids.insert(dialog_ids.begin() + min(i, dialog_ids.size()), pinned_dialog_ids[i]);
+      dialog_count++;
+    }
+  }
+  if (dialog_count > dialog_count_limit) {
+    return Status::Error(400, "The maximum number of pinned chats exceeded");
+  }
   if (pinned_dialog_ids == dialog_ids) {
     return Status::OK();
   }
@@ -16390,11 +16666,15 @@ Status MessagesManager::set_pinned_dialogs(DialogListId dialog_list_id, vector<D
   auto server_new_dialog_ids = DialogId::remove_secret_chat_dialog_ids(dialog_ids);
 
   if (dialog_list_id.is_filter()) {
+    // the chat folder keeps its pinned communities in their places itself
+    vector<InputDialogId> input_dialog_ids;
+    for (auto dialog_id : dialog_ids) {
+      if (!DialogFilter::is_community_dialog_id(dialog_id)) {
+        input_dialog_ids.push_back(td_->dialog_manager_->get_input_dialog_id(dialog_id));
+      }
+    }
     return td_->dialog_filter_manager_->set_pinned_dialog_ids(
-        dialog_list_id.get_filter_id(),
-        transform(dialog_ids,
-                  [this](DialogId dialog_id) { return td_->dialog_manager_->get_input_dialog_id(dialog_id); }),
-        server_old_dialog_ids != server_new_dialog_ids);
+        dialog_list_id.get_filter_id(), std::move(input_dialog_ids), server_old_dialog_ids != server_new_dialog_ids);
   }
 
   auto folder_id = dialog_list_id.get_folder_id();
@@ -17463,6 +17743,8 @@ td_api::object_ptr<td_api::chat> MessagesManager::get_chat_object(const Dialog *
       td_->dialog_manager_->get_dialog_profile_background_custom_emoji_id(d->dialog_id).get(),
       td_->dialog_manager_->get_dialog_default_permissions(d->dialog_id).get_chat_permissions_object(),
       get_message_object(d, d->last_message_id, source), get_chat_positions_object(d), std::move(chat_lists),
+      td_->community_manager_->get_community_id_object(
+          td_->dialog_manager_->get_dialog_linked_community_id(d->dialog_id), "get_chat_object"),
       get_default_message_sender_object(d), block_list_id.get_block_list_object(),
       td_->dialog_manager_->get_dialog_has_protected_content(d->dialog_id), is_translatable, d->is_marked_as_unread,
       d->is_marked_as_spam, get_dialog_view_as_topics(d), get_dialog_has_scheduled_messages(d), d->has_welcome_messages,
@@ -27156,6 +27438,8 @@ void MessagesManager::send_update_new_chat(Dialog *d, const char *source) {
       td_->auth_manager_->is_bot()) {
     (void)td_->dialog_manager_->get_dialog_photo(d->dialog_id);  // to apply pending user photo
   }
+  // the community must be known before the chat is placed in chat lists
+  update_community_dialog_list(td_->dialog_manager_->get_dialog_linked_community_id(d->dialog_id));
   d->is_update_new_chat_being_sent = true;
   auto chat_object = get_chat_object(d, source);
   bool has_action_bar = chat_object->action_bar_ != nullptr;
@@ -27281,7 +27565,7 @@ void MessagesManager::send_update_unread_message_count(DialogList &list, DialogI
     }
   }
 
-  if (!from_database) {
+  if (!from_database && !dialog_list_id.is_community()) {
     LOG(INFO) << "Save unread message count in " << dialog_list_id;
     G()->td_db()->get_binlog_pmc()->set(
         PSTRING() << "unread_message_count" << dialog_list_id.get(),
@@ -27337,7 +27621,7 @@ void MessagesManager::send_update_unread_chat_count(DialogList &list, DialogId d
     }
   }
 
-  if (!from_database) {
+  if (!from_database && !dialog_list_id.is_community()) {
     save_unread_chat_count(list);
   }
 
@@ -28581,6 +28865,26 @@ void MessagesManager::on_update_dialog_is_pinned(FolderId folder_id, DialogId di
 
   set_dialog_folder_id(d, folder_id);
   set_dialog_is_pinned(DialogListId(folder_id), d, is_pinned);
+}
+
+void MessagesManager::on_update_community_is_pinned(FolderId folder_id, CommunityId community_id, bool is_pinned) {
+  if (td_->auth_manager_->is_bot()) {
+    // just in case
+    return;
+  }
+
+  if (!community_id.is_valid()) {
+    LOG(ERROR) << "Receive pin of invalid " << community_id;
+    return;
+  }
+
+  if (!td_->community_manager_->have_community_force(community_id, "on_update_community_is_pinned")) {
+    LOG(INFO) << "Can't apply updateDialogPinned in " << folder_id << " with unknown " << community_id;
+    on_update_pinned_dialogs(folder_id);
+    return;
+  }
+
+  set_community_is_pinned(folder_id, community_id, is_pinned);
 }
 
 void MessagesManager::on_update_pinned_dialogs(FolderId folder_id) {
@@ -30015,6 +30319,7 @@ void MessagesManager::add_dialog_list_for_dialog_filter(DialogFilterId dialog_fi
 
   update_list_last_pinned_dialog_date(list);
   update_list_last_dialog_date(list);
+  update_community_positions(dialog_list_id, "add_dialog_list_for_dialog_filter");
 }
 
 void MessagesManager::edit_dialog_list_for_dialog_filter(unique_ptr<DialogFilter> &old_dialog_filter,
@@ -30039,9 +30344,8 @@ void MessagesManager::edit_dialog_list_for_dialog_filter(unique_ptr<DialogFilter
   new_list.dialog_list_id = dialog_list_id;
 
   auto old_it = old_list.pinned_dialogs_.rbegin();
-  auto pinned_input_dialog_ids = new_dialog_filter->get_pinned_input_dialog_ids();
-  for (const auto &input_dialog_id : reversed(pinned_input_dialog_ids)) {
-    auto dialog_id = input_dialog_id.get_dialog_id();
+  auto pinned_dialog_ids = new_dialog_filter->get_pinned_dialog_ids();
+  for (auto dialog_id : reversed(pinned_dialog_ids)) {
     if (!dialog_id.is_valid()) {
       continue;
     }
@@ -30084,12 +30388,14 @@ void MessagesManager::edit_dialog_list_for_dialog_filter(unique_ptr<DialogFilter
       Dialog *d = get_dialog(dialog_id);
       CHECK(d != nullptr);
 
-      const DialogPositionInList old_position = get_dialog_position_in_list(old_list_ptr, d);
+      const DialogPositionInList old_position =
+          get_dialog_position_in_list(old_list_ptr, d, false, old_dialog_filter.get());
       // can't use get_dialog_position_in_list, because need_dialog_in_list calls get_dialog_filter
       DialogPositionInList new_position;
       if (new_dialog_filter->need_dialog(td_, get_dialog_info_for_dialog_filter(d))) {
         new_position.private_order = get_dialog_private_order(&new_list, d);
-        if (new_position.private_order != 0) {
+        if (new_position.private_order != 0 &&
+            !is_dialog_hidden_in_list(&new_list, d, false, new_dialog_filter.get())) {
           new_position.public_order =
               DialogDate(new_position.private_order, dialog_id) <= new_list.list_last_dialog_date_
                   ? new_position.private_order
@@ -30195,6 +30501,7 @@ void MessagesManager::edit_dialog_list_for_dialog_filter(unique_ptr<DialogFilter
   for (const auto &it : updated_position_dialogs) {
     send_update_chat_position(dialog_list_id, it.second, source);
   }
+  update_community_positions(dialog_list_id, source);
 
   if (old_list.need_unread_count_recalc_) {
     // repair unread count
@@ -30208,7 +30515,10 @@ void MessagesManager::edit_dialog_list_for_dialog_filter(unique_ptr<DialogFilter
 }
 
 void MessagesManager::delete_dialog_list_for_dialog_filter(DialogFilterId dialog_filter_id, const char *source) {
-  auto dialog_list_id = DialogListId(dialog_filter_id);
+  delete_dialog_list(DialogListId(dialog_filter_id), source);
+}
+
+void MessagesManager::delete_dialog_list(DialogListId dialog_list_id, const char *source) {
   auto *list = get_dialog_list(dialog_list_id);
   CHECK(list != nullptr);
   auto folder_ids = get_dialog_list_folder_ids(*list);
@@ -30261,6 +30571,20 @@ void MessagesManager::delete_dialog_list_for_dialog_filter(DialogFilterId dialog
     }
   }
 
+  if (dialog_list_id.is_community()) {
+    for (const auto &it : list->community_public_orders_) {
+      send_closure(G()->td(), &Td::send_update,
+                   get_update_community_position_object(dialog_list_id.get_community_id(), it.first, 0));
+    }
+  } else {
+    for (auto &it : dialog_lists_) {
+      if (it.first.is_community() && it.second.community_public_orders_.erase(dialog_list_id) > 0) {
+        send_closure(G()->td(), &Td::send_update,
+                     get_update_community_position_object(it.first.get_community_id(), dialog_list_id, 0));
+      }
+    }
+  }
+
   fail_promises(list->load_list_queries_, Status::Error(400, "Chat list not found"));
 
   dialog_lists_.erase(dialog_list_id);
@@ -30296,6 +30620,10 @@ void MessagesManager::add_dialog_to_list(DialogId dialog_id, DialogListId dialog
 
   if (get_dialog_list(dialog_list_id) == nullptr) {
     return promise.set_error(400, "Chat list not found");
+  }
+
+  if (dialog_list_id.is_community()) {
+    return promise.set_error(400, "Chats can't be added to the chat list");
   }
 
   if (dialog_list_id.is_filter()) {
@@ -34109,6 +34437,8 @@ void MessagesManager::update_dialog_lists(
     }
   }
 
+  // the position of the community depends on the membership of its chats in all lists
+  DialogList *community_list = nullptr;
   for (auto &dialog_list : dialog_lists_) {
     auto dialog_list_id = dialog_list.first;
     auto &list = dialog_list.second;
@@ -34140,7 +34470,7 @@ void MessagesManager::update_dialog_lists(
         }
       }
 
-      if (!is_loaded_from_database) {
+      if (!is_loaded_from_database || dialog_list_id.is_community()) {
         need_update_unread_chat_count =
             list.is_dialog_unread_count_inited_ && old_position.total_dialog_count != get_dialog_total_count(list);
         auto unread_count = d->server_unread_count + d->local_unread_count;
@@ -34187,11 +34517,24 @@ void MessagesManager::update_dialog_lists(
       send_update_chat_position(dialog_list_id, d, source);
     }
 
+    if (dialog_list_id.is_community() && (was_in_list || is_in_list)) {
+      if (was_in_list) {
+        list.community_dialog_dates_.erase(DialogDate(old_position.order, dialog_id));
+      }
+      if (is_in_list) {
+        list.community_dialog_dates_.insert(DialogDate(new_position.order, dialog_id));
+      }
+      community_list = &list;
+    }
+
     if (!is_loaded_from_database && !old_position.is_sponsored && new_position.is_sponsored) {
       // a chat is sponsored only if user isn't a chat member
       remove_all_dialog_notifications(d, false, "update_dialog_lists 3");
       remove_all_dialog_notifications(d, true, "update_dialog_lists 4");
     }
+  }
+  if (community_list != nullptr) {
+    update_community_position(*community_list, source);
   }
 }
 
@@ -34212,6 +34555,7 @@ void MessagesManager::update_last_dialog_date(FolderId folder_id) {
       update_list_last_pinned_dialog_date(dialog_list.second);
       update_list_last_dialog_date(dialog_list.second);
     }
+    update_community_positions("update_last_dialog_date");
   }
 
   if (G()->use_message_database() && folder->last_database_server_dialog_date_ < folder->last_server_dialog_date_) {
@@ -34237,7 +34581,8 @@ bool MessagesManager::do_update_list_last_pinned_dialog_date(DialogList &list) c
 
   DialogDate max_dialog_date = MIN_DIALOG_DATE;
   for (const auto &pinned_dialog : list.pinned_dialogs_) {
-    if (!have_dialog(pinned_dialog.get_dialog_id())) {
+    if (!have_dialog(pinned_dialog.get_dialog_id()) &&
+        !DialogFilter::is_community_dialog_id(pinned_dialog.get_dialog_id())) {
       break;
     }
 
@@ -34301,6 +34646,9 @@ void MessagesManager::update_list_last_dialog_date(DialogList &list) {
   for (auto it = std::upper_bound(list.pinned_dialogs_.begin(), list.pinned_dialogs_.end(), old_last_dialog_date);
        it != list.pinned_dialogs_.end() && *it <= list.list_last_dialog_date_; ++it) {
     auto dialog_id = it->get_dialog_id();
+    if (DialogFilter::is_community_dialog_id(dialog_id)) {
+      continue;
+    }
     auto d = get_dialog(dialog_id);
     CHECK(d != nullptr);
     send_update_chat_position(list.dialog_list_id, d, "update_list_last_dialog_date");
@@ -34318,7 +34666,7 @@ void MessagesManager::update_list_last_dialog_date(DialogList &list) {
       if (get_dialog_pinned_order(&list, dialog_id) == DEFAULT_ORDER) {
         auto d = get_dialog(dialog_id);
         CHECK(d != nullptr);
-        if (is_dialog_in_list(d, list.dialog_list_id)) {
+        if (is_dialog_in_list(d, list.dialog_list_id) && !is_dialog_hidden_in_list(&list, d, false)) {
           send_update_chat_position(list.dialog_list_id, d, "update_list_last_dialog_date 2");
           is_list_further_loaded = true;
         }
@@ -34328,6 +34676,9 @@ void MessagesManager::update_list_last_dialog_date(DialogList &list) {
 
   if (list.list_last_dialog_date_ == MAX_DIALOG_DATE) {
     recalc_unread_count(list.dialog_list_id, old_dialog_total_count, true);
+  }
+  if (can_contain_community(list.dialog_list_id)) {
+    update_community_positions(list.dialog_list_id, "update_list_last_dialog_date");
   }
 
   LOG(INFO) << "After updating last dialog date in " << list.dialog_list_id << " to " << list.list_last_dialog_date_
@@ -34532,6 +34883,9 @@ vector<FolderId> MessagesManager::get_dialog_list_folder_ids(const DialogList &l
   if (list.dialog_list_id.is_filter()) {
     return td_->dialog_filter_manager_->get_dialog_filter_folder_ids(list.dialog_list_id.get_filter_id());
   }
+  if (list.dialog_list_id.is_community()) {
+    return {FolderId::main(), FolderId::archive()};
+  }
   UNREACHABLE();
   return {};
 }
@@ -34544,6 +34898,9 @@ bool MessagesManager::has_dialogs_from_folder(const DialogList &list, const Dial
   if (list.dialog_list_id.is_filter()) {
     return td::contains(td_->dialog_filter_manager_->get_dialog_filter_folder_ids(list.dialog_list_id.get_filter_id()),
                         folder.folder_id);
+  }
+  if (list.dialog_list_id.is_community()) {
+    return true;
   }
   UNREACHABLE();
   return false;
@@ -34603,8 +34960,40 @@ bool MessagesManager::need_dialog_in_list(const Dialog *d, const DialogList &lis
     return td_->dialog_filter_manager_->need_dialog_in_filter(list.dialog_list_id.get_filter_id(),
                                                               get_dialog_info_for_dialog_filter(d));
   }
+  if (list.dialog_list_id.is_community()) {
+    return td_->dialog_manager_->get_dialog_linked_community_id(d->dialog_id) == list.dialog_list_id.get_community_id();
+  }
   UNREACHABLE();
   return false;
+}
+
+bool MessagesManager::is_dialog_folded(const Dialog *d, bool actual) const {
+  if (community_dialog_list_count_ == 0) {
+    return false;
+  }
+  if (!actual) {
+    return any_of(d->dialog_list_ids, [](DialogListId dialog_list_id) { return dialog_list_id.is_community(); });
+  }
+  if (d->order == DEFAULT_ORDER) {
+    return false;
+  }
+  auto community_id = td_->dialog_manager_->get_dialog_linked_community_id(d->dialog_id);
+  return community_id.is_valid() && get_dialog_list(DialogListId(community_id)) != nullptr;
+}
+
+// dialog_filter must be passed while get_dialog_filter can't be called
+bool MessagesManager::is_dialog_hidden_in_list(const DialogList *list, const Dialog *d, bool actual,
+                                               const DialogFilter *dialog_filter) const {
+  if (list->dialog_list_id.is_community() || !is_dialog_folded(d, actual)) {
+    return false;
+  }
+  if (list->dialog_list_id.is_filter()) {
+    if (dialog_filter != nullptr) {
+      return !dialog_filter->is_dialog_included(d->dialog_id);
+    }
+    return !td_->dialog_filter_manager_->is_dialog_included(list->dialog_list_id.get_filter_id(), d->dialog_id);
+  }
+  return true;
 }
 
 bool MessagesManager::need_send_update_chat_position(const DialogPositionInList &old_position,
@@ -34618,8 +35007,8 @@ bool MessagesManager::need_send_update_chat_position(const DialogPositionInList 
   return old_position.is_pinned != new_position.is_pinned || old_position.is_sponsored != new_position.is_sponsored;
 }
 
-MessagesManager::DialogPositionInList MessagesManager::get_dialog_position_in_list(const DialogList *list,
-                                                                                   const Dialog *d, bool actual) const {
+MessagesManager::DialogPositionInList MessagesManager::get_dialog_position_in_list(
+    const DialogList *list, const Dialog *d, bool actual, const DialogFilter *dialog_filter) const {
   CHECK(!td_->auth_manager_->is_bot());
   CHECK(list != nullptr);
   CHECK(d != nullptr);
@@ -34629,7 +35018,7 @@ MessagesManager::DialogPositionInList MessagesManager::get_dialog_position_in_li
   if (is_dialog_sponsored(d) || (actual ? need_dialog_in_list(d, *list) : is_dialog_in_list(d, list->dialog_list_id))) {
     position.private_order = get_dialog_private_order(list, d);
   }
-  if (position.private_order != 0) {
+  if (position.private_order != 0 && !is_dialog_hidden_in_list(list, d, actual, dialog_filter)) {
     position.public_order =
         DialogDate(position.private_order, d->dialog_id) <= list->list_last_dialog_date_ ? position.private_order : 0;
     position.is_pinned = get_dialog_pinned_order(list, d->dialog_id) != DEFAULT_ORDER;
@@ -36982,6 +37371,17 @@ void MessagesManager::get_current_state(vector<td_api::object_ptr<td_api::Update
     updates.push_back(std::move(update));
   });
   append(updates, std::move(last_message_updates));
+
+  if (!td_->auth_manager_->is_bot()) {
+    for (const auto &it : dialog_lists_) {
+      if (it.first.is_community()) {
+        for (const auto &position : it.second.community_public_orders_) {
+          updates.push_back(
+              get_update_community_position_object(it.first.get_community_id(), position.first, position.second));
+        }
+      }
+    }
+  }
 
   if (!active_live_location_message_full_ids_.empty()) {
     updates.push_back(get_update_active_live_location_messages_object());
