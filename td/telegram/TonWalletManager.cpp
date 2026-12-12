@@ -1564,7 +1564,9 @@ Status TonWalletManager::check_ton_address(Slice address, bool allow_raw) {
     return Status::Error(400, "Invalid address format");
   }
   auto buffer = r_decoded.move_as_ok();
-  CHECK(buffer.size() == 36u);
+  if (buffer.size() != 36u) {
+    return Status::Error(400, "Invalid address format");
+  }
   auto actual_crc = crc16(Slice(buffer).substr(0, 34));
   auto expected_crc = (static_cast<unsigned char>(buffer[34]) << 8) | static_cast<unsigned char>(buffer[35]);
   if (actual_crc != expected_crc) {
