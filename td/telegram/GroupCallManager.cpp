@@ -2301,7 +2301,8 @@ GroupCallManager::GroupCall *GroupCallManager::add_group_call(InputGroupCallId i
   if (!group_call->dialog_id.is_valid()) {
     group_call->dialog_id = dialog_id;
   }
-  if (is_live_story) {
+  if (is_live_story && !group_call->is_conference) {
+    // a conference call can't become a live story
     group_call->is_live_story = is_live_story;
   }
   return group_call.get();
@@ -7557,19 +7558,21 @@ InputGroupCallId GroupCallManager::update_group_call(const tl_object_ptr<telegra
 
   bool need_update = false;
   auto *group_call = add_group_call(input_group_call_id, dialog_id, is_live_story);
+  if (group_call->is_inited && call.is_conference != group_call->is_conference) {
+    if (group_call->is_active && call.is_active) {
+      LOG(ERROR) << "Receive changed type of " << input_group_call_id;
+    }
+    call.is_conference = group_call->is_conference;
+  }
   call.group_call_id = group_call->group_call_id;
   call.dialog_id = dialog_id.is_valid() ? dialog_id : group_call->dialog_id;
-  call.is_live_story = group_call->is_live_story;
+  call.is_live_story = group_call->is_live_story && !call.is_conference;
   call.can_be_managed = call.is_active && !call.is_conference && can_manage_group_call(&call);
   call.can_self_unmute = call.is_active && (!call.mute_new_participants || call.can_be_managed || call.is_creator);
   call.can_choose_message_sender = group_call->can_choose_message_sender;
   if (!group_call->dialog_id.is_valid() && group_call->dialog_id != dialog_id) {
     need_update = true;
     group_call->dialog_id = dialog_id;
-  }
-  if (!group_call->is_live_story && is_live_story) {
-    need_update = true;
-    group_call->is_live_story = true;
   }
   if (call.is_active && join_params.empty() && !group_call->is_joined &&
       (group_call->need_rejoin || group_call->is_being_joined)) {
@@ -7617,10 +7620,6 @@ InputGroupCallId GroupCallManager::update_group_call(const tl_object_ptr<telegra
         need_update = true;
       }
     } else {
-      if (call.is_conference != group_call->is_conference) {
-        group_call->is_conference = call.is_conference;
-        need_update = true;
-      }
       if (call.is_rtmp_stream != group_call->is_rtmp_stream) {
         group_call->is_rtmp_stream = call.is_rtmp_stream;
         need_update = true;
