@@ -1547,6 +1547,10 @@ class MessagesManager final : public Actor {
     // date of the last loaded dialog
     // min(folder1_last_dialog_date_, folder2_last_dialog_date, last_pinned_dialog_date_)
     DialogDate list_last_dialog_date_ = MIN_DIALOG_DATE;  // in memory
+
+    // for community lists only
+    std::set<DialogDate> community_dialog_dates_;
+    int64 community_public_order_ = 0;  // the last sent order of the community in the Main chat list
   };
 
   struct DialogFolder {
@@ -2867,6 +2871,15 @@ class MessagesManager final : public Actor {
   vector<Dialog *> get_community_dialogs(CommunityId community_id);
 
   void update_community_dialog_list(CommunityId community_id);
+
+  int64 get_community_order(const DialogList &list) const;
+
+  td_api::object_ptr<td_api::updateCommunityPosition> get_update_community_position_object(
+      const DialogList &list) const;
+
+  void update_community_position(DialogList &list, const char *source);
+
+  void update_community_positions(const char *source);
 
   void delete_dialog_list(DialogListId dialog_list_id, const char *source);
 
