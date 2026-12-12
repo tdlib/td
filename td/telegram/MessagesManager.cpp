@@ -6022,6 +6022,10 @@ void MessagesManager::on_update_dialog_community_notification_settings(DialogId 
 void MessagesManager::on_update_dialog_linked_community_id(DialogId dialog_id, CommunityId old_linked_community_id,
                                                            CommunityId new_linked_community_id) {
   if (td_->auth_manager_->is_bot()) {
+    auto d = get_dialog(dialog_id);
+    if (d != nullptr && d->is_update_new_chat_sent) {
+      send_update_chat_community(d);
+    }
     return;
   }
 
@@ -6041,6 +6045,21 @@ void MessagesManager::on_update_dialog_linked_community_id(DialogId dialog_id, C
   }
   on_dialog_default_notification_settings_changed(d, old_community_settings, new_community_settings,
                                                   "on_update_dialog_linked_community_id");
+
+  if (d->is_update_new_chat_sent) {
+    send_update_chat_community(d);
+  }
+}
+
+void MessagesManager::send_update_chat_community(const Dialog *d) {
+  auto linked_community_id = td_->dialog_manager_->get_dialog_linked_community_id(d->dialog_id);
+  if (linked_community_id.is_valid()) {
+    td_->community_manager_->have_community_force(linked_community_id, "send_update_chat_community");
+  }
+  send_closure(G()->td(), &Td::send_update,
+               td_api::make_object<td_api::updateChatCommunity>(
+                   get_chat_id_object(d->dialog_id, "updateChatCommunity"),
+                   td_->community_manager_->get_community_id_object(linked_community_id, "updateChatCommunity")));
 }
 
 void MessagesManager::on_dialog_default_notification_settings_changed(
@@ -17463,6 +17482,8 @@ td_api::object_ptr<td_api::chat> MessagesManager::get_chat_object(const Dialog *
       td_->dialog_manager_->get_dialog_profile_background_custom_emoji_id(d->dialog_id).get(),
       td_->dialog_manager_->get_dialog_default_permissions(d->dialog_id).get_chat_permissions_object(),
       get_message_object(d, d->last_message_id, source), get_chat_positions_object(d), std::move(chat_lists),
+      td_->community_manager_->get_community_id_object(
+          td_->dialog_manager_->get_dialog_linked_community_id(d->dialog_id), "get_chat_object"),
       get_default_message_sender_object(d), block_list_id.get_block_list_object(),
       td_->dialog_manager_->get_dialog_has_protected_content(d->dialog_id), is_translatable, d->is_marked_as_unread,
       d->is_marked_as_spam, get_dialog_view_as_topics(d), get_dialog_has_scheduled_messages(d), d->has_welcome_messages,
@@ -27155,6 +27176,10 @@ void MessagesManager::send_update_new_chat(Dialog *d, const char *source) {
   if ((d->dialog_id.get_type() == DialogType::User || d->dialog_id.get_type() == DialogType::SecretChat) &&
       td_->auth_manager_->is_bot()) {
     (void)td_->dialog_manager_->get_dialog_photo(d->dialog_id);  // to apply pending user photo
+  }
+  auto linked_community_id = td_->dialog_manager_->get_dialog_linked_community_id(d->dialog_id);
+  if (linked_community_id.is_valid()) {
+    td_->community_manager_->have_community_force(linked_community_id, source);
   }
   d->is_update_new_chat_being_sent = true;
   auto chat_object = get_chat_object(d, source);

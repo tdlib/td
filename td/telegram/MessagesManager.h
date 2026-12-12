@@ -2523,6 +2523,8 @@ class MessagesManager final : public Actor {
 
   void send_update_chat_draft_message(Dialog *d);
 
+  void send_update_chat_community(const Dialog *d);
+
   void send_update_chat_text_composition_parameters(const Dialog *d);
 
   void send_update_last_message_if_needed(const Dialog *d, const Message *m, const char *source) const;
