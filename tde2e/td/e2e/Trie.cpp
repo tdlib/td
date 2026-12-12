@@ -354,11 +354,23 @@ void parse_from_network(TrieRef &ref, ParserT &parser, BitString &bs) {
   parse(type, parser);
   if (type == TrieNodeType::Leaf) {
     BitString key_suffix = fetch_bit_string(parser, bs);
+    if (key_suffix.bit_length() != bs.bit_length()) {
+      // the leaf must contain all remaining bits of the key
+      parser.set_error("Invalid trie node key suffix");
+      ref = TrieNode::empty_node();
+      return;
+    }
     std::string value;
     parse(value, parser);
     ref = std::make_shared<TrieNode>(std::move(key_suffix), std::move(value));
   } else if (type == TrieNodeType::Inner) {
     BitString prefix = fetch_bit_string(parser, bs);
+    if (prefix.bit_length() >= bs.bit_length()) {
+      // at least one bit of the key must be left to choose the subtree
+      parser.set_error("Invalid trie node prefix");
+      ref = TrieNode::empty_node();
+      return;
+    }
     TrieRef left;
     TrieRef right;
 
@@ -374,7 +386,8 @@ void parse_from_network(TrieRef &ref, ParserT &parser, BitString &bs) {
   } else if (type == TrieNodeType::Empty) {
     ref = TrieNode::empty_node();
   } else {
-    UNREACHABLE();
+    parser.set_error("Invalid trie node type");
+    ref = TrieNode::empty_node();
   }
 }
 
@@ -477,6 +490,9 @@ td::Result<TrieNode> fetch_node_from_snapshot(td::Slice snapshot_slice, BitStrin
     parse(right_hash, parser);
     //parser.fetch_end();
     TRY_STATUS(parser.get_status());
+    if (prefix.bit_length() >= bs.bit_length()) {
+      return td::Status::Error("Failed to parse trie node");
+    }
 
     auto left_bs = bs.substr(prefix.bit_length() + 1);
     BitString right_bs;
