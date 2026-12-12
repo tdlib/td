@@ -904,7 +904,9 @@ void BusinessConnectionManager::tear_down() {
 }
 
 Status BusinessConnectionManager::check_business_connection(const BusinessConnectionId &connection_id) const {
-  CHECK(td_->auth_manager_->is_bot());
+  if (!td_->auth_manager_->is_bot()) {
+    return Status::Error(400, "Only bots can use business connections");
+  }
   auto connection = business_connections_.get_pointer(connection_id);
   if (connection == nullptr) {
     return Status::Error(400, "Business connection not found");
@@ -915,7 +917,9 @@ Status BusinessConnectionManager::check_business_connection(const BusinessConnec
 
 Status BusinessConnectionManager::check_business_connection(const BusinessConnectionId &connection_id,
                                                             DialogId dialog_id) const {
-  CHECK(td_->auth_manager_->is_bot());
+  if (!td_->auth_manager_->is_bot()) {
+    return Status::Error(400, "Only bots can use business connections");
+  }
   auto connection = business_connections_.get_pointer(connection_id);
   if (connection == nullptr) {
     return Status::Error(400, "Business connection not found");
