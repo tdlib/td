@@ -271,6 +271,8 @@ class MessagesManager final : public Actor {
 
   void on_update_dialog_is_pinned(FolderId folder_id, DialogId dialog_id, bool is_pinned);
 
+  void on_update_community_is_pinned(FolderId folder_id, CommunityId community_id, bool is_pinned);
+
   void on_update_pinned_dialogs(FolderId folder_id);
 
   void on_update_dialog_is_forum(DialogId dialog_id, bool is_forum, bool is_forum_tabs);
@@ -720,6 +722,8 @@ class MessagesManager final : public Actor {
   void clear_all_draft_messages(bool exclude_secret_chats, Promise<Unit> &&promise);
 
   Status toggle_dialog_is_pinned(DialogListId dialog_list_id, DialogId dialog_id, bool is_pinned) TD_WARN_UNUSED_RESULT;
+
+  Status toggle_community_is_pinned(CommunityId community_id, bool is_pinned) TD_WARN_UNUSED_RESULT;
 
   Status toggle_dialog_view_as_messages(DialogId dialog_id, bool view_as_messages) TD_WARN_UNUSED_RESULT;
 
@@ -2671,6 +2675,10 @@ class MessagesManager final : public Actor {
 
   bool set_dialog_is_pinned(DialogListId dialog_list_id, Dialog *d, bool is_pinned,
                             bool need_update_dialog_lists = true);
+
+  bool set_list_dialog_is_pinned(DialogList &list, DialogId dialog_id, bool is_pinned);
+
+  bool set_community_is_pinned(FolderId folder_id, CommunityId community_id, bool is_pinned);
 
   void save_pinned_folder_dialog_ids(const DialogList &list) const;
 

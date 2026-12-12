@@ -13513,6 +13513,12 @@ processCommunityAddChatRequests community_id:int53 approve:Bool = Ok;
 //@are_chats_collapsed Pass true to collapse all chats of the community into one entry in the chat list
 toggleCommunityAreChatsCollapsed community_id:int53 are_chats_collapsed:Bool = Ok;
 
+//@description Changes the pinned state of a community in the main chat list. A pinned community counts toward the limit of pinned non-secret chats.
+//-Only a community with collapsed chats can be pinned
+//@community_id Identifier of the community
+//@is_pinned Pass true to pin the community; pass false to unpin it
+toggleCommunityIsPinned community_id:int53 is_pinned:Bool = Ok;
+
 //@description Bans or unbans a member of a community; requires can_ban_members administrator right in the community. A banned member is banned in all chats of the community.
 //-Administrators of the community can be banned only by the owner of the community and administrators who can edit administrator rights of the member.
 //-If an owner of a chat in the community is banned, then the chat is removed from the community; in this case, can_edit_chat_list administrator right is also required
@@ -15730,7 +15736,7 @@ resetAllNotificationSettings = Ok;
 //@is_pinned Pass true to pin the chat; pass false to unpin it
 toggleChatIsPinned chat_list:ChatList chat_id:int53 is_pinned:Bool = Ok;
 
-//@description Changes the order of pinned chats @chat_list Chat list in which to change the order of pinned chats @chat_ids The new list of pinned chats
+//@description Changes the order of pinned chats. Pinned communities keep their places in the list @chat_list Chat list in which to change the order of pinned chats @chat_ids The new list of pinned chats
 setPinnedChats chat_list:ChatList chat_ids:vector<int53> = Ok;
 
 //@description Traverses all chats in a chat list and marks all messages in the chats as read @chat_list Chat list in which to mark all chats as read

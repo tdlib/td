@@ -6217,6 +6217,12 @@ void Requests::on_request(uint64 id, const td_api::toggleChatIsPinned &request) 
                                                                       DialogId(request.chat_id_), request.is_pinned_));
 }
 
+void Requests::on_request(uint64 id, const td_api::toggleCommunityIsPinned &request) {
+  CHECK_IS_USER();
+  answer_ok_query(
+      id, td_->messages_manager_->toggle_community_is_pinned(CommunityId(request.community_id_), request.is_pinned_));
+}
+
 void Requests::on_request(uint64 id, const td_api::toggleChatViewAsTopics &request) {
   CHECK_IS_USER();
   answer_ok_query(

@@ -17,6 +17,7 @@
 #include "td/telegram/CommunityId.h"
 #include "td/telegram/CommunityManager.h"
 #include "td/telegram/Dependencies.h"
+#include "td/telegram/DialogFilter.h"
 #include "td/telegram/EphemeralMessageId.h"
 #include "td/telegram/FileReferenceManager.h"
 #include "td/telegram/files/FileManager.h"
@@ -1251,7 +1252,8 @@ class ToggleDialogPinQuery final : public Td::ResultHandler {
   }
 
   void on_error(Status status) final {
-    if (!td_->dialog_manager_->on_get_dialog_error(dialog_id_, status, "ToggleDialogPinQuery")) {
+    if (DialogFilter::is_community_dialog_id(dialog_id_) ||
+        !td_->dialog_manager_->on_get_dialog_error(dialog_id_, status, "ToggleDialogPinQuery")) {
       LOG(ERROR) << "Receive error for ToggleDialogPinQuery: " << status;
     }
     td_->messages_manager_->on_update_pinned_dialogs(FolderId::main());
@@ -1487,6 +1489,13 @@ vector<tl_object_ptr<telegram_api::InputPeer>> DialogManager::get_input_peers(co
 
 tl_object_ptr<telegram_api::InputDialogPeer> DialogManager::get_input_dialog_peer(DialogId dialog_id,
                                                                                   AccessRights access_rights) const {
+  if (DialogFilter::is_community_dialog_id(dialog_id)) {
+    auto input_community = td_->community_manager_->get_input_community(CommunityId::get_community_id(dialog_id));
+    if (input_community == nullptr) {
+      return nullptr;
+    }
+    return telegram_api::make_object<telegram_api::inputDialogPeerCommunity>(std::move(input_community));
+  }
   switch (dialog_id.get_type()) {
     case DialogType::User:
     case DialogType::Chat:
@@ -3967,8 +3976,11 @@ void DialogManager::on_binlog_events(vector<BinlogEvent> &&events) {
 
         vector<DialogId> dialog_ids;
         for (auto &dialog_id : log_event.dialog_ids_) {
-          if (have_dialog_force(dialog_id, "ReorderPinnedDialogsOnServerLogEvent") &&
-              have_input_peer(dialog_id, true, AccessRights::Read)) {
+          if (DialogFilter::is_community_dialog_id(dialog_id)
+                  ? td_->community_manager_->have_community_force(CommunityId::get_community_id(dialog_id),
+                                                                  "ReorderPinnedDialogsOnServerLogEvent")
+                  : have_dialog_force(dialog_id, "ReorderPinnedDialogsOnServerLogEvent") &&
+                        have_input_peer(dialog_id, true, AccessRights::Read)) {
             dialog_ids.push_back(dialog_id);
           }
         }
@@ -4033,8 +4045,11 @@ void DialogManager::on_binlog_events(vector<BinlogEvent> &&events) {
         log_event_parse(log_event, event.get_data()).ensure();
 
         auto dialog_id = log_event.dialog_id_;
-        if (!have_dialog_force(dialog_id, "ToggleDialogIsPinnedOnServer") ||
-            !have_input_peer(dialog_id, true, AccessRights::Read)) {
+        if (DialogFilter::is_community_dialog_id(dialog_id)
+                ? !td_->community_manager_->have_community_force(CommunityId::get_community_id(dialog_id),
+                                                                 "ToggleDialogIsPinnedOnServer")
+                : !have_dialog_force(dialog_id, "ToggleDialogIsPinnedOnServer") ||
+                      !have_input_peer(dialog_id, true, AccessRights::Read)) {
           binlog_erase(G()->td_db()->get_binlog(), event.id_);
           break;
         }
