@@ -56,6 +56,10 @@ class DialogFilter {
     return dialog_filter_id_;
   }
 
+  // with communities
+  vector<DialogId> get_pinned_dialog_ids() const;
+
+  // without communities
   vector<InputDialogId> get_pinned_input_dialog_ids() const;
 
   void set_has_my_invite_links(bool has_my_invite_links) {

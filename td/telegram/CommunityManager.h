@@ -135,6 +135,8 @@ class CommunityManager final : public Actor {
 
   FileSourceId get_community_full_file_source_id(CommunityId community_id);
 
+  bool get_community_are_dialogs_collapsed(CommunityId community_id) const;
+
   int64 get_community_id_object(CommunityId community_id, const char *source) const;
 
   td_api::object_ptr<td_api::community> get_community_object(CommunityId community_id) const;
@@ -289,6 +291,8 @@ class CommunityManager final : public Actor {
   DialogParticipantStatus get_community_status(CommunityId community_id) const;
 
   static DialogParticipantStatus get_community_status(const Community *c);
+
+  static bool get_community_are_dialogs_collapsed(const Community *c);
 
   DialogParticipantStatus get_community_permissions(CommunityId community_id) const;
 

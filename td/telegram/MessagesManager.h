@@ -271,6 +271,8 @@ class MessagesManager final : public Actor {
 
   void on_update_dialog_is_pinned(FolderId folder_id, DialogId dialog_id, bool is_pinned);
 
+  void on_update_community_is_pinned(FolderId folder_id, CommunityId community_id, bool is_pinned);
+
   void on_update_pinned_dialogs(FolderId folder_id);
 
   void on_update_dialog_is_forum(DialogId dialog_id, bool is_forum, bool is_forum_tabs);
@@ -721,6 +723,8 @@ class MessagesManager final : public Actor {
 
   Status toggle_dialog_is_pinned(DialogListId dialog_list_id, DialogId dialog_id, bool is_pinned) TD_WARN_UNUSED_RESULT;
 
+  Status toggle_community_is_pinned(CommunityId community_id, bool is_pinned) TD_WARN_UNUSED_RESULT;
+
   Status toggle_dialog_view_as_messages(DialogId dialog_id, bool view_as_messages) TD_WARN_UNUSED_RESULT;
 
   Status toggle_dialog_is_marked_as_unread(DialogId dialog_id, bool is_marked_as_unread) TD_WARN_UNUSED_RESULT;
@@ -920,6 +924,8 @@ class MessagesManager final : public Actor {
 
   void on_update_dialog_linked_community_id(DialogId dialog_id, CommunityId old_linked_community_id,
                                             CommunityId new_linked_community_id);
+
+  void on_update_community_are_dialogs_collapsed(CommunityId community_id, bool are_dialogs_collapsed);
 
   void on_update_dialog_notify_settings(DialogId dialog_id,
                                         tl_object_ptr<telegram_api::peerNotifySettings> &&peer_notify_settings,
@@ -1545,6 +1551,11 @@ class MessagesManager final : public Actor {
     // date of the last loaded dialog
     // min(folder1_last_dialog_date_, folder2_last_dialog_date, last_pinned_dialog_date_)
     DialogDate list_last_dialog_date_ = MIN_DIALOG_DATE;  // in memory
+
+    // for community lists only
+    std::set<DialogDate> community_dialog_dates_;
+    // the last sent orders of the community in the Main chat list and chat folders
+    std::unordered_map<DialogListId, int64, DialogListIdHash> community_public_orders_;
   };
 
   struct DialogFolder {
@@ -2523,6 +2534,8 @@ class MessagesManager final : public Actor {
 
   void send_update_chat_draft_message(Dialog *d);
 
+  void send_update_chat_community(const Dialog *d);
+
   void send_update_chat_text_composition_parameters(const Dialog *d);
 
   void send_update_last_message_if_needed(const Dialog *d, const Message *m, const char *source) const;
@@ -2663,6 +2676,10 @@ class MessagesManager final : public Actor {
 
   bool set_dialog_is_pinned(DialogListId dialog_list_id, Dialog *d, bool is_pinned,
                             bool need_update_dialog_lists = true);
+
+  bool set_list_dialog_is_pinned(DialogList &list, DialogId dialog_id, bool is_pinned);
+
+  bool set_community_is_pinned(FolderId folder_id, CommunityId community_id, bool is_pinned);
 
   void save_pinned_folder_dialog_ids(const DialogList &list) const;
 
@@ -2855,10 +2872,38 @@ class MessagesManager final : public Actor {
 
   bool need_dialog_in_list(const Dialog *d, const DialogList &list) const;
 
+  bool is_dialog_folded(const Dialog *d, bool actual) const;
+
+  bool is_dialog_hidden_in_list(const DialogList *list, const Dialog *d, bool actual,
+                                const DialogFilter *dialog_filter = nullptr) const;
+
+  vector<Dialog *> get_community_dialogs(CommunityId community_id);
+
+  void update_community_dialog_list(CommunityId community_id);
+
+  static bool can_contain_community(DialogListId dialog_list_id);
+
+  int64 get_community_order(const DialogList &list, DialogListId dialog_list_id) const;
+
+  td_api::object_ptr<td_api::updateCommunityPosition> get_update_community_position_object(CommunityId community_id,
+                                                                                           DialogListId dialog_list_id,
+                                                                                           int64 public_order) const;
+
+  void update_community_position(DialogList &list, DialogListId dialog_list_id, const char *source);
+
+  void update_community_position(DialogList &list, const char *source);
+
+  void update_community_positions(const char *source);
+
+  void update_community_positions(DialogListId dialog_list_id, const char *source);
+
+  void delete_dialog_list(DialogListId dialog_list_id, const char *source);
+
   static bool need_send_update_chat_position(const DialogPositionInList &old_position,
                                              const DialogPositionInList &new_position);
 
-  DialogPositionInList get_dialog_position_in_list(const DialogList *list, const Dialog *d, bool actual = false) const;
+  DialogPositionInList get_dialog_position_in_list(const DialogList *list, const Dialog *d, bool actual = false,
+                                                   const DialogFilter *dialog_filter = nullptr) const;
 
   std::unordered_map<DialogListId, DialogPositionInList, DialogListIdHash> get_dialog_positions(const Dialog *d) const;
 
@@ -3451,6 +3496,7 @@ class MessagesManager final : public Actor {
 
   int64 current_dialog_list_unique_id_ = 0;
   std::unordered_map<DialogListId, DialogList, DialogListIdHash> dialog_lists_;
+  int32 community_dialog_list_count_ = 0;
   std::unordered_map<FolderId, DialogFolder, FolderIdHash> dialog_folders_;
 
   struct PendingGetChannelDifference {

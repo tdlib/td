@@ -774,6 +774,11 @@ bool DialogFilterManager::is_dialog_pinned(DialogFilterId dialog_filter_id, Dial
   return dialog_filter != nullptr && dialog_filter->is_dialog_pinned(dialog_id);
 }
 
+bool DialogFilterManager::is_dialog_included(DialogFilterId dialog_filter_id, DialogId dialog_id) const {
+  const auto *dialog_filter = get_dialog_filter(dialog_filter_id);
+  return dialog_filter != nullptr && dialog_filter->is_dialog_included(dialog_id);
+}
+
 vector<InputDialogId> DialogFilterManager::get_pinned_input_dialog_ids(DialogFilterId dialog_filter_id) const {
   auto *dialog_filter = get_dialog_filter(dialog_filter_id);
   CHECK(dialog_filter != nullptr);
@@ -785,7 +790,7 @@ vector<DialogId> DialogFilterManager::get_pinned_dialog_ids(DialogFilterId dialo
   if (dialog_filter == nullptr) {
     return {};
   }
-  return InputDialogId::get_dialog_ids(dialog_filter->get_pinned_input_dialog_ids());
+  return dialog_filter->get_pinned_dialog_ids();
 }
 
 Status DialogFilterManager::set_dialog_is_pinned(DialogFilterId dialog_filter_id, InputDialogId input_dialog_id,

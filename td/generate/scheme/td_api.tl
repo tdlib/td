@@ -4436,6 +4436,11 @@ chatListArchive = ChatList;
 //@description A list of chats added to a chat folder @chat_folder_id Chat folder identifier
 chatListFolder chat_folder_id:int32 = ChatList;
 
+//@description A list of chats belonging to a community, which chats are shown in other chat lists as one item while the community's are_chats_collapsed is true.
+//-The chats have no position in other chat lists while they are in the list, but still belong to them
+//@community_id Community identifier
+chatListCommunity community_id:int53 = ChatList;
+
 //@description Contains a list of chat lists @chat_lists List of chat lists
 chatLists chat_lists:vector<ChatList> = ChatLists;
 
@@ -4507,6 +4512,7 @@ videoChat group_call_id:int32 has_participants:Bool default_participant_id:Messa
 //@positions Positions of the chat in chat lists
 //@chat_lists Chat lists to which the chat belongs.
 //-A chat can have a non-zero position in a chat list even if it doesn't belong to the chat list and have no position in a chat list even if it belongs to the chat list
+//@community_id Identifier of the community to which the chat belongs; 0 if none
 //@message_sender_id Identifier of a user or chat that is selected to send messages in the chat; may be null if the user can't change the message sender
 //@block_list Block list to which the chat is added; may be null if none
 //@has_protected_content True, if chat content can't be saved locally, forwarded, or copied
@@ -4541,7 +4547,7 @@ videoChat group_call_id:int32 has_participants:Bool default_participant_id:Messa
 //@draft_message A draft of a message in the chat; may be null if none
 //@text_composition_parameters Default parameters for text composition with AI in the chat; may be null if none
 //@client_data Application-specific data associated with the chat, for example, the chat scroll position or local chat notification settings. Persistent if the message database is used
-chat id:int53 type:ChatType title:string photo:chatPhotoInfo accent_color_id:int32 background_custom_emoji_id:int64 upgraded_gift_colors:upgradedGiftColors profile_accent_color_id:int32 profile_background_custom_emoji_id:int64 permissions:chatPermissions last_message:message positions:vector<chatPosition> chat_lists:vector<ChatList> message_sender_id:MessageSender block_list:BlockList has_protected_content:Bool is_translatable:Bool is_marked_as_unread:Bool is_marked_as_spam:Bool view_as_topics:Bool has_scheduled_messages:Bool has_welcome_messages:Bool can_be_deleted_only_for_self:Bool can_be_deleted_for_all_users:Bool can_be_reported:Bool default_disable_notification:Bool unread_count:int32 last_read_inbox_message_id:int53 last_read_outbox_message_id:int53 unread_mention_count:int32 unread_reaction_count:int32 unread_poll_vote_count:int32 notification_settings:chatNotificationSettings available_reactions:ChatAvailableReactions message_auto_delete_time:int32 emoji_status:emojiStatus background:chatBackground theme:ChatTheme action_bar:ChatActionBar business_bot_manage_bar:businessBotManageBar video_chat:videoChat pending_join_requests:chatJoinRequestsInfo reply_markup_message_id:int53 draft_message:draftMessage text_composition_parameters:textCompositionParameters client_data:string = Chat;
+chat id:int53 type:ChatType title:string photo:chatPhotoInfo accent_color_id:int32 background_custom_emoji_id:int64 upgraded_gift_colors:upgradedGiftColors profile_accent_color_id:int32 profile_background_custom_emoji_id:int64 permissions:chatPermissions last_message:message positions:vector<chatPosition> chat_lists:vector<ChatList> community_id:int53 message_sender_id:MessageSender block_list:BlockList has_protected_content:Bool is_translatable:Bool is_marked_as_unread:Bool is_marked_as_spam:Bool view_as_topics:Bool has_scheduled_messages:Bool has_welcome_messages:Bool can_be_deleted_only_for_self:Bool can_be_deleted_for_all_users:Bool can_be_reported:Bool default_disable_notification:Bool unread_count:int32 last_read_inbox_message_id:int53 last_read_outbox_message_id:int53 unread_mention_count:int32 unread_reaction_count:int32 unread_poll_vote_count:int32 notification_settings:chatNotificationSettings available_reactions:ChatAvailableReactions message_auto_delete_time:int32 emoji_status:emojiStatus background:chatBackground theme:ChatTheme action_bar:ChatActionBar business_bot_manage_bar:businessBotManageBar video_chat:videoChat pending_join_requests:chatJoinRequestsInfo reply_markup_message_id:int53 draft_message:draftMessage text_composition_parameters:textCompositionParameters client_data:string = Chat;
 
 //@description Represents a list of chats @total_count Approximate total number of chats found @chat_ids List of chat identifiers
 chats total_count:int32 chat_ids:vector<int53> = Chats;
@@ -11949,6 +11955,9 @@ updateChatAddedToList chat_id:int53 chat_list:ChatList = Update;
 //@description A chat was removed from a chat list @chat_id Chat identifier @chat_list The chat list from which the chat was removed
 updateChatRemovedFromList chat_id:int53 chat_list:ChatList = Update;
 
+//@description The community to which a chat belongs has changed @chat_id Chat identifier @community_id New identifier of the community to which the chat belongs; 0 if none
+updateChatCommunity chat_id:int53 community_id:int53 = Update;
+
 //@description Incoming messages were read or the number of unread messages has been changed
 //@chat_id Chat identifier
 //@last_read_inbox_message_id Identifier of the last read incoming message
@@ -12188,6 +12197,12 @@ updateStopMessageDraft chat_id:int53 forum_topic_id:int32 draft_id:int64 = Updat
 //@description Some data of a community has changed. This update is guaranteed to come before the community identifier is returned to the application
 //@community New data about the community
 updateCommunity community:community = Update;
+
+//@description The position of a community in a chat list has changed. The community is shown as one item in place of the chats from its chatListCommunity.
+//-In a chat folder, the community is shown if it was added to the folder or if any of its chats matches the folder
+//@community_id Community identifier
+//@position New position of the community in the chat list. If the new order is 0, then the community needs to be removed from the list
+updateCommunityPosition community_id:int53 position:chatPosition = Update;
 
 //@description The user went online or offline @user_id User identifier @status New status of the user
 updateUserStatus user_id:int53 status:UserStatus = Update;
@@ -13498,6 +13513,12 @@ processCommunityAddChatRequests community_id:int53 approve:Bool = Ok;
 //@community_id Identifier of the community
 //@are_chats_collapsed Pass true to collapse all chats of the community into one entry in the chat list
 toggleCommunityAreChatsCollapsed community_id:int53 are_chats_collapsed:Bool = Ok;
+
+//@description Changes the pinned state of a community in the main chat list. A pinned community counts toward the limit of pinned non-secret chats.
+//-Only a community with collapsed chats can be pinned
+//@community_id Identifier of the community
+//@is_pinned Pass true to pin the community; pass false to unpin it
+toggleCommunityIsPinned community_id:int53 is_pinned:Bool = Ok;
 
 //@description Bans or unbans a member of a community; requires can_ban_members administrator right in the community. A banned member is banned in all chats of the community.
 //-Administrators of the community can be banned only by the owner of the community and administrators who can edit administrator rights of the member.
@@ -15716,7 +15737,7 @@ resetAllNotificationSettings = Ok;
 //@is_pinned Pass true to pin the chat; pass false to unpin it
 toggleChatIsPinned chat_list:ChatList chat_id:int53 is_pinned:Bool = Ok;
 
-//@description Changes the order of pinned chats @chat_list Chat list in which to change the order of pinned chats @chat_ids The new list of pinned chats
+//@description Changes the order of pinned chats. Pinned communities keep their places in the list @chat_list Chat list in which to change the order of pinned chats @chat_ids The new list of pinned chats
 setPinnedChats chat_list:ChatList chat_ids:vector<int53> = Ok;
 
 //@description Traverses all chats in a chat list and marks all messages in the chats as read @chat_list Chat list in which to mark all chats as read
