@@ -51,6 +51,7 @@ class SaveDraftMessageQuery final : public Td::ResultHandler {
     CHECK(input_media.media_ == nullptr);
     dialog_id_ = dialog_id;
     upload_id_ = upload_id;
+    td_->message_query_manager_->on_start_sending_message_content(upload_id_, input_media);
 
     auto input_peer = td_->dialog_manager_->get_input_peer(dialog_id, AccessRights::Write);
     if (input_peer == nullptr) {
@@ -58,7 +59,6 @@ class SaveDraftMessageQuery final : public Td::ResultHandler {
       return on_error(Status::Error(400, "PEER_ID_INVALID"));
     }
 
-    td_->message_query_manager_->on_start_sending_message_content(upload_id_, input_media);
     int32 flags = 0;
     telegram_api::object_ptr<telegram_api::InputReplyTo> input_reply_to;
     telegram_api::object_ptr<telegram_api::InputRichMessage> input_rich_message;

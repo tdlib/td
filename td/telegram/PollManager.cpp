@@ -160,12 +160,13 @@ class AddPollAnswerQuery final : public Td::ResultHandler {
     CHECK(input_media.rich_message_ == nullptr);
     dialog_id_ = message_full_id.get_dialog_id();
     upload_id_ = upload_id;
+    td_->message_query_manager_->on_start_sending_message_content(upload_id_, input_media);
+
     auto input_peer = td_->dialog_manager_->get_input_peer(dialog_id_, AccessRights::Read);
     if (input_peer == nullptr) {
       return on_error(Status::Error(400, "Can't access the chat"));
     }
     auto message_id = message_full_id.get_message_id().get_server_message_id().get();
-    td_->message_query_manager_->on_start_sending_message_content(upload_id_, input_media);
     auto input_poll_answer = option.get_input_poll_answer(std::move(input_media.media_));
     send_query(G()->net_query_creator().create(
         telegram_api::messages_addPollAnswer(std::move(input_peer), message_id, std::move(input_poll_answer)),

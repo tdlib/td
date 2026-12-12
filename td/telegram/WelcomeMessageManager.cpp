@@ -86,11 +86,12 @@ class AddWelcomeMessageQuery final : public Td::ResultHandler {
             InputMedia &&input_media) {
     dialog_id_ = dialog_id;
     upload_id_ = upload_id;
+    td_->message_query_manager_->on_start_sending_message_content(upload_id_, input_media);
+
     auto input_peer = td_->dialog_manager_->get_input_peer(dialog_id, AccessRights::Read);
     if (input_peer == nullptr) {
       return on_error(Status::Error(400, "Chat not found"));
     }
-    td_->message_query_manager_->on_start_sending_message_content(upload_id_, input_media);
 
     auto *text = get_message_content_text(content);
     auto entities = get_input_message_entities(td_->user_manager_.get(), text, "SendMediaQuery");
@@ -132,6 +133,8 @@ class EditWelcomeMessageQuery final : public Td::ResultHandler {
   void send(DialogId dialog_id, EphemeralMessageId ephemeral_message_id, const MessageContent *content,
             MessageContentUploadId upload_id, bool invert_media, InputMedia &&input_media) {
     upload_id_ = upload_id;
+    td_->message_query_manager_->on_start_sending_message_content(upload_id_, input_media);
+
     auto input_peer = td_->dialog_manager_->get_input_peer(dialog_id, AccessRights::Read);
     if (input_peer == nullptr) {
       return on_error(Status::Error(400, "Can't access the chat"));
@@ -142,7 +145,6 @@ class EditWelcomeMessageQuery final : public Td::ResultHandler {
     if (text != nullptr) {
       entities = get_input_message_entities(td_->user_manager_.get(), text, "EditWelcomeMessageQuery");
     }
-    td_->message_query_manager_->on_start_sending_message_content(upload_id_, input_media);
     send_query(G()->net_query_creator().create(telegram_api::ephemeral_editMessage(
         flags, invert_media, true, std::move(input_peer), telegram_api::make_object<telegram_api::inputUserEmpty>(),
         ephemeral_message_id.get(), text == nullptr ? string() : text->text, std::move(input_media.media_),

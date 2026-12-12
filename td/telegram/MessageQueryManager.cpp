@@ -1570,6 +1570,10 @@ class EditEphemeralMessageQuery final : public Td::ResultHandler {
             InputMedia &&input_media, bool invert_media, const unique_ptr<ReplyMarkup> &reply_markup) {
     dialog_id_ = dialog_id;
     upload_id_ = upload_id;
+    if (upload_id != MessageContentUploadId()) {
+      td_->message_query_manager_->on_start_sending_message_content(upload_id_, input_media);
+    }
+
     int32 flags = 0;
     auto input_peer = MessageQueryManager::get_ephemeral_message_input_peer(td_, dialog_id, AccessRights::Write);
     if (input_peer == nullptr) {
@@ -1585,9 +1589,6 @@ class EditEphemeralMessageQuery final : public Td::ResultHandler {
       flags |= telegram_api::ephemeral_editMessage::MESSAGE_MASK;
 
       entities = get_input_message_entities(td_->user_manager_.get(), text, "EditEphemeralMessageQuery");
-    }
-    if (upload_id != MessageContentUploadId()) {
-      td_->message_query_manager_->on_start_sending_message_content(upload_id_, input_media);
     }
     send_query(G()->net_query_creator().create(telegram_api::ephemeral_editMessage(
         flags, invert_media, false, std::move(input_peer), r_input_user.move_as_ok(), ephemeral_message_id.get(),
