@@ -39,6 +39,12 @@ api::EmojiNonces from_tl(td::e2e_api::e2e_personalEmojiNonces &emoji_nonces) {
   if ((emoji_nonces.flags_ & Flags::SELF_NONCE_MASK) != 0) {
     res.self_nonce = from_td(emoji_nonces.self_nonce_);
   }
+  if ((emoji_nonces.flags_ & Flags::CONTACT_NONCE_HASH_MASK) != 0) {
+    res.contact_nonce_hash = from_td(emoji_nonces.contact_nonce_hash_);
+  }
+  if ((emoji_nonces.flags_ & Flags::CONTACT_NONCE_MASK) != 0) {
+    res.contact_nonce = from_td(emoji_nonces.contact_nonce_);
+  }
   return res;
 }
 
@@ -182,6 +188,18 @@ td::Result<EncryptedStorage::UpdateId> EncryptedStorage::update(Key key, Update 
   auto update_id = ++next_update_id_;
   auto it = updates_.find(key);
   if (it == updates_.end()) {
+    auto value_it = partial_key_value_.find(key);
+    if (value_it != partial_key_value_.end()) {
+      // original value is known, so the update can be applied immediately
+      UpdateInfo update_info{{update_id}, std::move(update), {}};
+      if (reapply_update(update_info, value_it->second)) {
+        updates_.emplace(key, std::move(update_info));
+      } else {
+        LOG(INFO) << "Update [drop] " << key << " " << update_info.update;
+      }
+      return update_id;
+    }
+
     // create pending update (original value is unknown)
     updates_.emplace(key, UpdateInfo{{update_id}, std::move(update), {}});
     LOG(INFO) << "Update [delay] " << key << " " << update;
@@ -193,9 +211,14 @@ td::Result<EncryptedStorage::UpdateId> EncryptedStorage::update(Key key, Update 
   update_info.update_ids.emplace_back(update_id);
   LOG(INFO) << "Update [reduce] " << key << " " << update_info.update;
 
-  if (update_info.o_new_value && !reapply_update(update_info, std::move(update_info.o_new_value))) {
-    LOG(INFO) << "Update [drop] " << key << " " << update;
-    updates_.erase(it);
+  if (update_info.o_new_value) {
+    // apply the merged update to the original value, which is known, because the new value is known
+    auto value_it = partial_key_value_.find(key);
+    CHECK(value_it != partial_key_value_.end());
+    if (!reapply_update(update_info, value_it->second)) {
+      LOG(INFO) << "Update [drop] " << key << " " << update;
+      updates_.erase(it);
+    }
   }
   return update_id;
 }
@@ -282,7 +305,16 @@ EncryptedStorage::BlockchainState EncryptedStorage::get_blockchain_state() {
     }
   }
   if (!changes.empty()) {
-    state.next_block = blockchain_.build_block(changes, private_key_).move_as_ok();
+    auto r_next_block = blockchain_.build_block(changes, private_key_);
+    if (r_next_block.is_ok()) {
+      state.next_block = r_next_block.move_as_ok();
+    } else {
+      // the block can't be built until there is a proof for all changed keys
+      LOG(INFO) << "Failed to build block: " << r_next_block.error();
+      for (auto &change : changes) {
+        state.need_proofs.push_back(std::move(std::get<ChangeSetValue>(change.value).key));
+      }
+    }
   }
   return state;
 }
