@@ -4376,6 +4376,9 @@ chatFolderName text:formattedText animate_custom_emoji:Bool = ChatFolderName;
 //-and always included non-secret chats and the same number of secret chats, but the limit can be increased with Telegram Premium
 //@excluded_chat_ids The chat identifiers of always excluded chats in the folder. There can be up to getOption("chat_folder_chosen_chat_count_max") always excluded non-secret chats
 //-and the same number of secret chats, but the limit can be increased with Telegram Premium
+//@pinned_community_ids Identifiers of pinned communities in the folder. Only communities with collapsed chats can be added to a folder. Pinned and always included communities
+//-count toward the limit for pinned and always included non-secret chats. Communities that were already pinned keep their places among pinned chats; other pinned communities are placed first
+//@included_community_ids Identifiers of always included communities in the folder
 //@exclude_muted True, if muted chats need to be excluded
 //@exclude_read True, if read chats need to be excluded
 //@exclude_archived True, if archived chats need to be excluded
@@ -4384,7 +4387,7 @@ chatFolderName text:formattedText animate_custom_emoji:Bool = ChatFolderName;
 //@include_bots True, if bots need to be included
 //@include_groups True, if basic groups and supergroups need to be included
 //@include_channels True, if channels need to be included
-chatFolder name:chatFolderName icon:chatFolderIcon color_id:int32 is_shareable:Bool pinned_chat_ids:vector<int53> included_chat_ids:vector<int53> excluded_chat_ids:vector<int53> exclude_muted:Bool exclude_read:Bool exclude_archived:Bool include_contacts:Bool include_non_contacts:Bool include_bots:Bool include_groups:Bool include_channels:Bool = ChatFolder;
+chatFolder name:chatFolderName icon:chatFolderIcon color_id:int32 is_shareable:Bool pinned_chat_ids:vector<int53> included_chat_ids:vector<int53> excluded_chat_ids:vector<int53> pinned_community_ids:vector<int53> included_community_ids:vector<int53> exclude_muted:Bool exclude_read:Bool exclude_archived:Bool include_contacts:Bool include_non_contacts:Bool include_bots:Bool include_groups:Bool include_channels:Bool = ChatFolder;
 
 //@description Contains basic information about a chat folder
 //@id Unique chat folder identifier

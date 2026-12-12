@@ -1396,7 +1396,9 @@ DialogId DialogManager::get_my_dialog_id() const {
 }
 
 InputDialogId DialogManager::get_input_dialog_id(DialogId dialog_id) const {
-  auto input_peer = get_input_peer(dialog_id, AccessRights::Read);
+  auto input_peer = DialogFilter::is_community_dialog_id(dialog_id)
+                        ? td_->community_manager_->get_input_peer(CommunityId::get_community_id(dialog_id))
+                        : get_input_peer(dialog_id, AccessRights::Read);
   if (input_peer == nullptr || input_peer->get_id() == telegram_api::inputPeerSelf::ID ||
       input_peer->get_id() == telegram_api::inputPeerEmpty::ID) {
     return InputDialogId(dialog_id);

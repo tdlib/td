@@ -9,6 +9,8 @@
 #include "td/telegram/AccessRights.h"
 #include "td/telegram/AuthManager.h"
 #include "td/telegram/ChatManager.h"
+#include "td/telegram/CommunityId.h"
+#include "td/telegram/CommunityManager.h"
 #include "td/telegram/DialogFilter.h"
 #include "td/telegram/DialogFilter.hpp"
 #include "td/telegram/DialogFilterInviteLink.h"
@@ -867,6 +869,13 @@ td_api::object_ptr<td_api::chatFolder> DialogFilterManager::get_chat_folder_obje
   vector<DialogId> unknown_dialog_ids;
   dialog_filter->for_each_dialog([&](const InputDialogId &input_dialog_id) {
     auto dialog_id = input_dialog_id.get_dialog_id();
+    if (DialogFilter::is_community_dialog_id(dialog_id)) {
+      if (!td_->community_manager_->have_community_force(CommunityId::get_community_id(dialog_id),
+                                                         "get_chat_folder_object")) {
+        unknown_dialog_ids.push_back(dialog_id);
+      }
+      return;
+    }
     if (td_->messages_manager_->is_dialog_in_dialog_list(dialog_id)) {
       return;
     }
