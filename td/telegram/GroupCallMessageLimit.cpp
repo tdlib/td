@@ -83,25 +83,22 @@ bool operator<(const GroupCallMessageLimit &lhs, const GroupCallMessageLimit &rh
 }
 
 GroupCallMessageLimits::GroupCallMessageLimits(telegram_api::object_ptr<telegram_api::JSONValue> &&limits) {
-  if (limits == nullptr) {
-    return;
-  }
-  if (limits->get_id() != telegram_api::jsonArray::ID) {
+  if (limits != nullptr && limits->get_id() == telegram_api::jsonArray::ID) {
+    auto array = telegram_api::move_object_as<telegram_api::jsonArray>(limits);
+    for (auto &value : array->value_) {
+      GroupCallMessageLimit limit(std::move(value));
+      if (!limit.is_valid()) {
+        LOG(ERROR) << "Receive an invalid group call message level";
+        continue;
+      }
+      if (!limits_.empty() && !(limits_.back() < limit)) {
+        LOG(ERROR) << "Receive limits in invalid order";
+        continue;
+      }
+      limits_.push_back(std::move(limit));
+    }
+  } else if (limits != nullptr) {
     LOG(ERROR) << "Receive " << to_string(limits);
-    return;
-  }
-  auto array = telegram_api::move_object_as<telegram_api::jsonArray>(limits);
-  for (auto &value : array->value_) {
-    GroupCallMessageLimit limit(std::move(value));
-    if (!limit.is_valid()) {
-      LOG(ERROR) << "Receive an invalid group call message level";
-      continue;
-    }
-    if (!limits_.empty() && !(limits_.back() < limit)) {
-      LOG(ERROR) << "Receive limits in invalid order";
-      continue;
-    }
-    limits_.push_back(std::move(limit));
   }
   if (limits_.empty() || limits_.back() < GroupCallMessageLimit::basic()) {
     LOG(ERROR) << "Receive no basic limit";
