@@ -77,6 +77,9 @@ void RichText::parse(ParserT &parser) {
     parse(button_style_, parser);
     parse(button_, parser);
   }
+  if (!has_valid_text_count()) {
+    parser.set_error("Invalid number of rich texts");
+  }
 }
 
 }  // namespace td

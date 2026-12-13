@@ -556,6 +556,22 @@ RichText RichText::create_math(string source) {
   return result;
 }
 
+bool RichText::has_valid_text_count() const {
+  switch (type_) {
+    case Type::Plain:
+    case Type::Icon:
+    case Type::Math:
+    case Type::CustomEmoji:
+      return texts_.empty();
+    case Type::Concatenation:
+      return true;
+    case Type::Diff:
+      return texts_.size() == 2u;
+    default:
+      return texts_.size() == 1u;
+  }
+}
+
 bool RichText::empty() const {
   return type_ == Type::Plain && content_.empty();
 }

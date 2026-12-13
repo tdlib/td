@@ -77,6 +77,8 @@ class RichText {
 
   RichText get_quote_fragment_impl(size_t &pos, size_t begin, size_t end) const;
 
+  bool has_valid_text_count() const;
+
  public:
   RichText() = default;
   RichText(const RichText &) = delete;
