@@ -2304,6 +2304,10 @@ GroupCallManager::GroupCall *GroupCallManager::add_group_call(InputGroupCallId i
   if (is_live_story && !group_call->is_conference) {
     // a conference call can't become a live story
     group_call->is_live_story = is_live_story;
+    if (group_call->is_inited && !group_call->message_sender_dialog_id.is_valid()) {
+      // messages in live stories always have a sender; use the same default as in update_group_call
+      group_call->message_sender_dialog_id = td_->dialog_manager_->get_my_dialog_id();
+    }
   }
   return group_call.get();
 }
