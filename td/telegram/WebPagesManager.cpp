@@ -1981,6 +1981,22 @@ td_api::object_ptr<td_api::LinkPreviewType> WebPagesManager::get_link_preview_ty
     }
   }
   if (web_page->type_ == "photo" || (is_generic && web_page->document_.is_empty() && !web_page->photo_.is_empty())) {
+    // a "photo" web page can carry a video or an animation (x.com posts do); Telegram apps play it,
+    // so return it with the photo as its cover instead of dropping the document
+    if (web_page->document_.type == Document::Type::Video) {
+      auto video = td_->videos_manager_->get_video_object(web_page->document_.file_id);
+      if (video != nullptr) {
+        return td_api::make_object<td_api::linkPreviewTypeVideo>(
+            std::move(video), get_photo_object(td_->file_manager_.get(), web_page->photo_),
+            get_video_start_timestamp(web_page->url_));
+      }
+    }
+    if (web_page->document_.type == Document::Type::Animation) {
+      auto animation = td_->animations_manager_->get_animation_object(web_page->document_.file_id);
+      if (animation != nullptr) {
+        return td_api::make_object<td_api::linkPreviewTypeAnimation>(std::move(animation));
+      }
+    }
     LOG_IF(ERROR, !web_page->document_.is_empty()) << "Receive wrong document for " << web_page->url_;
     auto photo = get_photo_object(td_->file_manager_.get(), web_page->photo_);
     if (photo != nullptr) {
