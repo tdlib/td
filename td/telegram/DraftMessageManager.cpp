@@ -131,9 +131,9 @@ class SaveDraftMessageQuery final : public Td::ResultHandler {
       if (upload_id_ != MessageContentUploadId()) {
         td_->draft_message_manager_->cancel_save_draft_message(upload_id_, Status::OK());
       } else {
-        promise_.set_error(std::move(status));
+        promise_.set_value(Unit());
       }
-      return promise_.set_value(Unit());
+      return;
     }
     if (!td_->dialog_manager_->on_get_dialog_error(dialog_id_, status, "SaveDraftMessageQuery") &&
         status.message() != "PEER_ID_INVALID") {
