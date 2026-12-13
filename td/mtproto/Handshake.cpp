@@ -325,6 +325,10 @@ Status AuthKeyHandshake::on_start(Callback *connection) {
 }
 
 Status AuthKeyHandshake::on_message(Slice message, Callback *connection, AuthKeyHandshakeContext *context) {
+  if (state_ == State::Finish) {
+    LOG(WARNING) << "Ignore a message received after the handshake has finished";
+    return Status::OK();
+  }
   Status status = [&] {
     switch (state_) {
       case State::ResPQ:
