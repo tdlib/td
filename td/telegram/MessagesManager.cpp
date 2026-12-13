@@ -11890,9 +11890,15 @@ MessageFullId MessagesManager::on_get_message(MessageInfo &&message_info, const 
   Dialog *d = get_dialog_force(dialog_id, source);
 
   auto is_ephemeral = new_message->ephemeral_message_id.is_valid();
-  MessageId old_message_id = is_ephemeral
-                                 ? update_ephemeral_message_ids_[{dialog_id, new_message->ephemeral_message_id}]
-                                 : update_message_ids_.get(dialog_id, message_id);
+  MessageId old_message_id;
+  if (is_ephemeral) {
+    auto it = update_ephemeral_message_ids_.find({dialog_id, new_message->ephemeral_message_id});
+    if (it != update_ephemeral_message_ids_.end()) {
+      old_message_id = it->second;
+    }
+  } else {
+    old_message_id = update_message_ids_.get(dialog_id, message_id);
+  }
   bool is_sent_message = false;
   if (old_message_id.is_valid() || old_message_id.is_valid_scheduled()) {
     CHECK(d != nullptr);
