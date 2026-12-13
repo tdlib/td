@@ -280,6 +280,9 @@ Usernames Usernames::delete_secondary(const string &username) const {
 
 Usernames Usernames::deactivate_all() const {
   Usernames result;
+  result.other_editable_usernames_ = other_editable_usernames_;
+  result.deletable_usernames_ = deletable_usernames_;
+  result.expired_usernames_ = expired_usernames_;
   for (size_t i = 0; i < active_usernames_.size(); i++) {
     if (!is_editable_username_disabled_ && i == static_cast<size_t>(editable_username_pos_)) {
       result.active_usernames_.push_back(active_usernames_[i]);
@@ -320,6 +323,9 @@ bool Usernames::can_reorder_to(const vector<string> &new_username_order) const {
 
 Usernames Usernames::reorder_to(vector<string> &&new_username_order) const {
   Usernames result;
+  result.other_editable_usernames_ = other_editable_usernames_;
+  result.deletable_usernames_ = deletable_usernames_;
+  result.expired_usernames_ = expired_usernames_;
   result.active_usernames_ = std::move(new_username_order);
   result.disabled_usernames_ = disabled_usernames_;
   if (has_editable_username()) {
