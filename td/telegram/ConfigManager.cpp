@@ -2067,6 +2067,7 @@ void ConfigManager::process_app_config(tl_object_ptr<telegram_api::JSONValue> &c
               }
             } else {
               LOG(ERROR) << "Receive unexpected probability row";
+              gift_craft_probabilities.clear();
               break;
             }
           }

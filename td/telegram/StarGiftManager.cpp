@@ -2075,7 +2075,6 @@ class GetCraftStarGiftsQuery final : public Td::ResultHandler {
       }
       probabilities.push_back(td_api::make_object<td_api::attributeCraftPersistenceProbability>(std::move(numbers)));
     }
-    LOG(ERROR) << to_string(probabilities);
     promise_.set_value(td_api::make_object<td_api::giftsForCrafting>(total_count, std::move(gifts),
                                                                      std::move(probabilities), ptr->next_offset_));
   }
