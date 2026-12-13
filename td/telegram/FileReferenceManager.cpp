@@ -103,7 +103,7 @@ FileReferenceManager::FileReferenceErrorSource FileReferenceManager::get_file_re
         message = message.substr(underscore_pos + 1);
       }
     }
-  } else if (!message.empty() || is_digit(message[0])) {
+  } else if (!message.empty() && is_digit(message[0])) {
     pos = to_integer<size_t>(message);
     auto underscore_pos = message.find('_');
     if (underscore_pos == Slice::npos) {
