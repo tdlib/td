@@ -2856,15 +2856,23 @@ const StarGiftManager::AuctionInfo *StarGiftManager::get_auction_info(
 void StarGiftManager::reload_gift_auction_state(
     telegram_api::object_ptr<telegram_api::InputStarGiftAuction> &&input_auction, int32 version,
     Promise<td_api::object_ptr<td_api::giftAuctionState>> &&promise) {
+  bool is_gift_id_known = false;
+  int64 gift_id = 0;
+  if (input_auction->get_id() == telegram_api::inputStarGiftAuction::ID) {
+    is_gift_id_known = true;
+    gift_id = static_cast<const telegram_api::inputStarGiftAuction *>(input_auction.get())->gift_id_;
+  }
   auto query_promise = PromiseCreator::lambda(
-      [actor_id = actor_id(this), promise = std::move(promise)](
+      [actor_id = actor_id(this), is_gift_id_known, gift_id, promise = std::move(promise)](
           Result<telegram_api::object_ptr<telegram_api::payments_starGiftAuctionState>> r_state) mutable {
-        send_closure(actor_id, &StarGiftManager::on_get_auction_state, std::move(r_state), std::move(promise));
+        send_closure(actor_id, &StarGiftManager::on_get_auction_state, is_gift_id_known, gift_id, std::move(r_state),
+                     std::move(promise));
       });
   td_->create_handler<GetStarGiftAuctionStateQuery>(std::move(query_promise))->send(std::move(input_auction), version);
 }
 
 void StarGiftManager::on_get_auction_state(
+    bool is_gift_id_known, int64 expected_gift_id,
     Result<telegram_api::object_ptr<telegram_api::payments_starGiftAuctionState>> r_state,
     Promise<td_api::object_ptr<td_api::giftAuctionState>> &&promise) {
   TRY_STATUS_PROMISE(promise, G()->close_status());
@@ -2882,6 +2890,10 @@ void StarGiftManager::on_get_auction_state(
   }
 
   auto gift_id = info->gift_.get_id();
+  if (is_gift_id_known && gift_id != expected_gift_id) {
+    LOG(ERROR) << "Receive auction state for gift " << gift_id << " instead of " << expected_gift_id;
+    return promise.set_error(500, "Receive invalid response");
+  }
   if (gift_auction_infos_.count(gift_id) > 0) {
     reload_gift_auction_timeout_.set_timeout_in(gift_id, state->timeout_);
   }

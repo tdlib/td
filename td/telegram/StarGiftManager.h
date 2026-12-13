@@ -254,7 +254,8 @@ class StarGiftManager final : public Actor {
   void reload_gift_auction_state(telegram_api::object_ptr<telegram_api::InputStarGiftAuction> &&input_auction,
                                  int32 version, Promise<td_api::object_ptr<td_api::giftAuctionState>> &&promise);
 
-  void on_get_auction_state(Result<telegram_api::object_ptr<telegram_api::payments_starGiftAuctionState>> r_state,
+  void on_get_auction_state(bool is_gift_id_known, int64 expected_gift_id,
+                            Result<telegram_api::object_ptr<telegram_api::payments_starGiftAuctionState>> r_state,
                             Promise<td_api::object_ptr<td_api::giftAuctionState>> &&promise);
 
   void schedule_active_gift_auctions_reload();
