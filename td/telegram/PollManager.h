@@ -252,6 +252,10 @@ class PollManager final : public Actor {
 
   Poll *get_poll_force(PollId poll_id);
 
+  static bool need_base64_poll_option_ids(const Poll *poll);
+
+  static const PollOption *get_poll_option(const Poll *poll, const string &option_id);
+
   bool can_delete_poll_option(const Poll *poll, const PollOption *option, MessageId message_id, bool is_forward,
                               bool is_outgoing);
 

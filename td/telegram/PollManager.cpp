@@ -811,12 +811,9 @@ td_api::object_ptr<td_api::poll> PollManager::get_poll_object(PollId poll_id, co
       }
     }
   }
-  for (const auto &const_poll_option : poll_options) {
-    if (!check_utf8(const_poll_option->id_)) {
-      for (auto &poll_option : poll_options) {
-        poll_option->id_ = base64_encode(poll_option->id_);
-      }
-      break;
+  if (need_base64_poll_option_ids(poll)) {
+    for (auto &poll_option : poll_options) {
+      poll_option->id_ = base64_encode(poll_option->id_);
     }
   }
 
@@ -1130,6 +1127,25 @@ bool PollManager::can_delete_poll_option(const Poll *poll, const PollOption *opt
   return false;
 }
 
+bool PollManager::need_base64_poll_option_ids(const Poll *poll) {
+  for (const auto &poll_option : poll->options_) {
+    if (!check_utf8(poll_option.get_data())) {
+      return true;
+    }
+  }
+  return false;
+}
+
+const PollOption *PollManager::get_poll_option(const Poll *poll, const string &option_id) {
+  bool need_base64 = need_base64_poll_option_ids(poll);
+  for (const auto &poll_option : poll->options_) {
+    if ((need_base64 ? base64_encode(poll_option.get_data()) : poll_option.get_data()) == option_id) {
+      return &poll_option;
+    }
+  }
+  return nullptr;
+}
+
 void PollManager::get_poll_option_properties(PollId poll_id, const string &option_id, DialogId dialog_id,
                                              MessageId message_id, bool can_be_replied,
                                              bool can_be_replied_in_another_chat, bool can_get_link, bool is_forward,
@@ -1137,12 +1153,7 @@ void PollManager::get_poll_option_properties(PollId poll_id, const string &optio
                                              Promise<td_api::object_ptr<td_api::pollOptionProperties>> &&promise) {
   const auto *poll = get_poll(poll_id);
   CHECK(poll != nullptr);
-  const PollOption *option = nullptr;
-  for (const auto &poll_option : poll->options_) {
-    if (poll_option.get_data() == option_id) {
-      option = &poll_option;
-    }
-  }
+  const PollOption *option = get_poll_option(poll, option_id);
   if (option == nullptr) {
     if (option_id.empty()) {
       return promise.set_value(td_api::make_object<td_api::pollOptionProperties>(false, false, false, false));
@@ -1218,8 +1229,12 @@ void PollManager::cancel_add_poll_option(MessageContentUploadId upload_id, Statu
 }
 
 void PollManager::delete_poll_option(MessageFullId message_full_id, const string &option_id, Promise<Unit> &&promise) {
-  TRY_STATUS_PROMISE(promise, td_->messages_manager_->get_message_poll_id(message_full_id, false));
-  td_->create_handler<DeletePollAnswerQuery>(std::move(promise))->send(message_full_id, option_id);
+  TRY_RESULT_PROMISE(promise, poll_id, td_->messages_manager_->get_message_poll_id(message_full_id, false));
+  const auto *poll = get_poll(poll_id);
+  CHECK(poll != nullptr);
+  const PollOption *option = get_poll_option(poll, option_id);
+  td_->create_handler<DeletePollAnswerQuery>(std::move(promise))
+      ->send(message_full_id, option != nullptr ? option->get_data() : option_id);
 }
 
 void PollManager::set_poll_answer(MessageFullId message_full_id, vector<int32> &&option_ids, Promise<Unit> &&promise) {
