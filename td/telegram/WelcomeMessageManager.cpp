@@ -704,6 +704,7 @@ void WelcomeMessageManager::on_get_welcome_messages(
   auto ephemeral_messages =
       telegram_api::move_object_as<telegram_api::ephemeral_welcomeMessages>(ephemeral_messages_ptr);
   vector<unique_ptr<WelcomeMessage>> welcome_messages;
+  FlatHashSet<EphemeralMessageId, EphemeralMessageIdHash> added_ephemeral_message_ids;
   bool need_update = false;
   bool is_content_changed = false;
   for (auto &message : ephemeral_messages->messages_) {
@@ -711,6 +712,10 @@ void WelcomeMessageManager::on_get_welcome_messages(
     if (dialog_id != message_info.dialog_id_) {
       LOG(ERROR) << "Receive welcome message in " << message_info.dialog_id_ << " instead of " << dialog_id;
       return fail_promises(promises, Status::Error(500, "Receive invalid response"));
+    }
+    if (!added_ephemeral_message_ids.insert(message_info.message_->ephemeral_message_id_).second) {
+      LOG(ERROR) << "Receive again " << message_info.message_->ephemeral_message_id_ << " in " << dialog_id;
+      continue;
     }
     auto *old_message = get_welcome_message_editable(dialog_id, message_info.message_->ephemeral_message_id_);
     if (old_message != nullptr) {
