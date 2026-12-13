@@ -563,6 +563,8 @@ class QuickReplyManager::UploadMessageContentCallback final : public MessageQuer
     bool is_edit = m->message_id.is_any_server();
     if (is_edit) {
       manager_->on_failed_edit_quick_reply_message(m->shortcut_id, m->message_id);
+    } else if (m->media_album_id != 0) {
+      manager_->on_upload_album_message_finished(m->media_album_id, m->shortcut_id, m->message_id, std::move(error));
     } else {
       manager_->on_failed_send_quick_reply_messages(m->shortcut_id, {m->random_id}, std::move(error));
     }
