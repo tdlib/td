@@ -185,6 +185,7 @@ class TonWalletManager final : public Actor {
   class CreateOnRampSessionQuery;
 
   static constexpr size_t MAX_MNEMONIC_BACKUP_SIZE = 215u;
+  static constexpr Slice SECRET_PHRASE_PART_PREFIX{"\x08\xdd\x90\x8b\xd7"};
 
   class WalletState {
     bool is_being_created_ = false;

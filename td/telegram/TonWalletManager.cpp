@@ -1770,7 +1770,7 @@ Result<BufferSlice> TonWalletManager::encrypt_secret_phrase_part(Slice data, tde
     return Status::Error(400, "Failed to generate shared key");
   }
   auto r_encrypted_part =
-      tde2e_api::encrypt_message_for_one(r_key_id.value(), PSTRING() << "\x08\xdd\x90\x8b\xd7" << data);
+      tde2e_api::encrypt_message_for_one(r_key_id.value(), PSTRING() << SECRET_PHRASE_PART_PREFIX << data);
   if (r_encrypted_part.is_error()) {
     return Status::Error(400, "Failed to encrypt phrase part");
   }
@@ -1793,7 +1793,12 @@ Result<string> TonWalletManager::descrypt_secret_phrase_part(Slice data, tde2e_a
   if (r_data.is_error()) {
     return Status::Error(400, "Failed to decrypt phrase part");
   }
-  return r_data.value().substr(5);
+  Slice decrypted_data = r_data.value();
+  if (decrypted_data.size() != SECRET_PHRASE_PART_PREFIX.size() + MAX_MNEMONIC_BACKUP_SIZE ||
+      !begins_with(decrypted_data, SECRET_PHRASE_PART_PREFIX)) {
+    return Status::Error(400, "Receive invalid secret phrase part");
+  }
+  return decrypted_data.substr(SECRET_PHRASE_PART_PREFIX.size()).str();
 }
 
 void TonWalletManager::on_get_ton_wallet_secret_phrase_part(
