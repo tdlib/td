@@ -844,11 +844,13 @@ void WelcomeMessageManager::delete_welcome_message(DialogId dialog_id, Ephemeral
 }
 
 void WelcomeMessageManager::delete_all_welcome_messages(DialogId dialog_id, Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, can_access_welcome_messages(dialog_id));
   if (delete_all_welcome_messages(dialog_id)) {
     send_update_chat_welcome_messages(dialog_id);
     save_welcome_messages(dialog_id);
-    td_->create_handler<DeleteAllWelcomeMessagesQuery>(std::move(promise))->send(dialog_id);
   }
+  // the messages may exist on the server even if they aren't loaded
+  td_->create_handler<DeleteAllWelcomeMessagesQuery>(std::move(promise))->send(dialog_id);
 }
 
 void WelcomeMessageManager::drop_welcome_messages(DialogId dialog_id, bool is_empty) {
