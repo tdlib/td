@@ -34,12 +34,18 @@ td_api::object_ptr<td_api::starSubscription> StarSubscription::get_star_subscrip
   td->dialog_manager_->force_create_dialog(dialog_id_, "starSubscription", true);
   td_api::object_ptr<td_api::StarSubscriptionType> type;
   switch (dialog_id_.get_type()) {
-    case DialogType::User:
-      type = td_api::make_object<td_api::starSubscriptionTypeBot>(
-          is_bot_canceled_, title_, get_photo_object(td->file_manager_.get(), photo_),
-          LinkManager::get_internal_link(td_api::make_object<td_api::internalLinkTypeInvoice>(invoice_slug_), false)
-              .move_as_ok());
+    case DialogType::User: {
+      auto r_invoice_link =
+          LinkManager::get_internal_link(td_api::make_object<td_api::internalLinkTypeInvoice>(invoice_slug_), false);
+      if (r_invoice_link.is_error()) {
+        LOG(ERROR) << "Receive subscription with invalid invoice " << invoice_slug_;
+        r_invoice_link = string();
+      }
+      type = td_api::make_object<td_api::starSubscriptionTypeBot>(is_bot_canceled_, title_,
+                                                                  get_photo_object(td->file_manager_.get(), photo_),
+                                                                  r_invoice_link.move_as_ok());
       break;
+    }
     case DialogType::Channel:
       type = td_api::make_object<td_api::starSubscriptionTypeChannel>(
           can_reuse_, LinkManager::get_dialog_invite_link(invite_hash_, false));
