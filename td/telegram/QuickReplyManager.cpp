@@ -1017,7 +1017,8 @@ void QuickReplyManager::add_quick_reply_message_dependencies(Dependencies &depen
 
 bool QuickReplyManager::can_edit_quick_reply_message(const QuickReplyMessage *m) const {
   return m->message_id.is_server() && !m->via_bot_user_id.is_valid() &&
-         is_editable_message_content(m->content->get_type()) && m->content->get_type() != MessageContentType::Game;
+         is_editable_message_content(m->content->get_type()) && m->content->get_type() != MessageContentType::Game &&
+         m->content->get_type() != MessageContentType::Widget;
 }
 
 bool QuickReplyManager::can_resend_quick_reply_message(const QuickReplyMessage *m) const {
