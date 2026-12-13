@@ -3439,7 +3439,7 @@ void MessageQueryManager::share_dialogs_with_bot(const td_api::object_ptr<td_api
 void MessageQueryManager::reload_message_extended_media(DialogId dialog_id, vector<MessageId> message_ids) {
   CHECK(dialog_id.get_type() != DialogType::SecretChat);
   td::remove_if(message_ids, [&](MessageId message_id) {
-    return !being_reloaded_fact_checks_.insert({dialog_id, message_id}).second;
+    return !being_reloaded_extended_media_message_full_ids_.insert({dialog_id, message_id}).second;
   });
   if (message_ids.empty()) {
     return;
