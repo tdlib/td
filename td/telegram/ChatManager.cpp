@@ -7483,7 +7483,11 @@ void ChatManager::on_update_chat_participant_count(Chat *c, ChatId chat_id, int3
                                                    const string &debug_str) {
   if (version <= -1) {
     LOG(ERROR) << "Receive wrong version " << version << " in " << chat_id << debug_str;
-    return;
+    if (c->version >= 0) {
+      return;
+    }
+    // the chat isn't left, so its version must be non-negative
+    version = 0;
   }
 
   if (version < c->version) {
