@@ -71,20 +71,8 @@ Result<SuggestedPostPrice> SuggestedPostPrice::get_suggested_post_price(
       result.amount_ = amount;
       return result;
     }
-    case td_api::suggestedPostPriceGram::ID: {
-      auto amount = static_cast<const td_api::suggestedPostPriceGram *>(price.get())->gram_cent_count_;
-      if (amount == 0) {
-        return SuggestedPostPrice();
-      }
-      if (amount < td->option_manager_->get_option_integer("suggested_post_gram_cent_count_min") ||
-          amount > td->option_manager_->get_option_integer("suggested_post_gram_cent_count_max")) {
-        return Status::Error(400, "Invalid amount of Gram cents specified");
-      }
-      SuggestedPostPrice result;
-      result.type_ = Type::Ton;
-      result.amount_ = amount;
-      return result;
-    }
+    case td_api::suggestedPostPriceGram::ID:
+      return Status::Error(400, "Suggested post price in Grams isn't supported");
     default:
       UNREACHABLE();
   }

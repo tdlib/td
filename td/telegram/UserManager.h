@@ -12,6 +12,7 @@
 #include "td/telegram/Birthdate.h"
 #include "td/telegram/BotCommand.h"
 #include "td/telegram/BotMenuButton.h"
+#include "td/telegram/BotProfileWidget.h"
 #include "td/telegram/BotVerifierSettings.h"
 #include "td/telegram/BusinessConnectionId.h"
 #include "td/telegram/ChannelId.h"
@@ -202,6 +203,17 @@ class UserManager final : public Actor {
   void on_update_bot_has_preview_medias(UserId bot_user_id, bool has_preview_medias);
 
   void on_update_bot_can_manage_emoji_status(UserId bot_user_id, bool can_manage_emoji_status);
+
+  void on_update_bot_profile_widget(UserId bot_user_id,
+                                    telegram_api::object_ptr<telegram_api::botProfileWidget> &&profile_widget);
+
+  void on_update_bot_profile_widget_chat_data(UserId bot_user_id, string &&chat_data);
+
+  Result<std::pair<string, int64>> get_bot_profile_widget_public_data(UserId bot_user_id);
+
+  void on_update_bot_profile_widget_public_data(UserId bot_user_id, string &&public_data, int64 public_data_hash);
+
+  void on_update_user_has_outgoing_messages(UserId user_id);
 
   void on_update_secret_chat(SecretChatId secret_chat_id, int64 access_hash, UserId user_id, SecretChatState state,
                              bool is_outbound, int32 ttl, int32 date, string key_hash, int32 layer,
@@ -728,6 +740,7 @@ class UserManager final : public Actor {
     ReferralProgramInfo referral_program_info;
     unique_ptr<BotVerifierSettings> verifier_settings;
     UserId manager_bot_user_id;
+    unique_ptr<BotProfileWidget> profile_widget;
 
     string placeholder_path;
     int32 background_color = -1;
@@ -1062,6 +1075,8 @@ class UserManager final : public Actor {
   static void on_update_user_full_ton_wallet_card(UserFull *user_full, unique_ptr<TonWalletCard> &&ton_wallet_card);
 
   static void on_update_user_full_share_theme(UserFull *user_full, unique_ptr<ProfileShareTheme> &&share_theme);
+
+  static void on_update_user_full_profile_widget(UserFull *user_full, unique_ptr<BotProfileWidget> &&profile_widget);
 
   std::pair<int64, int64> get_saved_music_document_id(FileId saved_music_file_id, bool from_server = true) const;
 

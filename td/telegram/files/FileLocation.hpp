@@ -350,8 +350,9 @@ void PartialLocalFileLocation::parse(ParserT &parser) {
       part_size_ += static_cast<int64>(part_size_high) << 31;
     }
   } else {
-    CHECK(0 <= deprecated_ready_part_count);
-    CHECK(deprecated_ready_part_count <= (1 << 22));
+    if (deprecated_ready_part_count < 0 || deprecated_ready_part_count > (1 << 22)) {
+      return parser.set_error("Invalid ready part count in PartialLocalFileLocation");
+    }
     ready_bitmask_ = Bitmask(Bitmask::Ones{}, deprecated_ready_part_count).encode();
   }
 }

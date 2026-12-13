@@ -76,7 +76,18 @@ StarGift::StarGift(Td *td, telegram_api::object_ptr<telegram_api::StarGift> star
         resale_ton_only_ = star_gift->resale_ton_only_;
       }
     }
+    resale_fee_bps_ = max(0, star_gift->fee_bps_);
+    is_onchain_sale_ = star_gift->onchain_sale_;
+    if (star_gift->fixed_sale_) {
+      if (is_onchain_sale_) {
+        is_fixed_onchain_sale_ = true;
+      } else {
+        LOG(ERROR) << "Receive fixed sale for non-on-chain gift " << slug_;
+      }
+    }
+    is_my_sale_ = star_gift->my_sale_;
     offer_min_star_count_ = StarManager::get_star_count(star_gift->offer_min_stars_);
+    offer_min_gram_amount_ = max(star_gift->offer_min_amount_, static_cast<int64>(0));
     is_burned_ = star_gift->burned_;
     is_crafted_ = star_gift->crafted_;
     is_theme_available_ = star_gift->theme_available_;
@@ -189,6 +200,7 @@ StarGift::StarGift(Td *td, telegram_api::object_ptr<telegram_api::StarGift> star
   }
   is_premium_ = star_gift->require_premium_;
   is_auction_ = star_gift->auction_;
+  is_new_ = star_gift->new_;
   auction_slug_ = std::move(star_gift->auction_slug_);
   gifts_per_round_ = max(0, star_gift->gifts_per_round_);
   auction_start_date_ = max(0, star_gift->auction_start_date_);
@@ -228,8 +240,8 @@ td_api::object_ptr<td_api::gift> StarGift::get_gift_object(const Td *td,
   return td_api::make_object<td_api::gift>(
       id_, td->dialog_manager_->get_chat_id_object(released_by_dialog_id_, "gift"),
       td->stickers_manager_->get_sticker_object(sticker_file_id_), star_count_, default_sell_star_count_,
-      upgrade_star_count_, upgrade_variants_, has_colors_, is_for_birthday_, is_premium_, std::move(gift_auction),
-      locked_until_date_, get_gift_purchase_limits_object(per_user_total_, per_user_remains_),
+      upgrade_star_count_, upgrade_variants_, has_colors_, is_for_birthday_, is_premium_, is_new_,
+      std::move(gift_auction), locked_until_date_, get_gift_purchase_limits_object(per_user_total_, per_user_remains_),
       get_gift_purchase_limits_object(availability_total_, availability_remains_), std::move(background),
       first_sale_date_, last_sale_date_);
 }
@@ -248,7 +260,8 @@ td_api::object_ptr<td_api::upgradedGift> StarGift::get_upgraded_gift_object(Td *
   td_api::object_ptr<td_api::giftResaleParameters> resale_parameters;
   if (resale_star_count_ > 0 && resale_ton_count_ > 0) {
     resale_parameters = td_api::make_object<td_api::giftResaleParameters>(
-        resale_star_count_, resale_ton_count_ / 10000000, resale_ton_only_);
+        resale_star_count_, resale_ton_count_ / 10000000, resale_ton_count_, resale_ton_only_, is_fixed_onchain_sale_,
+        is_my_sale_);
   }
   return td_api::make_object<td_api::upgradedGift>(
       id_, regular_gift_id_,
@@ -260,8 +273,9 @@ td_api::object_ptr<td_api::upgradedGift> StarGift::get_upgraded_gift_object(Td *
       owner_address_, owner_name_, gift_address_, can_be_ton_wallet_card_background(slug_),
       model_.get_upgraded_gift_model_object(td), pattern_.get_upgraded_gift_symbol_object(td),
       backdrop_.get_upgraded_gift_backdrop_object(), original_details_.get_upgraded_gift_original_details_object(td),
-      peer_color_ == nullptr ? nullptr : peer_color_->get_upgraded_gift_colors_object(), std::move(resale_parameters),
-      offer_min_star_count_ > 0, craft_chance_permille_, value_currency_, value_amount_, value_usd_amount_);
+      peer_color_ == nullptr ? nullptr : peer_color_->get_upgraded_gift_colors_object(), is_onchain_sale_,
+      std::move(resale_parameters), resale_fee_bps_, offer_min_star_count_ > 0, offer_min_gram_amount_,
+      craft_chance_permille_, value_currency_, value_amount_, value_usd_amount_);
 }
 
 td_api::object_ptr<td_api::giftForResale> StarGift::get_gift_for_resale_object(Td *td) const {
@@ -299,22 +313,26 @@ bool operator==(const StarGift &lhs, const StarGift &rhs) {
          lhs.per_user_remains_ == rhs.per_user_remains_ && lhs.per_user_total_ == rhs.per_user_total_ &&
          lhs.locked_until_date_ == rhs.locked_until_date_ && lhs.background_ == rhs.background_ &&
          lhs.has_colors_ == rhs.has_colors_ && lhs.is_for_birthday_ == rhs.is_for_birthday_ &&
-         lhs.is_auction_ == rhs.is_auction_ && lhs.is_unique_ == rhs.is_unique_ &&
-         lhs.resale_ton_only_ == rhs.resale_ton_only_ && lhs.is_theme_available_ == rhs.is_theme_available_ &&
-         lhs.is_burned_ == rhs.is_burned_ && lhs.is_crafted_ == rhs.is_crafted_ && lhs.model_ == rhs.model_ &&
-         lhs.pattern_ == rhs.pattern_ && lhs.backdrop_ == rhs.backdrop_ &&
-         lhs.original_details_ == rhs.original_details_ && lhs.title_ == rhs.title_ && lhs.slug_ == rhs.slug_ &&
-         lhs.auction_slug_ == rhs.auction_slug_ && lhs.host_dialog_id_ == rhs.host_dialog_id_ &&
-         lhs.owner_dialog_id_ == rhs.owner_dialog_id_ && lhs.owner_address_ == rhs.owner_address_ &&
-         lhs.owner_name_ == rhs.owner_name_ && lhs.gift_address_ == rhs.gift_address_ && lhs.num_ == rhs.num_ &&
+         lhs.is_auction_ == rhs.is_auction_ && lhs.is_unique_ == rhs.is_unique_ && lhs.is_my_sale_ == rhs.is_my_sale_ &&
+         lhs.resale_ton_only_ == rhs.resale_ton_only_ && lhs.is_onchain_sale_ == rhs.is_onchain_sale_ &&
+         lhs.is_fixed_onchain_sale_ == rhs.is_fixed_onchain_sale_ && lhs.resale_fee_bps_ == rhs.resale_fee_bps_ &&
+         lhs.is_theme_available_ == rhs.is_theme_available_ && lhs.is_burned_ == rhs.is_burned_ &&
+         lhs.is_crafted_ == rhs.is_crafted_ && lhs.model_ == rhs.model_ && lhs.pattern_ == rhs.pattern_ &&
+         lhs.backdrop_ == rhs.backdrop_ && lhs.original_details_ == rhs.original_details_ && lhs.title_ == rhs.title_ &&
+         lhs.slug_ == rhs.slug_ && lhs.auction_slug_ == rhs.auction_slug_ &&
+         lhs.host_dialog_id_ == rhs.host_dialog_id_ && lhs.owner_dialog_id_ == rhs.owner_dialog_id_ &&
+         lhs.owner_address_ == rhs.owner_address_ && lhs.owner_name_ == rhs.owner_name_ &&
+         lhs.gift_address_ == rhs.gift_address_ && lhs.num_ == rhs.num_ &&
          lhs.unique_availability_issued_ == rhs.unique_availability_issued_ &&
          lhs.unique_availability_total_ == rhs.unique_availability_total_ &&
          lhs.resale_star_count_ == rhs.resale_star_count_ && lhs.resale_ton_count_ == rhs.resale_ton_count_ &&
-         lhs.offer_min_star_count_ == rhs.offer_min_star_count_ && lhs.regular_gift_id_ == rhs.regular_gift_id_ &&
+         lhs.offer_min_star_count_ == rhs.offer_min_star_count_ &&
+         lhs.offer_min_gram_amount_ == rhs.offer_min_gram_amount_ && lhs.regular_gift_id_ == rhs.regular_gift_id_ &&
          lhs.gifts_per_round_ == rhs.gifts_per_round_ && lhs.auction_start_date_ == rhs.auction_start_date_ &&
          lhs.craft_chance_permille_ == rhs.craft_chance_permille_ && lhs.value_currency_ == rhs.value_currency_ &&
          lhs.value_amount_ == rhs.value_amount_ && lhs.value_usd_amount_ == rhs.value_usd_amount_ &&
-         lhs.theme_dialog_id_ == rhs.theme_dialog_id_ && lhs.peer_color_ == rhs.peer_color_;
+         lhs.theme_dialog_id_ == rhs.theme_dialog_id_ && lhs.peer_color_ == rhs.peer_color_ &&
+         lhs.is_new_ == rhs.is_new_;
 }
 
 StringBuilder &operator<<(StringBuilder &string_builder, const StarGift &star_gift) {

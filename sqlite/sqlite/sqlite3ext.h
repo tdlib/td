@@ -330,6 +330,42 @@ struct tdsqlite3_api_routines {
   const char *(*filename_database)(const char*);
   const char *(*filename_journal)(const char*);
   const char *(*filename_wal)(const char*);
+  /* Version 3.32.0 and later */
+  const char *(*create_filename)(const char*,const char*,const char*,
+                           int,const char**);
+  void (*free_filename)(const char*);
+  tdsqlite3_file *(*database_file_object)(const char*);
+  /* Version 3.34.0 and later */
+  int (*txn_state)(tdsqlite3*,const char*);
+  /* Version 3.36.1 and later */
+  tdsqlite3_int64 (*changes64)(tdsqlite3*);
+  tdsqlite3_int64 (*total_changes64)(tdsqlite3*);
+  /* Version 3.37.0 and later */
+  int (*autovacuum_pages)(tdsqlite3*,
+     unsigned int(*)(void*,const char*,unsigned int,unsigned int,unsigned int),
+     void*, void(*)(void*));
+  /* Version 3.38.0 and later */
+  int (*error_offset)(tdsqlite3*);
+  int (*vtab_rhs_value)(tdsqlite3_index_info*,int,tdsqlite3_value**);
+  int (*vtab_distinct)(tdsqlite3_index_info*);
+  int (*vtab_in)(tdsqlite3_index_info*,int,int);
+  int (*vtab_in_first)(tdsqlite3_value*,tdsqlite3_value**);
+  int (*vtab_in_next)(tdsqlite3_value*,tdsqlite3_value**);
+  /* Version 3.39.0 and later */
+  int (*deserialize)(tdsqlite3*,const char*,unsigned char*,
+                     tdsqlite3_int64,tdsqlite3_int64,unsigned);
+  unsigned char *(*serialize)(tdsqlite3*,const char *,tdsqlite3_int64*,
+                              unsigned int);
+  const char *(*db_name)(tdsqlite3*,int);
+  /* Version 3.40.0 and later */
+  int (*value_encoding)(tdsqlite3_value*);
+  /* Version 3.41.0 and later */
+  int (*is_interrupted)(tdsqlite3*);
+  /* Version 3.43.0 and later */
+  int (*stmt_explain)(tdsqlite3_stmt*,int);
+  /* Version 3.44.0 and later */
+  void *(*get_clientdata)(tdsqlite3*,const char*);
+  int (*set_clientdata)(tdsqlite3*, const char*, void*, void(*)(void*));
 };
 
 /*
@@ -620,16 +656,49 @@ typedef int (*tdsqlite3_loadext_entry)(
 /* Version 3.26.0 and later */
 #define tdsqlite3_normalized_sql         tdsqlite3_api->normalized_sql
 /* Version 3.28.0 and later */
-#define tdsqlite3_stmt_isexplain         tdsqlite3_api->isexplain
-#define tdsqlite3_value_frombind         tdsqlite3_api->frombind
+#define tdsqlite3_stmt_isexplain         tdsqlite3_api->stmt_isexplain
+#define tdsqlite3_value_frombind         tdsqlite3_api->value_frombind
 /* Version 3.30.0 and later */
 #define tdsqlite3_drop_modules           tdsqlite3_api->drop_modules
-/* Version 3.31.0 andn later */
+/* Version 3.31.0 and later */
 #define tdsqlite3_hard_heap_limit64      tdsqlite3_api->hard_heap_limit64
 #define tdsqlite3_uri_key                tdsqlite3_api->uri_key
 #define tdsqlite3_filename_database      tdsqlite3_api->filename_database
 #define tdsqlite3_filename_journal       tdsqlite3_api->filename_journal
 #define tdsqlite3_filename_wal           tdsqlite3_api->filename_wal
+/* Version 3.32.0 and later */
+#define tdsqlite3_create_filename        tdsqlite3_api->create_filename
+#define tdsqlite3_free_filename          tdsqlite3_api->free_filename
+#define tdsqlite3_database_file_object   tdsqlite3_api->database_file_object
+/* Version 3.34.0 and later */
+#define tdsqlite3_txn_state              tdsqlite3_api->txn_state
+/* Version 3.36.1 and later */
+#define tdsqlite3_changes64              tdsqlite3_api->changes64
+#define tdsqlite3_total_changes64        tdsqlite3_api->total_changes64
+/* Version 3.37.0 and later */
+#define tdsqlite3_autovacuum_pages       tdsqlite3_api->autovacuum_pages
+/* Version 3.38.0 and later */
+#define tdsqlite3_error_offset           tdsqlite3_api->error_offset
+#define tdsqlite3_vtab_rhs_value         tdsqlite3_api->vtab_rhs_value
+#define tdsqlite3_vtab_distinct          tdsqlite3_api->vtab_distinct
+#define tdsqlite3_vtab_in                tdsqlite3_api->vtab_in
+#define tdsqlite3_vtab_in_first          tdsqlite3_api->vtab_in_first
+#define tdsqlite3_vtab_in_next           tdsqlite3_api->vtab_in_next
+/* Version 3.39.0 and later */
+#ifndef SQLITE_OMIT_DESERIALIZE
+#define tdsqlite3_deserialize            tdsqlite3_api->deserialize
+#define tdsqlite3_serialize              tdsqlite3_api->serialize
+#endif
+#define tdsqlite3_db_name                tdsqlite3_api->db_name
+/* Version 3.40.0 and later */
+#define tdsqlite3_value_encoding         tdsqlite3_api->value_encoding
+/* Version 3.41.0 and later */
+#define tdsqlite3_is_interrupted         tdsqlite3_api->is_interrupted
+/* Version 3.43.0 and later */
+#define tdsqlite3_stmt_explain           tdsqlite3_api->stmt_explain
+/* Version 3.44.0 and later */
+#define tdsqlite3_get_clientdata         tdsqlite3_api->get_clientdata
+#define tdsqlite3_set_clientdata         tdsqlite3_api->set_clientdata
 #endif /* !defined(SQLITE_CORE) && !defined(SQLITE_OMIT_LOAD_EXTENSION) */
 
 #if !defined(SQLITE_CORE) && !defined(SQLITE_OMIT_LOAD_EXTENSION)

@@ -27,11 +27,12 @@ bool MessageSelfDestructType::is_secret_message_content(MessageContentType conte
   return can_be_secret_message_content(content_type);
 }
 
-void MessageSelfDestructType::ensure_at_least(int32 ttl) {
-  if (is_immediate() || ttl_ >= ttl || ttl_ <= 0 || ttl <= 0) {
+void MessageSelfDestructType::ensure_bigger(int32 ttl) {
+  CHECK(is_valid());
+  if (is_immediate() || ttl >= 1000000000 || ttl_ > ttl) {
     return;
   }
-  ttl_ = ttl;
+  ttl_ = ttl + 1;
 }
 
 Result<MessageSelfDestructType> MessageSelfDestructType::get_message_self_destruct_type(

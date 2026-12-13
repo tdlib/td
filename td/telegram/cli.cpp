@@ -250,6 +250,7 @@ class CliClient final : public Actor {
     string first_name;
     string last_name;
     string username;
+    bool is_deleted = false;
   };
 
   FlatHashMap<int64, unique_ptr<User>> users_;
@@ -266,6 +267,7 @@ class CliClient final : public Actor {
     new_user.first_name = user.first_name_;
     new_user.last_name = user.last_name_;
     new_user.username = string();
+    new_user.is_deleted = user.type_ != nullptr && user.type_->get_id() == td_api::userTypeDeleted::ID;
     if (user.usernames_ != nullptr) {
       for (auto &username : user.usernames_->active_usernames_) {
         username_to_user_id_[to_lower(username)] = user.id_;
@@ -338,6 +340,46 @@ class CliClient final : public Actor {
         get_log_chat_id_ = 0;
       }
     }
+  }
+
+  int64 unban_deleted_supergroup_id_ = 0;
+  int32 unban_deleted_offset_ = 0;
+  vector<int64> unban_deleted_user_ids_;
+  void on_get_chat_members(const td_api::chatMembers &members) {
+    if (unban_deleted_supergroup_id_ == 0) {
+      return;
+    }
+    for (auto &member : members.members_) {
+      if (member->member_id_->get_id() != td_api::messageSenderUser::ID) {
+        continue;
+      }
+      auto user_id = static_cast<const td_api::messageSenderUser &>(*member->member_id_).user_id_;
+      auto it = users_.find(user_id);
+      if (it != users_.end() && it->second != nullptr && it->second->is_deleted) {
+        unban_deleted_user_ids_.push_back(user_id);
+      }
+    }
+
+    // load all banned users before unbanning to keep offsets valid
+    unban_deleted_offset_ += static_cast<int32>(members.members_.size());
+    if (!members.members_.empty() && unban_deleted_offset_ < members.total_count_) {
+      send_request(td_api::make_object<td_api::getSupergroupMembers>(
+          unban_deleted_supergroup_id_, td_api::make_object<td_api::supergroupMembersFilterBanned>(string()),
+          unban_deleted_offset_, 200));
+      return;
+    }
+
+    auto chat_id = static_cast<int64>(-1000000000000ll) - unban_deleted_supergroup_id_;
+    LOG(PLAIN) << "Unban " << unban_deleted_user_ids_.size() << " deleted users out of " << unban_deleted_offset_
+               << " banned users in chat " << chat_id;
+    for (auto user_id : unban_deleted_user_ids_) {
+      send_request(td_api::make_object<td_api::setChatMemberStatus>(
+          chat_id, td_api::make_object<td_api::messageSenderUser>(user_id),
+          td_api::make_object<td_api::chatMemberStatusLeft>()));
+    }
+    unban_deleted_supergroup_id_ = 0;
+    unban_deleted_offset_ = 0;
+    unban_deleted_user_ids_.clear();
   }
 
   int64 get_history_chat_id_ = 0;
@@ -680,6 +722,58 @@ class CliClient final : public Actor {
       return default_limit;
     }
     return to_integer<int32>(trim(str));
+  }
+
+  static td_api::object_ptr<td_api::MessageSource> as_message_source(Slice source) {
+    source = trim(source);
+    if (source == "h") {
+      return td_api::make_object<td_api::messageSourceChatHistory>();
+    }
+    if (source == "t") {
+      return td_api::make_object<td_api::messageSourceMessageThreadHistory>();
+    }
+    if (source == "ft") {
+      return td_api::make_object<td_api::messageSourceForumTopicHistory>();
+    }
+    if (source == "f") {
+      return td_api::make_object<td_api::messageSourceDirectMessagesChatTopicHistory>();
+    }
+    if (source == "p") {
+      return td_api::make_object<td_api::messageSourceHistoryPreview>();
+    }
+    if (source == "cl") {
+      return td_api::make_object<td_api::messageSourceChatList>();
+    }
+    if (source == "se") {
+      return td_api::make_object<td_api::messageSourceSearch>();
+    }
+    if (source == "el") {
+      return td_api::make_object<td_api::messageSourceChatEventLog>();
+    }
+    if (source == "n") {
+      return td_api::make_object<td_api::messageSourceNotification>();
+    }
+    if (source == "s") {
+      return td_api::make_object<td_api::messageSourceScreenshot>();
+    }
+    if (source == "nf") {
+      return td_api::make_object<td_api::messageSourceNewsfeed>();
+    }
+    if (source == "st") {
+      return td_api::make_object<td_api::messageSourceStory>();
+    }
+    if (source == "o") {
+      return td_api::make_object<td_api::messageSourceOther>();
+    }
+    return nullptr;
+  }
+
+  static td_api::object_ptr<td_api::newsfeedRecommendation> as_news_feed_recommendation(int64 recommendation_id,
+                                                                                        int32 rank) {
+    if (recommendation_id == 0) {
+      return nullptr;
+    }
+    return td_api::make_object<td_api::newsfeedRecommendation>(recommendation_id, rank);
   }
 
   int64 as_user_id(Slice str, bool expect_error = false) const {
@@ -1965,6 +2059,9 @@ class CliClient final : public Actor {
       case td_api::chatEvents::ID:
         on_get_chat_events(*static_cast<const td_api::chatEvents *>(result.get()));
         break;
+      case td_api::chatMembers::ID:
+        on_get_chat_members(*static_cast<const td_api::chatMembers *>(result.get()));
+        break;
       case td_api::updateFileGenerationStart::ID:
         on_file_generation_start(*static_cast<const td_api::updateFileGenerationStart *>(result.get()));
         break;
@@ -2364,6 +2461,67 @@ class CliClient final : public Actor {
       return td_api::make_object<td_api::notificationSettingsScopeGroupChats>();
     }
     return td_api::make_object<td_api::notificationSettingsScopePrivateChats>();
+  }
+
+  static td_api::object_ptr<td_api::BotSetting> as_bot_setting(Slice setting) {
+    auto name_value = split(setting, '=');
+    auto name = name_value.first;
+    auto value = name_value.second.str();
+    if (name == "i") {
+      return td_api::make_object<td_api::botSettingIsInline>(as_bool(value));
+    }
+    if (name == "p") {
+      return td_api::make_object<td_api::botSettingInlineQueryPlaceholder>(value);
+    }
+    if (name == "l") {
+      return td_api::make_object<td_api::botSettingNeedLocation>(as_bool(value));
+    }
+    if (name == "f") {
+      return td_api::make_object<td_api::botSettingInlineFeedback>(to_integer<int32>(value));
+    }
+    if (name == "g") {
+      return td_api::make_object<td_api::botSettingCanJoinGroups>(as_bool(value));
+    }
+    if (name == "r") {
+      return td_api::make_object<td_api::botSettingCanReadAllGroupMessages>(as_bool(value));
+    }
+    if (name == "b") {
+      return td_api::make_object<td_api::botSettingCanConnectToBusiness>(as_bool(value));
+    }
+    if (name == "m") {
+      return td_api::make_object<td_api::botSettingCanManageBots>(as_bool(value));
+    }
+    if (name == "q") {
+      return td_api::make_object<td_api::botSettingSupportsGuestQueries>(as_bool(value));
+    }
+    if (name == "d") {
+      return td_api::make_object<td_api::botSettingIsGuard>(as_bool(value));
+    }
+    if (name == "t") {
+      return td_api::make_object<td_api::botSettingHasTopics>(as_bool(value));
+    }
+    if (name == "u") {
+      return td_api::make_object<td_api::botSettingAllowsUsersToCreateTopics>(as_bool(value));
+    }
+    if (name == "s") {
+      return td_api::make_object<td_api::botSettingHasTopicSidebar>(as_bool(value));
+    }
+    if (name == "c") {
+      return td_api::make_object<td_api::botSettingCanCommunicateWithBots>(as_bool(value));
+    }
+    if (name == "cq") {
+      if (value == "a") {
+        return td_api::make_object<td_api::botSettingCallbackQueryMode>(
+            td_api::make_object<td_api::botCallbackQueryModeAuto>());
+      }
+      if (value == "i") {
+        return td_api::make_object<td_api::botSettingCallbackQueryMode>(
+            td_api::make_object<td_api::botCallbackQueryModeInline>());
+      }
+      return td_api::make_object<td_api::botSettingCallbackQueryMode>(
+          td_api::make_object<td_api::botCallbackQueryModeDefault>());
+    }
+    return nullptr;
   }
 
   static td_api::object_ptr<td_api::UserPrivacySetting> as_user_privacy_setting(MutableSlice setting) {
@@ -3096,7 +3254,7 @@ class CliClient final : public Actor {
     string args;
     std::tie(op, args) = split(cmd);
 
-    const int32 OP_BLOCK_COUNT = 19;
+    const int32 OP_BLOCK_COUNT = 25;
     int32 op_not_found_count = 0;
 
     if (op == "gas") {
@@ -3549,7 +3707,46 @@ class CliClient final : public Actor {
       MessageId message_id;
       get_args(args, message_id);
       send_request(td_api::make_object<td_api::processGiftPurchaseOffer>(message_id, op == "pgpoa"));
-    } else if (op == "grgs" || op == "grgsp") {
+    } else if (op == "sgopo") {
+      string gift_name;
+      int64 gram_amount;
+      int32 duration;
+      get_args(args, gift_name, gram_amount, duration);
+      send_request(td_api::make_object<td_api::sendGiftOnChainPurchaseOffer>(gift_name, gram_amount, duration));
+    } else if (op == "cgopo") {
+      MessageId message_id;
+      get_args(args, message_id);
+      send_request(td_api::make_object<td_api::cancelGiftOnChainPurchaseOffer>(message_id));
+    } else if (op == "agopo") {
+      MessageId message_id;
+      get_args(args, message_id);
+      send_request(td_api::make_object<td_api::acceptGiftOnChainPurchaseOffer>(message_id));
+    } else if (op == "dgopo") {
+      MessageId message_id;
+      get_args(args, message_id);
+      send_request(td_api::make_object<td_api::declineGiftOnChainPurchaseOffer>(message_id));
+    } else if (op == "ggopt" || op == "ggoptp") {
+      string gift_name;
+      string owner_id;
+      int64 gram_amount;
+      string text;
+      get_args(args, gift_name, owner_id, gram_amount, text);
+      send_request(td_api::make_object<td_api::getGiftOnChainPurchaseTransaction>(
+          gift_name, as_message_sender(owner_id), gram_amount, as_formatted_text(text), op == "ggopt"));
+    } else if (op == "ggolt") {
+      string gift_name;
+      int64 gram_amount;
+      get_args(args, gift_name, gram_amount);
+      send_request(td_api::make_object<td_api::getGiftOnChainListingTransaction>(gift_name, gram_amount));
+    } else if (op == "ggodt") {
+      string gift_name;
+      get_args(args, gift_name);
+      send_request(td_api::make_object<td_api::getGiftOnChainDelistingTransaction>(gift_name));
+    } else {
+      op_not_found_count++;
+    }
+
+    if (op == "grgs" || op == "grgsp") {
       string owner_id;
       int32 limit;
       string offset;
@@ -3590,15 +3787,15 @@ class CliClient final : public Actor {
       GiftResalePrice price;
       get_args(args, received_gift_id, price);
       send_request(td_api::make_object<td_api::setGiftResalePrice>(received_gift_id, price));
-    } else if (op == "gugwu") {
+    } else if (op == "ggmu") {
       string received_gift_id;
       get_args(args, received_gift_id);
-      send_request(td_api::make_object<td_api::getUpgradedGiftWithdrawalUrl>(received_gift_id));
-    } else if (op == "wug") {
+      send_request(td_api::make_object<td_api::getGiftMintingUrl>(received_gift_id));
+    } else if (op == "mg") {
       string received_gift_id;
       bool keep_on_profile;
       get_args(args, received_gift_id, keep_on_profile);
-      send_request(td_api::make_object<td_api::withdrawUpgradedGift>(received_gift_id, keep_on_profile));
+      send_request(td_api::make_object<td_api::mintGift>(received_gift_id, keep_on_profile));
     } else if (op == "gugdi") {
       string owner_id;
       string name;
@@ -3615,11 +3812,15 @@ class CliClient final : public Actor {
     } else if (op == "gugpa") {
       send_request(td_api::make_object<td_api::getUpgradedGiftsPromotionalAnimation>());
     } else if (op == "sgfr" || op == "sgfrd" || op == "sgfrn" || op == "spfrc") {
-      int64 gift_id;
+      string gift_ids;
       string limit;
       string offset;
       bool for_stars;
-      get_args(args, gift_id, limit, offset, for_stars);
+      bool for_grams;
+      bool for_fragment;
+      bool reverse_order;
+      string query;
+      get_args(args, gift_ids, limit, offset, for_stars, for_grams, for_fragment, reverse_order, query);
       td_api::object_ptr<td_api::GiftForResaleOrder> order;
       if (op == "sgfrd") {
         order = td_api::make_object<td_api::giftForResaleOrderPriceChangeDate>();
@@ -3628,9 +3829,9 @@ class CliClient final : public Actor {
       } else {
         order = td_api::make_object<td_api::giftForResaleOrderPrice>();
       }
-      send_request(td_api::make_object<td_api::searchGiftsForResale>(gift_id, std::move(order), op == "spfrc",
-                                                                     for_stars, get_upgraded_gift_attribute_ids(),
-                                                                     offset, as_limit(limit)));
+      send_request(td_api::make_object<td_api::searchGiftsForResale>(
+          to_integers<int64>(gift_ids), query, std::move(order), reverse_order, op == "spfrc", for_stars, for_grams,
+          for_fragment, get_upgraded_gift_attribute_ids(), offset, as_limit(limit)));
     } else if (op == "ggic") {
       string owner_id;
       get_args(args, owner_id);
@@ -3946,11 +4147,36 @@ class CliClient final : public Actor {
       get_args(args, community_id, member_id, is_banned);
       send_request(td_api::make_object<td_api::toggleCommunityMemberIsBanned>(community_id,
                                                                               as_message_sender(member_id), is_banned));
+    } else if (op == "scmar") {
+      CommunityId community_id;
+      UserId user_id;
+      string rights;
+      get_args(args, community_id, user_id, rights);
+      td_api::object_ptr<td_api::communityAdministratorRights> administrator_rights;
+      if (!rights.empty()) {
+        administrator_rights = td_api::make_object<td_api::communityAdministratorRights>(
+            rights.find('m') != string::npos, rights.find('i') != string::npos, rights.find('l') != string::npos,
+            rights.find('p') != string::npos, rights.find('b') != string::npos);
+      }
+      send_request(td_api::make_object<td_api::setCommunityMemberAdministratorRights>(community_id, user_id,
+                                                                                      std::move(administrator_rights)));
     } else if (op == "gcomc") {
       CommunityId community_id;
       string member_id;
       get_args(args, community_id, member_id);
       send_request(td_api::make_object<td_api::getCommunityMemberChats>(community_id, as_message_sender(member_id)));
+    } else if (op == "gcoma") {
+      CommunityId community_id;
+      get_args(args, community_id);
+      send_request(td_api::make_object<td_api::getCommunityAdministrators>(community_id));
+    } else if (op == "gcobm") {
+      CommunityId community_id;
+      string query;
+      int32 offset;
+      string limit;
+      get_args(args, community_id, query, offset, limit);
+      send_request(
+          td_api::make_object<td_api::getCommunityBannedMembers>(community_id, query, offset, as_limit(limit)));
     } else if (op == "DeleteCommunity") {
       CommunityId community_id;
       get_args(args, community_id);
@@ -3961,6 +4187,84 @@ class CliClient final : public Actor {
       string limit;
       get_args(args, user_id, offset_chat_id, limit);
       send_request(td_api::make_object<td_api::getGroupsInCommon>(user_id, offset_chat_id, as_limit(limit, 100)));
+    } else if (op == "gnf" || op == "gnfr") {
+      int32 chat_folder_id;
+      string limit;
+      int32 offset;
+      int32 date;
+      ChatId chat_id;
+      MessageId message_id;
+      get_args(args, chat_folder_id, limit, offset, date, chat_id, message_id);
+      td_api::object_ptr<td_api::newsfeedPosition> from_position;
+      if (date != 0) {
+        from_position = td_api::make_object<td_api::newsfeedPosition>(date, chat_id, message_id);
+      }
+      send_request(td_api::make_object<td_api::getNewsfeed>(chat_folder_id, std::move(from_position), op == "gnfr",
+                                                            offset, as_limit(limit)));
+    } else if (op == "grnf") {
+      string limit;
+      bool refresh;
+      get_args(args, limit, refresh);
+      send_request(td_api::make_object<td_api::getRecommendedNewsfeed>(as_limit(limit, 200), refresh));
+    } else if (op == "gnfic") {
+      send_request(td_api::make_object<td_api::getNewsfeedInterestCategories>());
+    } else if (op == "snfmi") {
+      ChatId chat_id;
+      MessageId message_id;
+      bool is_interesting;
+      get_args(args, chat_id, message_id, is_interesting);
+      send_request(td_api::make_object<td_api::setNewsfeedMessageInterest>(chat_id, message_id, is_interesting));
+    } else if (op == "snfe") {
+      ChatId chat_id;
+      MessageId message_id;
+      string action_type;
+      int32 duration_ms;
+      string source;
+      int64 recommendation_id;
+      int32 rank;
+      get_args(args, chat_id, message_id, action_type, duration_ms, source, recommendation_id, rank);
+      td_api::object_ptr<td_api::NewsfeedAction> action;
+      if (action_type == "s") {
+        action = td_api::make_object<td_api::newsfeedActionShareMessage>();
+      } else if (action_type == "c") {
+        action = td_api::make_object<td_api::newsfeedActionCopyMessageLink>();
+      } else if (action_type == "l" || action_type == "li") {
+        action = td_api::make_object<td_api::newsfeedActionOpenLink>(action_type == "li");
+      } else if (action_type == "mp") {
+        action = td_api::make_object<td_api::newsfeedActionOpenMedia>(td_api::make_object<td_api::fileTypePhoto>());
+      } else if (action_type == "mv") {
+        action = td_api::make_object<td_api::newsfeedActionOpenMedia>(td_api::make_object<td_api::fileTypeVideo>());
+      } else if (action_type == "md") {
+        action = td_api::make_object<td_api::newsfeedActionOpenMedia>(td_api::make_object<td_api::fileTypeDocument>());
+      } else if (action_type == "h") {
+        action = td_api::make_object<td_api::newsfeedActionHideChat>();
+      } else if (action_type == "oc") {
+        action = td_api::make_object<td_api::newsfeedActionOpenChat>();
+      } else if (action_type == "iv") {
+        action = td_api::make_object<td_api::newsfeedActionOpenInstantView>();
+      } else {
+        action = td_api::make_object<td_api::newsfeedActionOpenMessage>();
+      }
+      send_request(td_api::make_object<td_api::sendNewsfeedEvent>(
+          chat_id, message_id, std::move(action), duration_ms, as_message_source(source),
+          as_news_feed_recommendation(recommendation_id, rank)));
+    } else if (op == "snfic") {
+      string category_ids;
+      get_args(args, category_ids);
+      send_request(td_api::make_object<td_api::setNewsfeedInterestCategories>(to_integers<int32>(category_ids)));
+    } else if (op == "srnf") {
+      string limit;
+      string query;
+      get_args(args, limit, query);
+      send_request(td_api::make_object<td_api::searchRecommendedNewsfeed>(query, as_limit(limit, 200)));
+    } else if (op == "rnf") {
+      int32 chat_folder_id;
+      int32 date;
+      ChatId chat_id;
+      MessageId message_id;
+      get_args(args, chat_folder_id, date, chat_id, message_id);
+      send_request(td_api::make_object<td_api::readNewsfeed>(
+          chat_folder_id, td_api::make_object<td_api::newsfeedPosition>(date, chat_id, message_id)));
     } else if (op == "gh" || op == "ghl" || op == "gmth" || op == "gfth") {
       ChatId chat_id;
       MessageId thread_message_id;
@@ -4114,7 +4418,11 @@ class CliClient final : public Actor {
       get_args(args, chat_id, message_id, reaction, offset, limit);
       send_request(td_api::make_object<td_api::getMessageAddedReactions>(
           chat_id, message_id, as_reaction_type(reaction), offset, as_limit(limit)));
-    } else if (op == "gsmts") {
+    } else {
+      op_not_found_count++;
+    }
+
+    if (op == "gsmts") {
       send_request(td_api::make_object<td_api::getSavedMessagesTags>(get_saved_messages_topic_id()));
     } else if (op == "ssmtl") {
       string reaction;
@@ -4378,6 +4686,13 @@ class CliClient final : public Actor {
       get_args(args, chat_id, filter, return_local);
       send_request(td_api::make_object<td_api::getChatMessageCount>(chat_id, get_message_topic_id(),
                                                                     as_search_messages_filter(filter), return_local));
+    } else if (op == "gcmcs") {
+      ChatId chat_id;
+      bool return_local;
+      string filters;
+      get_args(args, chat_id, return_local, filters);
+      send_request(td_api::make_object<td_api::getChatMessageCounts>(
+          chat_id, get_message_topic_id(), transform(autosplit_str(filters), as_search_messages_filter), return_local));
     } else if (op == "gcmp") {
       ChatId chat_id;
       MessageId message_id;
@@ -4767,7 +5082,11 @@ class CliClient final : public Actor {
       string subscription_id;
       get_args(args, subscription_id);
       send_request(td_api::make_object<td_api::reuseStarSubscription>(subscription_id));
-    } else if (op == "scap" || op == "scapd") {
+    } else {
+      op_not_found_count++;
+    }
+
+    if (op == "scap" || op == "scapd") {
       ChatId chat_id;
       int32 commission;
       int32 month_count;
@@ -5352,6 +5671,20 @@ class CliClient final : public Actor {
       string option_id;
       get_args(args, unique_id, option_id);
       send_request(td_api::make_object<td_api::reportVideoMessageAdvertisement>(unique_id, option_id));
+    } else if (op == "gnfsm") {
+      bool for_recommendations;
+      get_args(args, for_recommendations);
+      send_request(td_api::make_object<td_api::getNewsfeedSponsoredMessages>(for_recommendations));
+    } else if (op == "vnfsm") {
+      send_request(td_api::make_object<td_api::viewNewsfeedSponsoredMessage>(to_integer<int64>(args)));
+    } else if (op == "cnfsm") {
+      send_request(td_api::make_object<td_api::clickNewsfeedSponsoredMessage>(to_integer<int64>(args), rand_bool(),
+                                                                              rand_bool()));
+    } else if (op == "rnfsm") {
+      int64 message_id;
+      string option_id;
+      get_args(args, message_id, option_id);
+      send_request(td_api::make_object<td_api::reportNewsfeedSponsoredMessage>(message_id, option_id));
     } else if (op == "gmlink") {
       ChatId chat_id;
       MessageId message_id;
@@ -5394,7 +5727,11 @@ class CliClient final : public Actor {
       string name;
       get_args(args, name);
       send_request(td_api::make_object<td_api::searchTextCompositionStyle>(name));
-    } else if (op == "gtcse") {
+    } else {
+      op_not_found_count++;
+    }
+
+    if (op == "gtcse") {
       string name;
       int32 example_number;
       get_args(args, name, example_number);
@@ -5498,6 +5835,10 @@ class CliClient final : public Actor {
       ChatId chat_id;
       get_args(args, chat_id);
       send_request(td_api::make_object<td_api::getSpeechRecognitionLanguages>(chat_id));
+    } else if (op == "gsrm") {
+      int32 version;
+      get_args(args, version);
+      send_request(td_api::make_object<td_api::getSpeechRecognitionModels>(version));
     } else if (op == "gf") {
       FileId file_id;
       get_args(args, file_id);
@@ -5702,6 +6043,10 @@ class CliClient final : public Actor {
       string log_file;
       get_args(args, call_id, log_file);
       send_request(td_api::make_object<td_api::sendCallLog>(call_id, as_input_file(log_file)));
+    } else if (op == "gcprm") {
+      int32 version;
+      get_args(args, version);
+      send_request(td_api::make_object<td_api::getCallPacketRecoveryModel>(version));
     } else if (op == "gvcap") {
       ChatId chat_id;
       get_args(args, chat_id);
@@ -6717,7 +7062,11 @@ class CliClient final : public Actor {
       get_args(args, send_welcome_message_);
     } else if (op == "ewm") {
       get_args(args, edit_welcome_message_id_);
-    } else if (op == "smas") {
+    } else {
+      op_not_found_count++;
+    }
+
+    if (op == "smas") {
       added_sticker_file_ids_ = as_file_ids(args);
     } else if (op == "smc") {
       caption_ = args;
@@ -6887,6 +7236,16 @@ class CliClient final : public Actor {
       int32 cache_time;
       get_args(args, widget_id, public_data, cache_time);
       send_request(td_api::make_object<td_api::editWidgetData>(widget_id, public_data, cache_time));
+    } else if (op == "ebpwd") {
+      string public_data;
+      int32 cache_time;
+      get_args(args, public_data, cache_time);
+      send_request(td_api::make_object<td_api::editBotProfileWidgetData>(public_data, cache_time));
+    } else if (op == "ebpwcd") {
+      UserId user_id;
+      string chat_data;
+      get_args(args, user_id, chat_data);
+      send_request(td_api::make_object<td_api::editBotProfileWidgetChatData>(user_id, chat_data));
     } else if (op == "eqrm" || op == "eqrrm") {
       ShortcutId shortcut_id;
       MessageId message_id;
@@ -7110,13 +7469,22 @@ class CliClient final : public Actor {
     } else if (op == "gfts") {
       ChatId chat_id;
       string query;
+      CustomEmojiId icon_custom_emoji_id;
+      bool exclude_open;
+      bool exclude_closed;
       int32 offset_date;
       MessageId offset_message_id;
       ForumTopicId offset_forum_topic_id;
       string limit;
-      get_args(args, chat_id, query, offset_date, offset_message_id, offset_forum_topic_id, limit);
-      send_request(td_api::make_object<td_api::getForumTopics>(chat_id, query, offset_date, offset_message_id,
+      get_args(args, chat_id, query, icon_custom_emoji_id, exclude_open, exclude_closed, offset_date, offset_message_id,
+               offset_forum_topic_id, limit);
+      send_request(td_api::make_object<td_api::getForumTopics>(chat_id, query, icon_custom_emoji_id, exclude_open,
+                                                               exclude_closed, offset_date, offset_message_id,
                                                                offset_forum_topic_id, as_limit(limit)));
+    } else if (op == "gftpi") {
+      ChatId chat_id;
+      get_args(args, chat_id);
+      send_request(td_api::make_object<td_api::getForumTopicPopularIcons>(chat_id));
     } else if (op == "tftic") {
       ChatId chat_id;
       ForumTopicId forum_topic_id;
@@ -7228,6 +7596,34 @@ class CliClient final : public Actor {
       MessageId message_id;
       get_args(args, chat_id, message_id);
       send_request(td_api::make_object<td_api::getWidgetPublicData>(chat_id, message_id));
+    } else if (op == "gbpwqa" || op == "gbpwqaw") {
+      UserId bot_user_id;
+      string data;
+      get_args(args, bot_user_id, data);
+      send_request(td_api::make_object<td_api::getBotProfileWidgetQueryAnswer>(
+          bot_user_id, td_api::make_object<td_api::widgetQueryTypeData>(op == "gbpwqaw"), data));
+    } else if (op == "gbpwqas" || op == "gbpwqat") {
+      UserId bot_user_id;
+      string address;
+      int64 gram_amount;
+      string public_key;
+      string state_init;
+      string value;
+      string data;
+      get_args(args, bot_user_id, address, gram_amount, public_key, state_init, value, data);
+      auto wallet = td_api::make_object<td_api::widgetQueryWallet>(address, gram_amount, public_key, state_init);
+      td_api::object_ptr<td_api::WidgetQueryType> query_type;
+      if (op == "gbpwqas") {
+        query_type = td_api::make_object<td_api::widgetQueryTypeSignData>(std::move(wallet), value);
+      } else {
+        query_type = td_api::make_object<td_api::widgetQueryTypeSentTransaction>(std::move(wallet), value);
+      }
+      send_request(
+          td_api::make_object<td_api::getBotProfileWidgetQueryAnswer>(bot_user_id, std::move(query_type), data));
+    } else if (op == "gbpwpd") {
+      UserId bot_user_id;
+      get_args(args, bot_user_id);
+      send_request(td_api::make_object<td_api::getBotProfileWidgetPublicData>(bot_user_id));
     } else if (op == "gcpqa") {
       ChatId chat_id;
       MessageId message_id;
@@ -7780,6 +8176,19 @@ class CliClient final : public Actor {
         theme = td_api::make_object<td_api::inputChatThemeEmoji>(name);
       }
       send_request(td_api::make_object<td_api::setChatTheme>(chat_id, std::move(theme)));
+    } else if (op == "sctcp") {
+      ChatId chat_id;
+      string to_language_code;
+      string style_name;
+      bool add_emojis;
+      bool fix_text;
+      get_args(args, chat_id, to_language_code, style_name, add_emojis, fix_text);
+      td_api::object_ptr<td_api::textCompositionParameters> parameters;
+      if (!to_language_code.empty() || !style_name.empty() || add_emojis || fix_text) {
+        parameters =
+            td_api::make_object<td_api::textCompositionParameters>(to_language_code, style_name, add_emojis, fix_text);
+      }
+      send_request(td_api::make_object<td_api::setChatTextCompositionParameters>(chat_id, std::move(parameters)));
     } else if (op == "sccd") {
       ChatId chat_id;
       string client_data;
@@ -8005,6 +8414,11 @@ class CliClient final : public Actor {
       ChatId chat_id;
       get_args(args, chat_id);
       send_request(td_api::make_object<td_api::leaveChat>(chat_id));
+    } else if (op == "tchhfcl") {
+      ChatId chat_id;
+      bool is_hidden_from_chat_lists;
+      get_args(args, chat_id, is_hidden_from_chat_lists);
+      send_request(td_api::make_object<td_api::toggleChatIsHiddenFromChatLists>(chat_id, is_hidden_from_chat_lists));
     } else if (op == "dcm") {
       ChatId chat_id;
       string member_id;
@@ -8015,6 +8429,14 @@ class CliClient final : public Actor {
       }
       send_request(
           td_api::make_object<td_api::setChatMemberStatus>(chat_id, as_message_sender(member_id), std::move(status)));
+    } else if (op == "ubdu") {
+      SupergroupId supergroup_id;
+      get_args(args, supergroup_id);
+      unban_deleted_supergroup_id_ = supergroup_id;
+      unban_deleted_offset_ = 0;
+      unban_deleted_user_ids_.clear();
+      send_request(td_api::make_object<td_api::getSupergroupMembers>(
+          supergroup_id, td_api::make_object<td_api::supergroupMembersFilterBanned>(string()), 0, 200));
     } else if (op == "sn") {
       string first_name;
       string last_name;
@@ -8684,6 +9106,17 @@ class CliClient final : public Actor {
       send_request(td_api::make_object<td_api::setBotInfoDescription>(bot_user_id, language_code, description));
       send_request(
           td_api::make_object<td_api::setBotInfoShortDescription>(bot_user_id, language_code, short_description));
+    } else if (op == "iutb") {
+      UserId bot_user_id;
+      string user_ids;
+      get_args(args, bot_user_id, user_ids);
+      send_request(td_api::make_object<td_api::inviteUsersToBot>(bot_user_id, as_user_ids(user_ids)));
+    } else if (op == "sbs") {
+      UserId bot_user_id;
+      string settings;
+      get_args(args, bot_user_id, settings);
+      send_request(
+          td_api::make_object<td_api::setBotSettings>(bot_user_id, transform(autosplit_str(settings), as_bot_setting)));
     } else if (op == "sbn") {
       UserId bot_user_id;
       string language_code;
@@ -8762,24 +9195,12 @@ class CliClient final : public Actor {
     } else if (op == "rrh") {
       const string &hashtag = args;
       send_request(td_api::make_object<td_api::removeRecentHashtag>(hashtag));
-    } else if (op == "view" || op == "viewh" || op == "viewft" || op == "viewt" || op == "views" || op == "viewf") {
+    } else if (op == "view" || (begins_with(op, "view") && as_message_source(op.substr(4)) != nullptr)) {
       ChatId chat_id;
       string message_ids;
       get_args(args, chat_id, message_ids);
-      td_api::object_ptr<td_api::MessageSource> source;
-      if (op == "viewh") {
-        source = td_api::make_object<td_api::messageSourceChatHistory>();
-      } else if (op == "viewft") {
-        source = td_api::make_object<td_api::messageSourceForumTopicHistory>();
-      } else if (op == "viewt") {
-        source = td_api::make_object<td_api::messageSourceMessageThreadHistory>();
-      } else if (op == "viewf") {
-        source = td_api::make_object<td_api::messageSourceDirectMessagesChatTopicHistory>();
-      } else if (op == "views") {
-        source = td_api::make_object<td_api::messageSourceScreenshot>();
-      }
-      send_request(
-          td_api::make_object<td_api::viewMessages>(chat_id, as_message_ids(message_ids), std::move(source), true));
+      send_request(td_api::make_object<td_api::viewMessages>(chat_id, as_message_ids(message_ids),
+                                                             as_message_source(op.substr(4)), true));
     } else if (op == "omc") {
       ChatId chat_id;
       MessageId message_id;
@@ -8802,11 +9223,14 @@ class CliClient final : public Actor {
       int32 active_time_in_view_ms;
       int32 height_to_viewport_ratio_per_mille;
       int32 seen_range_ratio_per_mille;
+      string source;
+      int64 recommendation_id;
+      int32 rank;
       get_args(args, chat_id, message_id, time_in_view_ms, active_time_in_view_ms, height_to_viewport_ratio_per_mille,
-               seen_range_ratio_per_mille);
+               seen_range_ratio_per_mille, source, recommendation_id, rank);
       send_request(td_api::make_object<td_api::sendMessageViewMetrics>(
           chat_id, message_id, time_in_view_ms, active_time_in_view_ms, height_to_viewport_ratio_per_mille,
-          seen_range_ratio_per_mille));
+          seen_range_ratio_per_mille, as_message_source(source), as_news_feed_recommendation(recommendation_id, rank)));
     } else if (op == "gilt") {
       const string &link = args;
       send_request(td_api::make_object<td_api::getInternalLinkType>(link));
@@ -8887,7 +9311,11 @@ class CliClient final : public Actor {
       get_args(args, profile_accent_color_id, profile_background_custom_emoji_id);
       send_request(td_api::make_object<td_api::setProfileAccentColor>(profile_accent_color_id,
                                                                       profile_background_custom_emoji_id));
-    } else if (op == "gns") {
+    } else {
+      op_not_found_count++;
+    }
+
+    if (op == "gns") {
       int64 notification_sound_id;
       get_args(args, notification_sound_id);
       send_request(td_api::make_object<td_api::getSavedNotificationSound>(notification_sound_id));
@@ -8974,6 +9402,10 @@ class CliClient final : public Actor {
       ChatId chat_id;
       get_args(args, chat_id);
       send_request(td_api::make_object<td_api::removeChatActionBar>(chat_id));
+    } else if (op == "mcans") {
+      ChatId chat_id;
+      get_args(args, chat_id);
+      send_request(td_api::make_object<td_api::markChatAsNotSpam>(chat_id));
     } else if (op == "rc") {
       ChatId chat_id;
       string option_id;
@@ -9087,6 +9519,12 @@ class CliClient final : public Actor {
       send_request(td_api::make_object<td_api::sendTonWalletTransfer>(
           peer_user_id, peer_address, amount, comment, is_comment_encrypted, sending_id,
           hex_decode(regular_transfer_data).move_as_ok(), hex_decode(gasless_transfer_data).move_as_ok()));
+    } else if (op == "stwtx") {
+      string regular_transaction_data;
+      string gasless_transaction_data;
+      get_args(args, regular_transaction_data, gasless_transaction_data);
+      send_request(td_api::make_object<td_api::sendTonWalletTransaction>(
+          hex_decode(regular_transaction_data).move_as_ok(), hex_decode(gasless_transaction_data).move_as_ok()));
     } else if (op == "deleteTonWallet") {
       string password;
       get_args(args, password);
@@ -9100,6 +9538,18 @@ class CliClient final : public Actor {
       send_request(td_api::make_object<td_api::getTonWalletNfts>(offset, as_limit(limit)));
     } else if (op == "gtwcbgcn") {
       send_request(td_api::make_object<td_api::getTonWalletCardBackgroundGiftCollectionNames>());
+    } else if (op == "gtwsi") {
+      send_request(td_api::make_object<td_api::getTonWalletStakingInfo>());
+    } else if (op == "gtwst") {
+      int64 amount;
+      bool stake_all;
+      get_args(args, amount, stake_all);
+      send_request(td_api::make_object<td_api::getTonWalletStakeTransaction>(amount, stake_all));
+    } else if (op == "gtwut") {
+      int64 amount;
+      bool withdraw_all;
+      get_args(args, amount, withdraw_all);
+      send_request(td_api::make_object<td_api::getTonWalletUnstakeTransaction>(amount, withdraw_all));
     } else if (op == "stwcs") {
       string nft_addresses;
       string background_nft_address;
@@ -9215,6 +9665,8 @@ class CliClient final : public Actor {
       string password;
       get_args(args, password);
       send_request(td_api::make_object<td_api::getGramWithdrawalUrl>(password));
+    } else if (op == "wg") {
+      send_request(td_api::make_object<td_api::withdrawGrams>());
     } else {
       op_not_found_count++;
     }
@@ -9734,7 +10186,7 @@ void main(int argc, char **argv) {
   }
 
   {
-    ConcurrentScheduler scheduler(3, 0);
+    ConcurrentScheduler scheduler(3);
 
     class CreateClient final : public Actor {
      public:

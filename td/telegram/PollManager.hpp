@@ -391,7 +391,10 @@ PollId PollManager::parse_poll(ParserT &parser) {
     if (has_options) {
       parse(options, parser);
     } else {
-      CHECK(option_entities.size() == option_texts.size());
+      if (option_entities.size() != option_texts.size()) {
+        parser.set_error("Invalid poll option entities");
+        return PollId();
+      }
       for (size_t i = 0; i < option_texts.size(); i++) {
         options.emplace_back(FormattedText{std::move(option_texts[i]), std::move(option_entities[i])}, nullptr);
       }

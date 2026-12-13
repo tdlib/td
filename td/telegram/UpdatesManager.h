@@ -485,6 +485,8 @@ class UpdatesManager final : public Actor {
 
   static bool is_channel_pts_update(const telegram_api::Update *update);
 
+  static bool is_secret_chat_creation_update(int32 constructor_id, const telegram_api::Update *update);
+
   static bool is_additional_service_message(const telegram_api::Message *message);
 
   static const vector<tl_object_ptr<telegram_api::Update>> *get_updates(const telegram_api::Updates *updates_ptr);
@@ -809,6 +811,14 @@ class UpdatesManager final : public Actor {
   void on_update(tl_object_ptr<telegram_api::updateInlineBotWidgetQuery> update, Promise<Unit> &&promise);
 
   void on_update(tl_object_ptr<telegram_api::updateBotWidgetCopyQuery> update, Promise<Unit> &&promise);
+
+  void on_update(tl_object_ptr<telegram_api::updateBotProfileWidget> update, Promise<Unit> &&promise);
+
+  void on_update(tl_object_ptr<telegram_api::updateBotProfileWidgetData> update, Promise<Unit> &&promise);
+
+  void on_update(tl_object_ptr<telegram_api::updateBotProfileWidgetQuery> update, Promise<Unit> &&promise);
+
+  void on_update(tl_object_ptr<telegram_api::updateReadFeed> update, Promise<Unit> &&promise);
 
   // unsupported updates
 

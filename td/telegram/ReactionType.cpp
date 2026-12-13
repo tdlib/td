@@ -100,7 +100,9 @@ ReactionType ReactionType::paid() {
 
 vector<ReactionType> ReactionType::get_reaction_types(
     const vector<telegram_api::object_ptr<telegram_api::Reaction>> &reactions) {
-  return transform(reactions, [](const auto &reaction) { return ReactionType(reaction); });
+  auto reaction_types = transform(reactions, [](const auto &reaction) { return ReactionType(reaction); });
+  td::remove_if(reaction_types, [](const ReactionType &reaction_type) { return reaction_type.is_empty(); });
+  return reaction_types;
 }
 
 vector<ReactionType> ReactionType::get_reaction_types(
@@ -166,6 +168,14 @@ uint64 ReactionType::get_hash() const {
   } else {
     return get_md5_string_hash(remove_emoji_selectors(reaction_));
   }
+}
+
+bool ReactionType::is_valid() const {
+  if (!is_custom_reaction()) {
+    return true;
+  }
+  auto r_decoded = base64_decode(Slice(reaction_).substr(1));
+  return r_decoded.is_ok() && r_decoded.ok().size() == 8;
 }
 
 bool ReactionType::is_custom_reaction() const {

@@ -70,7 +70,8 @@ class SecretChatEvent : public LogEvent {
     InboundSecretMessage = 1,
     OutboundSecretMessage = 2,
     CloseSecretChat = 3,
-    CreateSecretChat = 4
+    CreateSecretChat = 4,
+    AcceptSecretChat = 5
   };
 
   virtual Type get_type() const = 0;
@@ -493,6 +494,32 @@ class CreateSecretChat final : public SecretChatLogEventBase<CreateSecretChat> {
   }
 };
 
+class AcceptSecretChat final : public SecretChatLogEventBase<AcceptSecretChat> {
+ public:
+  static constexpr Type type = SecretChatEvent::Type::AcceptSecretChat;
+  int32 chat_id = 0;
+
+  template <class StorerT>
+  void store(StorerT &storer) const {
+    using td::store;
+    BEGIN_STORE_FLAGS();
+    END_STORE_FLAGS();
+    store(chat_id, storer);
+  }
+
+  template <class ParserT>
+  void parse(ParserT &parser) {
+    using td::parse;
+    BEGIN_PARSE_FLAGS();
+    END_PARSE_FLAGS();
+    parse(chat_id, parser);
+  }
+
+  StringBuilder &print(StringBuilder &sb) const final {
+    return sb << "[Logevent AcceptSecretChat " << tag("id", log_event_id()) << tag("chat_id", chat_id) << "]";
+  }
+};
+
 template <class F>
 void SecretChatEvent::downcast_call(Type type, F &&f) {
   switch (type) {
@@ -507,6 +534,9 @@ void SecretChatEvent::downcast_call(Type type, F &&f) {
       break;
     case Type::CreateSecretChat:
       f(static_cast<CreateSecretChat *>(nullptr));
+      break;
+    case Type::AcceptSecretChat:
+      f(static_cast<AcceptSecretChat *>(nullptr));
       break;
     default:
       break;

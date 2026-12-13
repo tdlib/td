@@ -1025,10 +1025,12 @@ void StatisticsManager::on_get_public_forwards(
         auto forward = telegram_api::move_object_as<telegram_api::publicForwardStory>(forward_ptr);
         auto dialog_id = DialogId(forward->peer_);
         auto story_id = td_->story_manager_->on_get_story(dialog_id, std::move(forward->story_));
-        if (story_id.is_valid() && td_->story_manager_->have_story({dialog_id, story_id})) {
-          result.push_back(td_api::make_object<td_api::publicForwardStory>(
-              td_->story_manager_->get_story_object({dialog_id, story_id})));
-          CHECK(result.back() != nullptr);
+        td_api::object_ptr<td_api::story> story_object;
+        if (story_id.is_valid()) {
+          story_object = td_->story_manager_->get_story_object({dialog_id, story_id});
+        }
+        if (story_object != nullptr) {
+          result.push_back(td_api::make_object<td_api::publicForwardStory>(std::move(story_object)));
         } else {
           total_count--;
         }
@@ -1039,7 +1041,7 @@ void StatisticsManager::on_get_public_forwards(
     }
   }
   if (total_count < static_cast<int32>(result.size())) {
-    LOG(ERROR) << "Receive " << result.size() << " valid story sorwards out of " << total_count;
+    LOG(ERROR) << "Receive " << result.size() << " valid story forwards out of " << total_count;
     total_count = static_cast<int32>(result.size());
   }
   promise.set_value(

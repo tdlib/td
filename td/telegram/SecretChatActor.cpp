@@ -148,6 +148,15 @@ void SecretChatActor::replay_create_chat(unique_ptr<log_event::CreateSecretChat>
   do_create_chat_impl(std::move(event));
 }
 
+void SecretChatActor::replay_accept_chat(unique_ptr<log_event::AcceptSecretChat> event) {
+  if (close_flag_ || (auth_state_.state != State::SendAccept && auth_state_.state != State::WaitAcceptResponse)) {
+    binlog_erase(context_->binlog(), event->log_event_id());
+    return;
+  }
+  // the chat will be accepted after the binlog replay is finished
+  create_log_event_id_ = event->log_event_id();
+}
+
 void SecretChatActor::add_inbound_message(unique_ptr<log_event::InboundSecretMessage> message) {
   SCOPE_EXIT {
     if (message) {
@@ -156,6 +165,14 @@ void SecretChatActor::add_inbound_message(unique_ptr<log_event::InboundSecretMes
   };
   if (close_flag_) {
     return;
+  }
+  if (auth_state_.state == State::WaitRequestResponse || auth_state_.state == State::WaitAcceptResponse) {
+    // the update about the chat can be received after messages in the chat
+    if (early_inbound_messages_.size() < static_cast<size_t>(MAX_RESEND_COUNT)) {
+      LOG(INFO) << "Delay message until the chat becomes ready: " << tag("message", *message);
+      early_inbound_messages_.push_back(std::move(message));
+      return;
+    }
   }
   if (auth_state_.state != State::Ready) {
     LOG(ERROR) << "Ignore unexpected update: " << tag("message", *message);
@@ -167,10 +184,12 @@ void SecretChatActor::add_inbound_message(unique_ptr<log_event::InboundSecretMes
 
 void SecretChatActor::replay_inbound_message(unique_ptr<log_event::InboundSecretMessage> message) {
   if (close_flag_) {
+    binlog_erase(context_->binlog(), message->log_event_id());
     return;
   }
   if (auth_state_.state != State::Ready) {
     LOG(ERROR) << "Ignore unexpected replay inbound message: " << tag("message", *message);
+    binlog_erase(context_->binlog(), message->log_event_id());
     return;
   }
 
@@ -178,7 +197,7 @@ void SecretChatActor::replay_inbound_message(unique_ptr<log_event::InboundSecret
   CHECK(message->decrypted_message_layer);  // from binlog
   if (message->is_pending) {                // wait for gaps?
     // check_status(do_inbound_message_decrypted_unchecked(std::move(message)), -1);
-    do_inbound_message_decrypted_pending(std::move(message));
+    check_status(do_inbound_message_decrypted_pending(std::move(message)));
   } else {  // just replay
     LOG_CHECK(message->message_id > last_binlog_message_id_)
         << tag("last_binlog_message_id", last_binlog_message_id_) << tag("message_id", message->message_id);
@@ -190,10 +209,12 @@ void SecretChatActor::replay_inbound_message(unique_ptr<log_event::InboundSecret
 
 void SecretChatActor::replay_outbound_message(unique_ptr<log_event::OutboundSecretMessage> message) {
   if (close_flag_) {
+    binlog_erase(context_->binlog(), message->log_event_id());
     return;
   }
   if (auth_state_.state != State::Ready) {
     LOG(ERROR) << "Ignore unexpected replay outbound message: " << tag("message", *message);
+    binlog_erase(context_->binlog(), message->log_event_id());
     return;
   }
   CHECK(!binlog_replay_finish_flag_);
@@ -205,9 +226,9 @@ void SecretChatActor::replay_outbound_message(unique_ptr<log_event::OutboundSecr
 }
 
 // NB: my_seq_no is just after message is sent, i.e. my_out_seq_no is already incremented
-Result<BufferSlice> SecretChatActor::create_encrypted_message(int32 my_in_seq_no, int32 my_out_seq_no,
+Result<BufferSlice> SecretChatActor::create_encrypted_message(const mtproto::AuthKey &auth_key, int32 my_in_seq_no,
+                                                              int32 my_out_seq_no,
                                                               tl_object_ptr<secret_api::DecryptedMessage> &message) {
-  mtproto::AuthKey *auth_key = &pfs_state_.auth_key;
   auto in_seq_no = my_in_seq_no * 2 + auth_state_.x;
   auto out_seq_no = my_out_seq_no * 2 - 1 - auth_state_.x;
 
@@ -223,7 +244,7 @@ Result<BufferSlice> SecretChatActor::create_encrypted_message(int32 my_in_seq_no
   packet_info.type = mtproto::PacketInfo::EndToEnd;
   packet_info.version = 2;
   packet_info.is_creator = auth_state_.x == 0;
-  auto packet_writer = mtproto::Transport::write(new_storer, *auth_key, &packet_info);
+  auto packet_writer = mtproto::Transport::write(new_storer, auth_key, &packet_info);
   message = std::move(message_with_layer->message_);
   return packet_writer.as_buffer_slice();
 }
@@ -267,7 +288,8 @@ void SecretChatActor::send_message_impl(tl_object_ptr<secret_api::DecryptedMessa
   binlog_event->my_out_seq_no = seq_no_state_.my_out_seq_no + 1;
   binlog_event->his_in_seq_no = seq_no_state_.his_in_seq_no;
   binlog_event->encrypted_message =
-      create_encrypted_message(binlog_event->my_in_seq_no, binlog_event->my_out_seq_no, message).move_as_ok();
+      create_encrypted_message(pfs_state_.auth_key, binlog_event->my_in_seq_no, binlog_event->my_out_seq_no, message)
+          .move_as_ok();
   binlog_event->need_notify_user = (flags & SendFlag::Push) == 0;
   binlog_event->is_external = (flags & SendFlag::External) != 0;
   binlog_event->is_silent = message->get_id() == secret_api::decryptedMessage::ID &&
@@ -430,10 +452,17 @@ void SecretChatActor::send_action(tl_object_ptr<secret_api::DecryptedMessageActi
 }
 
 void SecretChatActor::binlog_replay_finish() {
+  if (close_flag_ && auth_state_.state == State::Empty) {
+    return stop();
+  }
   on_his_in_seq_no_updated();
   LOG(INFO) << "Binlog replay is finished with SeqNoState " << seq_no_state_;
   LOG(INFO) << "Binlog replay is finished with PfsState " << pfs_state_;
   binlog_replay_finish_flag_ = true;
+  if (auth_state_.state == State::WaitAcceptResponse) {
+    // the chat could have been accepted before restart; an error will close the chat
+    send_accept_encryption();
+  }
   if (auth_state_.state == State::Ready) {
     auto my_layer = static_cast<int32>(SecretChatLayer::Current);
     if (config_state_.my_layer < my_layer) {
@@ -499,7 +528,6 @@ Status SecretChatActor::run_auth() {
       if (!auth_state_.handshake.has_config()) {
         return Status::OK();
       }
-      // messages.requestEncryption#f64daf43 user_id:InputUser random_id:int g_a:bytes = EncryptedChat;
       auto query = create_net_query(QueryType::EncryptedChat, telegram_api::messages_requestEncryption(
                                                                   get_input_user(), auth_state_.random_id,
                                                                   BufferSlice(auth_state_.handshake.get_g_b())));
@@ -515,19 +543,39 @@ Status SecretChatActor::run_auth() {
       auto id_and_key = auth_state_.handshake.gen_key();
       pfs_state_.auth_key = mtproto::AuthKey(id_and_key.first, std::move(id_and_key.second));
       calc_key_hash();
-      // messages.acceptEncryption#3dbc0415 peer:InputEncryptedChat g_b:bytes key_fingerprint:long = EncryptedChat;
-      auto query = create_net_query(
-          QueryType::EncryptedChat,
-          telegram_api::messages_acceptEncryption(get_input_chat(), BufferSlice(auth_state_.handshake.get_g_b()),
-                                                  pfs_state_.auth_key.id()));
-      context_->send_net_query(std::move(query), actor_shared(this), false);
+
+      // the key must be saved before the server can apply the accept
+      // NB: order is important
+      context_->secret_chat_db()->set_value(pfs_state_);
       auth_state_.state = State::WaitAcceptResponse;
+      context_->secret_chat_db()->set_value(auth_state_);
+
+      auto on_sync = PromiseCreator::lambda([actor_id = actor_id(this)](Result<Unit> result) {
+        if (result.is_ok()) {
+          send_closure(actor_id, &SecretChatActor::send_accept_encryption);
+        } else {
+          send_closure(actor_id, &SecretChatActor::on_promise_error, result.move_as_error(), "run_auth");
+        }
+      });
+      context_->binlog()->force_sync(std::move(on_sync), "run_auth");
       return Status::OK();
     }
     default:
       break;
   }
   return Status::OK();
+}
+
+void SecretChatActor::send_accept_encryption() {
+  if (close_flag_) {
+    return;
+  }
+  CHECK(auth_state_.state == State::WaitAcceptResponse);
+  auto query =
+      create_net_query(QueryType::EncryptedChat,
+                       telegram_api::messages_acceptEncryption(
+                           get_input_chat(), BufferSlice(auth_state_.handshake.get_g_b()), pfs_state_.auth_key.id()));
+  context_->send_net_query(std::move(query), actor_shared(this), false);
 }
 
 void SecretChatActor::run_fill_gaps() {
@@ -543,6 +591,9 @@ void SecretChatActor::run_fill_gaps() {
       auto message = std::move(begin->second);
       pending_inbound_messages_.erase(begin);
       check_status(do_inbound_message_decrypted_unchecked(std::move(message), -1));
+      if (close_flag_) {
+        return;
+      }
       CHECK(pending_inbound_messages_.count(next_seq_no) == 0);
     } else {
       break;
@@ -573,7 +624,14 @@ void SecretChatActor::run_fill_gaps() {
 void SecretChatActor::run_pfs() {
   while (true) {
     LOG(INFO) << "Run PFS loop: " << pfs_state_;
-    if (pfs_state_.state == PfsState::Empty &&
+    if (pfs_state_.need_send_noop && saved_pfs_state_message_id_ >= pfs_state_.wait_message_id) {
+      // the other party may switch to the new key only after receiving a message encrypted with it
+      pfs_state_.need_send_noop = false;
+      // the state must be saved together with the message
+      on_pfs_state_changed();
+      send_action(secret_api::make_object<secret_api::decryptedMessageActionNoop>(), SendFlag::None, Promise<>());
+    }
+    if (auth_state_.state == State::Ready && pfs_state_.state == PfsState::Empty &&
         (pfs_state_.last_message_id + 100 < seq_no_state_.message_id ||
          pfs_state_.last_timestamp + 60 * 60 * 24 * 7 < Time::now()) &&
         pfs_state_.other_auth_key.empty()) {
@@ -647,18 +705,10 @@ void SecretChatActor::cancel_chat(bool delete_history, bool is_already_discarded
   }
   close_flag_ = true;
 
-  std::vector<log_event::LogEvent::Id> to_delete;
-  outbound_message_states_.for_each(
-      [&](auto state_id, auto &state) { to_delete.push_back(state.message->log_event_id()); });
-  inbound_message_states_.for_each([&](auto state_id, auto &state) { to_delete.push_back(state.log_event_id); });
-
-  // TODO: It must be a transaction
-  for (auto id : to_delete) {
-    binlog_erase(context_->binlog(), id);
-  }
-  if (create_log_event_id_ != 0) {
-    binlog_erase(context_->binlog(), create_log_event_id_);
-    create_log_event_id_ = 0;
+  // log events of the chat are erased only after the close event is saved
+  if (auth_state_.state != State::Empty && context_->secret_chat_db()->get_value<AuthState>().is_error()) {
+    // the chat must be known when the log event is replayed
+    context_->secret_chat_db()->set_value(auth_state_);
   }
 
   auto event = make_unique<log_event::CloseSecretChat>();
@@ -685,8 +735,38 @@ void SecretChatActor::cancel_chat(bool delete_history, bool is_already_discarded
 void SecretChatActor::do_close_chat_impl(bool delete_history, bool is_already_discarded, uint64 log_event_id,
                                          Promise<Unit> &&promise) {
   close_flag_ = true;
+
+  std::vector<log_event::LogEvent::Id> to_delete;
+  outbound_message_states_.for_each(
+      [&](auto state_id, auto &state) { to_delete.push_back(state.message->log_event_id()); });
+  inbound_message_states_.for_each([&](auto state_id, auto &state) { to_delete.push_back(state.log_event_id); });
+  for (auto &it : pending_inbound_messages_) {
+    to_delete.push_back(it.second->log_event_id());
+  }
+  // each log event must be erased only once
+  outbound_message_states_.clear();
+  random_id_to_outbound_message_state_token_.clear();
+  out_seq_no_to_outbound_message_state_token_.clear();
+  inbound_message_states_.clear();
+  pending_inbound_messages_.clear();
+  for (auto &message : early_inbound_messages_) {
+    message->promise.set_value(Unit());
+  }
+  early_inbound_messages_.clear();
+  for (auto id : to_delete) {
+    binlog_erase(context_->binlog(), id);
+  }
+  if (create_log_event_id_ != 0) {
+    binlog_erase(context_->binlog(), create_log_event_id_);
+    create_log_event_id_ = 0;
+  }
+
+  // the chat is unknown if it was closed before its state was saved or after its state was erased
+  bool is_known = auth_state_.state != State::Empty;
   auth_state_.state = State::Closed;
-  context_->secret_chat_db()->set_value(auth_state_);
+  if (is_known) {
+    context_->secret_chat_db()->set_value(auth_state_);
+  }
   context_->secret_chat_db()->erase_value(config_state_);
   context_->secret_chat_db()->erase_value(pfs_state_);
   context_->secret_chat_db()->erase_value(seq_no_state_);
@@ -703,7 +783,9 @@ void SecretChatActor::do_close_chat_impl(bool delete_history, bool is_already_di
     context_->on_flush_history(true, MessageId::max(), mpas.get_promise());
   }
 
-  send_update_secret_chat();
+  if (is_known) {
+    send_update_secret_chat();
+  }
 
   if (!is_already_discarded) {
     auto query = create_net_query(QueryType::DiscardEncryption,
@@ -846,6 +928,14 @@ Status SecretChatActor::do_inbound_message_encrypted(unique_ptr<log_event::Inbou
     auto message_with_layer = secret_api::decryptedMessageLayer::fetch(parser);
     parser.fetch_end();
     if (!parser.get_error()) {
+      if (message_with_layer->random_bytes_.size() < 15) {
+        LOG(WARNING) << "Ignore content of a message with too few random bytes";
+        // the message must still be processed to keep sequence numbers
+        int64 random_id = 0;
+        downcast_call(*message_with_layer->message_, [&](auto &x) { random_id = x.random_id_; });
+        message_with_layer->message_ = secret_api::make_object<secret_api::decryptedMessageService>(
+            random_id, secret_api::make_object<secret_api::decryptedMessageActionNoop>());
+      }
       auto layer = message_with_layer->layer_;
       if (layer < static_cast<int32>(SecretChatLayer::Default) && false /* Android app can send such messages */) {
         LOG(ERROR) << "Layer " << layer << " is not supported, drop message " << to_string(message_with_layer);
@@ -871,12 +961,7 @@ Status SecretChatActor::do_inbound_message_encrypted(unique_ptr<log_event::Inbou
     status = Status::Error(PSLICE() << "Unknown constructor " << format::as_hex(id));
   }
 
-  // support for older layer
   LOG(WARNING) << "Failed to fetch update: " << status;
-  send_action(secret_api::make_object<secret_api::decryptedMessageActionNotifyLayer>(
-                  static_cast<int32>(SecretChatLayer::Current)),
-              SendFlag::None, Promise<>());
-
   return status;
 }
 
@@ -938,6 +1023,11 @@ Status SecretChatActor::do_inbound_message_decrypted_unchecked(unique_ptr<log_ev
   LOG(INFO) << "Receive message encrypted with MTProto " << mtproto_version << ": "
             << to_string(message->decrypted_message_layer);
 
+  if (status.is_error() && pending_inbound_messages_.count(out_seq_no / 2) != 0) {
+    // the message is already waiting for the gap to be filled, so its actions must not be processed again
+    return do_inbound_message_decrypted_pending(std::move(message));
+  }
+
   if (message->decrypted_message_layer->message_->get_id() == secret_api::decryptedMessageService8::ID) {
     auto old = move_tl_object_as<secret_api::decryptedMessageService8>(message->decrypted_message_layer->message_);
     message->decrypted_message_layer->message_ =
@@ -975,8 +1065,7 @@ Status SecretChatActor::do_inbound_message_decrypted_unchecked(unique_ptr<log_ev
 
   if (status.is_error()) {
     CHECK(status.code() == 2);  // gap found
-    do_inbound_message_decrypted_pending(std::move(message));
-    return Status::OK();
+    return do_inbound_message_decrypted_pending(std::move(message));
   }
 
   message->message_id = seq_no_state_.message_id + 1;
@@ -1038,7 +1127,7 @@ void SecretChatActor::do_outbound_message_impl(unique_ptr<log_event::OutboundSec
       send_closure(actor_id, &SecretChatActor::on_outbound_save_changes_finish, state_id);
     } else {
       send_closure(actor_id, &SecretChatActor::on_promise_error, result.move_as_error(),
-                   "on_outbound_save_chages_finish");
+                   "on_outbound_save_changes_finish");
     }
   });
 
@@ -1137,12 +1226,26 @@ void SecretChatActor::update_seq_no_state(const T &new_seq_no_state) {
   return on_seq_no_state_changed();
 }
 
-void SecretChatActor::do_inbound_message_decrypted_pending(unique_ptr<log_event::InboundSecretMessage> message) {
-  // Just save log event if necessary
+Status SecretChatActor::do_inbound_message_decrypted_pending(unique_ptr<log_event::InboundSecretMessage> message) {
   auto log_event_id = message->log_event_id();
-
-  // QTS
   auto qts_promise = std::move(message->promise);
+  auto seq_no = message->decrypted_message_layer->out_seq_no_ / 2;
+  if (pending_inbound_messages_.count(seq_no) != 0) {
+    LOG(INFO) << "Drop duplicate PENDING secret message " << tag("seq_no", seq_no) << tag("message", *message);
+    if (log_event_id != 0) {
+      binlog_erase(context_->binlog(), log_event_id);
+    }
+    qts_promise.set_value(Unit());
+    return Status::OK();
+  }
+  if (pending_inbound_messages_.size() > static_cast<size_t>(2 * MAX_RESEND_COUNT)) {
+    if (log_event_id != 0) {
+      binlog_erase(context_->binlog(), log_event_id);
+    }
+    qts_promise.set_value(Unit());
+    return Status::Error(PSLICE() << "Too many pending messages: " << tag("seq_no", seq_no)
+                                  << tag("my_in_seq_no", seq_no_state_.my_in_seq_no));
+  }
 
   if (log_event_id == 0) {
     message->is_pending = true;
@@ -1156,8 +1259,8 @@ void SecretChatActor::do_inbound_message_decrypted_pending(unique_ptr<log_event:
   }
   LOG(INFO) << "Inbound PENDING secret message start " << tag("log_event_id", log_event_id) << tag("message", *message);
 
-  auto seq_no = message->decrypted_message_layer->out_seq_no_ / 2;
   pending_inbound_messages_[seq_no] = std::move(message);
+  return Status::OK();
 }
 
 Status SecretChatActor::do_inbound_message_decrypted(unique_ptr<log_event::InboundSecretMessage> message) {
@@ -1174,6 +1277,11 @@ Status SecretChatActor::do_inbound_message_decrypted(unique_ptr<log_event::Inbou
 
   auto state_id = inbound_message_states_.create();
   InboundMessageState &state = *inbound_message_states_.get(state_id);
+
+  if (message->date <= 0) {
+    LOG(ERROR) << "Wrong date = " << message->date << " received in a secret chat message";
+    message->date = 1;
+  }
 
   // save log event
   auto log_event_id = message->log_event_id();
@@ -1488,13 +1596,22 @@ Status SecretChatActor::outbound_rewrite_with_empty(uint64 state_id) {
   Slice data = state->message->encrypted_message.as_slice();
   CHECK(is_aligned_pointer<4>(data.data()));
 
+  // the replacement must be encrypted with the key of the original message; otherwise, it could be the first message
+  // encrypted with the new key, followed by messages encrypted with the old key, which the other party can't decrypt
+  // if it drops the old key after receiving the first message encrypted with the new key
+  const mtproto::AuthKey *auth_key = &pfs_state_.auth_key;
+  uint64 auth_key_id = as<uint64>(data.begin());
+  if (!pfs_state_.other_auth_key.empty() && auth_key_id == pfs_state_.other_auth_key.id()) {
+    auth_key = &pfs_state_.other_auth_key;
+  }
+
   // Rewrite with delete itself
   tl_object_ptr<secret_api::DecryptedMessage> message = secret_api::make_object<secret_api::decryptedMessageService>(
       state->message->random_id, secret_api::make_object<secret_api::decryptedMessageActionDeleteMessages>(
                                      std::vector<int64>{static_cast<int64>(state->message->random_id)}));
 
   TRY_RESULT(encrypted_message,
-             create_encrypted_message(state->message->my_in_seq_no, state->message->my_out_seq_no, message));
+             create_encrypted_message(*auth_key, state->message->my_in_seq_no, state->message->my_out_seq_no, message));
   state->message->encrypted_message = std::move(encrypted_message);
   LOG(INFO) << tag("crc", crc64(state->message->encrypted_message.as_slice()));
   state->message->is_rewritable = false;
@@ -1645,6 +1762,7 @@ void SecretChatActor::on_outbound_send_message_error(uint64 state_id, Status err
   }
   auto query = create_net_query(*state->message);
   state->net_query_id = query->id();
+  state->net_query_may_fail = state->message->is_rewritable;
 
   CHECK(resend_promise);
   auto send_message_start =
@@ -1722,7 +1840,9 @@ void SecretChatActor::outbound_loop(OutboundMessageState *state, uint64 state_id
   if (close_flag_) {
     return;
   }
-  if (state->save_changes_finish_flag /*&& state->send_message_finish_flag*/ && state->ack_flag) {
+  // the result of sending of an external message must be reported before its log event is erased
+  if (state->save_changes_finish_flag && state->ack_flag &&
+      (state->send_message_finish_flag || !state->message->is_external)) {
     LOG(INFO) << "Outbound message [remove_log_event] start " << tag("log_event_id", state->message->log_event_id());
     binlog_erase(context_->binlog(), state->message->log_event_id());
 
@@ -1756,14 +1876,25 @@ Status SecretChatActor::on_update_chat(telegram_api::encryptedChatRequested &upd
     LOG(INFO) << "Unexpected encryptedChatRequested ignored: " << to_string(update);
     return Status::OK();
   }
+  auto user_id = UserId(update.admin_id_);
+  if (!user_id.is_valid()) {
+    return Status::Error(400, "Invalid secret chat creator received");
+  }
+
   auth_state_.state = State::SendAccept;
   auth_state_.x = 1;
-  auth_state_.user_id = UserId(update.admin_id_);
+  auth_state_.user_id = user_id;
   auth_state_.date = context_->unix_time();
   TRY_STATUS(save_common_info(update));
   auth_state_.handshake.set_g_a(update.g_a_.as_slice());
   auth_state_.initial_folder_id = FolderId(update.folder_id_);
 
+  // the actor must be created after restart to accept the chat; the log event must be added before the state is saved
+  log_event::AcceptSecretChat event;
+  event.chat_id = auth_state_.id;
+  create_log_event_id_ = binlog_add(context_->binlog(), LogEvent::HandlerType::SecretChats, create_storer(event));
+
+  context_->secret_chat_db()->set_value(auth_state_);
   send_update_secret_chat();
   return Status::OK();
 }
@@ -1796,18 +1927,30 @@ Status SecretChatActor::on_update_chat(telegram_api::encryptedChat &update) {
     return Status::Error("Key fingerprint mismatch");
   }
   auth_state_.state = State::Ready;
-  if (create_log_event_id_ != 0) {
-    binlog_erase(context_->binlog(), create_log_event_id_);
-    create_log_event_id_ = 0;
-  }
+  pfs_state_.last_timestamp = Time::now();
 
   // NB: order is important
   context_->secret_chat_db()->set_value(pfs_state_);
   context_->secret_chat_db()->set_value(auth_state_);
+  // the log event must be erased only after the state is saved
+  if (create_log_event_id_ != 0) {
+    binlog_erase(context_->binlog(), create_log_event_id_);
+    create_log_event_id_ = 0;
+  }
   send_update_secret_chat();
   send_action(secret_api::make_object<secret_api::decryptedMessageActionNotifyLayer>(
                   static_cast<int32>(SecretChatLayer::Current)),
               SendFlag::None, Promise<>());
+
+  auto early_inbound_messages = std::move(early_inbound_messages_);
+  early_inbound_messages_.clear();
+  for (auto &message : early_inbound_messages) {
+    if (close_flag_) {
+      message->promise.set_value(Unit());
+      continue;
+    }
+    check_status(do_inbound_message_encrypted(std::move(message)));
+  }
   return Status::OK();
 }
 Status SecretChatActor::on_update_chat(telegram_api::encryptedChatDiscarded &update) {
@@ -1850,7 +1993,9 @@ void SecretChatActor::start_up() {
   }
   if (!can_be_empty_ && auth_state_.state == State::Empty) {
     LOG(INFO) << "Skip creation of empty secret chat " << auth_state_.id;
-    return stop();
+    // wait for the end of binlog replay to erase log events of the chat
+    close_flag_ = true;
+    return;
   }
   if (auth_state_.state == State::Closed) {
     close_flag_ = true;
@@ -1866,9 +2011,10 @@ void SecretChatActor::start_up() {
   auto r_pfs_state = context_->secret_chat_db()->get_value<PfsState>();
   if (r_pfs_state.is_ok()) {
     pfs_state_ = r_pfs_state.move_as_ok();
+  } else {
+    pfs_state_.last_timestamp = Time::now();
   }
   saved_pfs_state_message_id_ = pfs_state_.message_id;
-  pfs_state_.last_timestamp = Time::now();
 
   send_update_secret_chat();
   get_dh_config();
@@ -1880,7 +2026,10 @@ void SecretChatActor::start_up() {
 }
 
 void SecretChatActor::get_dh_config() {
-  if (auth_state_.state != State::Empty) {
+  // a restored handshake must not be changed after the key is generated
+  bool need_dh_config = auth_state_.state == State::Empty ||
+                        (auth_state_.state == State::SendAccept && !auth_state_.handshake.has_config());
+  if (!need_dh_config) {
     return;
   }
 
@@ -1988,7 +2137,10 @@ void SecretChatActor::on_outbound_action(secret_api::decryptedMessageActionTypin
 }
 
 Status SecretChatActor::on_inbound_action(secret_api::decryptedMessageActionSetMessageTTL &set_ttl) {
-  config_state_.ttl = max(0, set_ttl.ttl_seconds_);
+  if (set_ttl.ttl_seconds_ < 0) {
+    return Status::OK();
+  }
+  config_state_.ttl = set_ttl.ttl_seconds_;
   context_->secret_chat_db()->set_value(config_state_);
   send_update_secret_chat();
   return Status::OK();
@@ -2073,14 +2225,15 @@ Status SecretChatActor::on_inbound_action(secret_api::decryptedMessageActionRequ
     if (pfs_state_.exchange_id > request_key.exchange_id_) {
       LOG(INFO) << "RequestKey: silently abort their request";
       return Status::OK();
-    } else {
-      pfs_state_.state = PfsState::Empty;
-      if (pfs_state_.exchange_id == request_key.exchange_id_) {
-        context_->secret_chat_db()->set_value(pfs_state_);
-        LOG(WARNING) << "RequestKey: silently abort both requests (almost impossible)";
-        return Status::OK();
-      }
     }
+    bool is_request_sent = pfs_state_.state == PfsState::WaitRequestResponse;
+    pfs_state_.state = PfsState::Empty;
+    if (is_request_sent && pfs_state_.exchange_id == request_key.exchange_id_) {
+      context_->secret_chat_db()->set_value(pfs_state_);
+      LOG(WARNING) << "RequestKey: silently abort both requests (almost impossible)";
+      return Status::OK();
+    }
+    // our request has a smaller identifier or wasn't sent yet, so accept their request
   }
 
   if (pfs_state_.state != PfsState::Empty) {
@@ -2141,6 +2294,9 @@ Status SecretChatActor::on_inbound_action(secret_api::decryptedMessageActionAbor
   }
   pfs_state_.state = PfsState::Empty;
   pfs_state_.handshake = mtproto::DhHandshake();
+  // the attempt is finished; the next key will be requested as if the key has just been changed
+  pfs_state_.last_message_id = pfs_state_.message_id;
+  pfs_state_.last_timestamp = Time::now();
 
   on_pfs_state_changed();
   return Status::OK();
@@ -2164,7 +2320,11 @@ Status SecretChatActor::on_inbound_action(secret_api::decryptedMessageActionComm
   pfs_state_.state = PfsState::Empty;
   pfs_state_.last_message_id = pfs_state_.message_id;
   pfs_state_.last_timestamp = Time::now();
-  pfs_state_.last_out_seq_no = 0;  // the other party has already switched to the new key, so there is nothing to wait
+  // the old key must be kept until the other party receives all messages encrypted with it,
+  // because they can be rewritten before that
+  pfs_state_.last_out_seq_no = seq_no_state_.my_out_seq_no;
+  pfs_state_.need_send_noop = true;
+  pfs_state_.wait_message_id = pfs_state_.message_id;
 
   on_pfs_state_changed();
   return Status::OK();

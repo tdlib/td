@@ -72,7 +72,7 @@ class TdKvBench final : public td::Benchmark {
   };
 
   void start_up_n(int n) final {
-    scheduler_ = td::make_unique<td::ConcurrentScheduler>(1, 0);
+    scheduler_ = td::make_unique<td::ConcurrentScheduler>(1);
     scheduler_->create_actor_unsafe<Main>(1, "Main", n).release();
   }
 
@@ -180,7 +180,7 @@ class SqliteKeyValueAsyncBench final : public td::Benchmark {
   td::unique_ptr<td::SqliteKeyValueAsyncInterface> sqlite_kv_async_;
 
   td::Status do_start_up() {
-    scheduler_ = td::make_unique<td::ConcurrentScheduler>(1, 0);
+    scheduler_ = td::make_unique<td::ConcurrentScheduler>(1);
 
     auto guard = scheduler_->get_main_guard();
 

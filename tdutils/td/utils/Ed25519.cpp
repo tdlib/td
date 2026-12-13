@@ -17,6 +17,12 @@
 #include <openssl/pem.h>
 #include <openssl/x509.h>
 
+// Ed25519 and X25519 keys are supported since OpenSSL 1.1.1 and LibreSSL 3.7.2
+#if OPENSSL_VERSION_NUMBER >= 0x10101000L && \
+    (!defined(LIBRESSL_VERSION_NUMBER) || LIBRESSL_VERSION_NUMBER >= 0x3070200fL)
+#define TD_HAVE_OPENSSL_ED25519 1
+#endif
+
 namespace td {
 
 Ed25519::PublicKey::PublicKey(SecureString octet_string) : octet_string_(std::move(octet_string)) {
@@ -33,20 +39,20 @@ SecureString Ed25519::PrivateKey::as_octet_string() const {
   return octet_string_.copy();
 }
 
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
 namespace detail {
 
 static Result<SecureString> X25519_key_from_PKEY(EVP_PKEY *pkey, bool is_private) {
   auto func = is_private ? &EVP_PKEY_get_raw_private_key : &EVP_PKEY_get_raw_public_key;
   size_t len = 0;
   if (func(pkey, nullptr, &len) == 0) {
-    return Status::Error("Failed to get raw key length");
+    return Status::OpensslError("Failed to get raw key length");
   }
   CHECK(len == 32);
 
   SecureString result(len);
   if (func(pkey, result.as_mutable_slice().ubegin(), &len) == 0) {
-    return Status::Error("Failed to get raw key");
+    return Status::OpensslError("Failed to get raw key");
   }
   return std::move(result);
 }
@@ -97,22 +103,22 @@ static EVP_PKEY *X25519_pem_to_PKEY(Slice pem, Slice password) {
 #endif
 
 Result<Ed25519::PrivateKey> Ed25519::generate_private_key() {
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
   EVP_PKEY_CTX *pctx = EVP_PKEY_CTX_new_id(NID_ED25519, nullptr);
   if (pctx == nullptr) {
-    return Status::Error("Can't create EVP_PKEY_CTX");
+    return Status::OpensslError("Can't create EVP_PKEY_CTX");
   }
   SCOPE_EXIT {
     EVP_PKEY_CTX_free(pctx);
   };
 
   if (EVP_PKEY_keygen_init(pctx) <= 0) {
-    return Status::Error("Can't init keygen");
+    return Status::OpensslError("Can't init keygen");
   }
 
   EVP_PKEY *pkey = nullptr;
   if (EVP_PKEY_keygen(pctx, &pkey) <= 0) {
-    return Status::Error("Can't generate random private key");
+    return Status::OpensslError("Can't generate random private key");
   }
   SCOPE_EXIT {
     EVP_PKEY_free(pkey);
@@ -126,10 +132,10 @@ Result<Ed25519::PrivateKey> Ed25519::generate_private_key() {
 }
 
 Result<Ed25519::PublicKey> Ed25519::PrivateKey::get_public_key() const {
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
   auto pkey = detail::X25519_key_to_PKEY(octet_string_, true);
   if (pkey == nullptr) {
-    return Status::Error("Can't import private key");
+    return Status::OpensslError("Can't import private key");
   }
   SCOPE_EXIT {
     EVP_PKEY_free(pkey);
@@ -143,10 +149,10 @@ Result<Ed25519::PublicKey> Ed25519::PrivateKey::get_public_key() const {
 }
 
 Result<SecureString> Ed25519::PrivateKey::as_pem(Slice password) const {
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
   auto pkey = detail::X25519_key_to_PKEY(octet_string_, true);
   if (pkey == nullptr) {
-    return Status::Error("Can't import private key");
+    return Status::OpensslError("Can't import private key");
   }
   SCOPE_EXIT {
     EVP_PKEY_free(pkey);
@@ -159,10 +165,10 @@ Result<SecureString> Ed25519::PrivateKey::as_pem(Slice password) const {
 }
 
 Result<Ed25519::PrivateKey> Ed25519::PrivateKey::from_pem(Slice pem, Slice password) {
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
   auto pkey = detail::X25519_pem_to_PKEY(pem, password);
   if (pkey == nullptr) {
-    return Status::Error("Can't import private key from pem");
+    return Status::OpensslError("Can't import private key from pem");
   }
   TRY_RESULT(key, detail::X25519_key_from_PKEY(pkey, true));
   return Ed25519::PrivateKey(std::move(key));
@@ -172,7 +178,7 @@ Result<Ed25519::PrivateKey> Ed25519::PrivateKey::from_pem(Slice pem, Slice passw
 }
 
 struct Ed25519::PreparedPrivateKey {
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
   explicit PreparedPrivateKey(EVP_PKEY *pkey) : pkey_(pkey) {
   }
   EVP_PKEY *pkey_ = nullptr;
@@ -190,10 +196,10 @@ struct Ed25519::PreparedPrivateKey {
 };
 
 Result<std::shared_ptr<const Ed25519::PreparedPrivateKey>> Ed25519::PrivateKey::prepare() const {
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
   auto pkey = detail::X25519_key_to_PKEY(octet_string_, true);
   if (pkey == nullptr) {
-    return Status::Error("Can't import private key");
+    return Status::OpensslError("Can't import private key");
   }
   return std::make_shared<Ed25519::PreparedPrivateKey>(pkey);
 #else
@@ -202,24 +208,24 @@ Result<std::shared_ptr<const Ed25519::PreparedPrivateKey>> Ed25519::PrivateKey::
 }
 
 Result<SecureString> Ed25519::PrivateKey::sign(const PreparedPrivateKey &prepared_private_key, Slice data) {
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
   CHECK(prepared_private_key.pkey_ != nullptr);
   EVP_MD_CTX *md_ctx = EVP_MD_CTX_new();
   if (md_ctx == nullptr) {
-    return Status::Error("Can't create EVP_MD_CTX");
+    return Status::OpensslError("Can't create EVP_MD_CTX");
   }
   SCOPE_EXIT {
     EVP_MD_CTX_free(md_ctx);
   };
 
   if (EVP_DigestSignInit(md_ctx, nullptr, nullptr, nullptr, prepared_private_key.pkey_) <= 0) {
-    return Status::Error("Can't init DigestSign");
+    return Status::OpensslError("Can't init DigestSign");
   }
 
   SecureString res(64, '\0');
   size_t len = 64;
   if (EVP_DigestSign(md_ctx, res.as_mutable_slice().ubegin(), &len, data.ubegin(), data.size()) <= 0) {
-    return Status::Error("Can't sign data");
+    return Status::OpensslError("Can't sign data");
   }
   return std::move(res);
 #else
@@ -228,10 +234,10 @@ Result<SecureString> Ed25519::PrivateKey::sign(const PreparedPrivateKey &prepare
 }
 
 Result<SecureString> Ed25519::PrivateKey::sign(Slice data) const {
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
   auto pkey = detail::X25519_key_to_PKEY(octet_string_, true);
   if (pkey == nullptr) {
-    return Status::Error("Can't import private key");
+    return Status::OpensslError("Can't import private key");
   }
   return sign(PreparedPrivateKey(pkey), data);
 #else
@@ -240,10 +246,10 @@ Result<SecureString> Ed25519::PrivateKey::sign(Slice data) const {
 }
 
 Status Ed25519::PublicKey::verify_signature(Slice data, Slice signature) const {
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
   auto pkey = detail::X25519_key_to_PKEY(octet_string_, false);
   if (pkey == nullptr) {
-    return Status::Error("Can't import public key");
+    return Status::OpensslError("Can't import public key");
   }
   SCOPE_EXIT {
     EVP_PKEY_free(pkey);
@@ -251,27 +257,27 @@ Status Ed25519::PublicKey::verify_signature(Slice data, Slice signature) const {
 
   EVP_MD_CTX *md_ctx = EVP_MD_CTX_new();
   if (md_ctx == nullptr) {
-    return Status::Error("Can't create EVP_MD_CTX");
+    return Status::OpensslError("Can't create EVP_MD_CTX");
   }
   SCOPE_EXIT {
     EVP_MD_CTX_free(md_ctx);
   };
 
   if (EVP_DigestVerifyInit(md_ctx, nullptr, nullptr, nullptr, pkey) <= 0) {
-    return Status::Error("Can't init DigestVerify");
+    return Status::OpensslError("Can't init DigestVerify");
   }
 
-  if (EVP_DigestVerify(md_ctx, signature.ubegin(), signature.size(), data.ubegin(), data.size())) {
+  if (EVP_DigestVerify(md_ctx, signature.ubegin(), signature.size(), data.ubegin(), data.size()) == 1) {
     return Status::OK();
   }
-  return Status::Error("Wrong signature");
+  return Status::OpensslError("Wrong signature");
 #else
   return Status::Error("Unsupported");
 #endif
 }
 
 Result<SecureString> Ed25519::compute_shared_secret(const PublicKey &public_key, const PrivateKey &private_key) {
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
   BigNum p = BigNum::from_hex("7fffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffed").move_as_ok();
   auto public_y = public_key.as_octet_string();
   MutableSlice pub_slc = public_y.as_mutable_slice();
@@ -305,7 +311,7 @@ Result<SecureString> Ed25519::compute_shared_secret(const PublicKey &public_key,
 
   auto pkey_private = EVP_PKEY_new_raw_private_key(EVP_PKEY_X25519, nullptr, buf, 32);
   if (pkey_private == nullptr) {
-    return Status::Error("Can't import private key");
+    return Status::OpensslError("Can't import private key");
   }
   SCOPE_EXIT {
     EVP_PKEY_free(pkey_private);
@@ -314,7 +320,7 @@ Result<SecureString> Ed25519::compute_shared_secret(const PublicKey &public_key,
   auto pub_key = u.to_le_binary(PublicKey::LENGTH);
   auto pkey_public = EVP_PKEY_new_raw_public_key(EVP_PKEY_X25519, nullptr, Slice(pub_key).ubegin(), pub_key.size());
   if (pkey_public == nullptr) {
-    return Status::Error("Can't import public key");
+    return Status::OpensslError("Can't import public key");
   }
   SCOPE_EXIT {
     EVP_PKEY_free(pkey_public);
@@ -322,22 +328,22 @@ Result<SecureString> Ed25519::compute_shared_secret(const PublicKey &public_key,
 
   EVP_PKEY_CTX *ctx = EVP_PKEY_CTX_new(pkey_private, nullptr);
   if (ctx == nullptr) {
-    return Status::Error("Can't create EVP_PKEY_CTX");
+    return Status::OpensslError("Can't create EVP_PKEY_CTX");
   }
   SCOPE_EXIT {
     EVP_PKEY_CTX_free(ctx);
   };
 
   if (EVP_PKEY_derive_init(ctx) <= 0) {
-    return Status::Error("Can't init derive");
+    return Status::OpensslError("Can't init derive");
   }
   if (EVP_PKEY_derive_set_peer(ctx, pkey_public) <= 0) {
-    return Status::Error("Can't init derive");
+    return Status::OpensslError("Can't init derive");
   }
 
   size_t result_len = 0;
   if (EVP_PKEY_derive(ctx, nullptr, &result_len) <= 0) {
-    return Status::Error("Can't get result length");
+    return Status::OpensslError("Can't get result length");
   }
   if (result_len != 32) {
     return Status::Error("Unexpected result length");
@@ -345,7 +351,7 @@ Result<SecureString> Ed25519::compute_shared_secret(const PublicKey &public_key,
 
   SecureString result(result_len, '\0');
   if (EVP_PKEY_derive(ctx, result.as_mutable_slice().ubegin(), &result_len) <= 0) {
-    return Status::Error("Failed to compute shared secret");
+    return Status::OpensslError("Failed to compute shared secret");
   }
   return std::move(result);
 #else
@@ -354,13 +360,13 @@ Result<SecureString> Ed25519::compute_shared_secret(const PublicKey &public_key,
 }
 
 Result<SecureString> Ed25519::get_public_key(Slice private_key) {
-#if OPENSSL_VERSION_NUMBER >= 0x10101000L
+#if TD_HAVE_OPENSSL_ED25519
   if (private_key.size() != PrivateKey::LENGTH) {
     return Status::Error("Invalid X25519 private key");
   }
   auto pkey_private = EVP_PKEY_new_raw_private_key(EVP_PKEY_X25519, nullptr, private_key.ubegin(), private_key.size());
   if (pkey_private == nullptr) {
-    return Status::Error("Invalid X25519 private key");
+    return Status::OpensslError("Invalid X25519 private key");
   }
   SCOPE_EXIT {
     EVP_PKEY_free(pkey_private);
@@ -368,13 +374,13 @@ Result<SecureString> Ed25519::get_public_key(Slice private_key) {
 
   size_t len = 0;
   if (EVP_PKEY_get_raw_public_key(pkey_private, nullptr, &len) == 0) {
-    return Status::Error("Failed to get raw key length");
+    return Status::OpensslError("Failed to get raw key length");
   }
   CHECK(len == PublicKey::LENGTH);
 
   SecureString result(len);
   if (EVP_PKEY_get_raw_public_key(pkey_private, result.as_mutable_slice().ubegin(), &len) == 0) {
-    return Status::Error("Failed to get raw key");
+    return Status::OpensslError("Failed to get raw key");
   }
   return std::move(result);
 #else

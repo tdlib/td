@@ -13,6 +13,8 @@
 #include "td/telegram/Birthdate.hpp"
 #include "td/telegram/BlockListId.h"
 #include "td/telegram/BotMenuButton.h"
+#include "td/telegram/BotProfileWidget.h"
+#include "td/telegram/BotProfileWidget.hpp"
 #include "td/telegram/BotVerification.h"
 #include "td/telegram/BotVerification.hpp"
 #include "td/telegram/BotVerifierSettings.hpp"
@@ -1831,7 +1833,7 @@ void UserManager::User::store(StorerT &storer) const {
   bool has_flags2 = true;
   bool has_max_active_story_id = max_active_story_id.is_valid();
   bool has_max_read_story_id = max_read_story_id.is_valid();
-  bool has_max_active_story_id_next_reload_time = max_active_story_id_next_reload_time > Time::now();
+  bool has_max_active_story_id_next_reload_time = max_active_story_id_next_reload_time != 0;
   bool has_accent_color_id = accent_color_id.is_valid();
   bool has_background_custom_emoji_id = background_custom_emoji_id.is_valid();
   bool has_profile_accent_color_id = profile_accent_color_id.is_valid();
@@ -2073,7 +2075,10 @@ void UserManager::User::parse(ParserT &parser) {
     parse(last_name, parser);
   }
   if (legacy_has_username) {
-    CHECK(!has_usernames);
+    if (has_usernames) {
+      parser.set_error("Have invalid user flags");
+      return;
+    }
     string username;
     parse(username, parser);
     usernames = Usernames(std::move(username), vector<telegram_api::object_ptr<telegram_api::username>>());
@@ -2238,6 +2243,7 @@ void UserManager::UserFull::store(StorerT &storer) const {
   bool has_linked_community_id = linked_community_id.is_valid();
   bool has_ton_wallet_card = ton_wallet_card != nullptr;
   bool has_share_theme = share_theme != nullptr;
+  bool has_profile_widget = bot_info != nullptr && bot_info->profile_widget != nullptr;
   BEGIN_STORE_FLAGS();
   STORE_FLAG(has_about);
   STORE_FLAG(is_blocked);
@@ -2300,6 +2306,7 @@ void UserManager::UserFull::store(StorerT &storer) const {
     STORE_FLAG(has_linked_community_id);  // 25
     STORE_FLAG(has_ton_wallet_card);
     STORE_FLAG(has_share_theme);
+    STORE_FLAG(has_profile_widget);
     END_STORE_FLAGS();
   }
   if (has_about) {
@@ -2417,6 +2424,9 @@ void UserManager::UserFull::store(StorerT &storer) const {
   if (has_share_theme) {
     store(share_theme, storer);
   }
+  if (has_profile_widget) {
+    store(bot_info->profile_widget, storer);
+  }
 }
 
 template <class ParserT>
@@ -2463,6 +2473,7 @@ void UserManager::UserFull::parse(ParserT &parser) {
   bool has_linked_community_id = false;
   bool has_ton_wallet_card = false;
   bool has_share_theme = false;
+  bool has_profile_widget = false;
   BEGIN_PARSE_FLAGS();
   PARSE_FLAG(has_about);
   PARSE_FLAG(is_blocked);
@@ -2525,6 +2536,7 @@ void UserManager::UserFull::parse(ParserT &parser) {
     PARSE_FLAG(has_linked_community_id);
     PARSE_FLAG(has_ton_wallet_card);
     PARSE_FLAG(has_share_theme);
+    PARSE_FLAG(has_profile_widget);
     END_PARSE_FLAGS();
   }
   if (has_about) {
@@ -2645,6 +2657,9 @@ void UserManager::UserFull::parse(ParserT &parser) {
   }
   if (has_share_theme) {
     parse(share_theme, parser);
+  }
+  if (has_profile_widget) {
+    parse(add_bot_info()->profile_widget, parser);
   }
 }
 
@@ -3231,6 +3246,9 @@ UserId UserManager::on_get_user(telegram_api::object_ptr<telegram_api::User> &&u
     if (u->access_hash != access_hash && (!is_min_access_hash || u->is_min_access_hash || u->access_hash == -1)) {
       LOG(DEBUG) << "Access hash has changed for " << user_id << " from " << u->access_hash << "/"
                  << u->is_min_access_hash << " to " << access_hash << "/" << is_min_access_hash;
+      if (!is_min_access_hash && (u->access_hash == -1 || u->is_min_access_hash)) {
+        u->is_changed = true;  // have_access may have changed
+      }
       u->access_hash = access_hash;
       u->is_min_access_hash = is_min_access_hash;
       u->need_save_to_database = true;
@@ -4685,6 +4703,87 @@ void UserManager::on_update_bot_can_manage_emoji_status(UserId bot_user_id, bool
   }
 }
 
+void UserManager::on_update_bot_profile_widget(
+    UserId bot_user_id, telegram_api::object_ptr<telegram_api::botProfileWidget> &&profile_widget) {
+  if (!bot_user_id.is_valid()) {
+    LOG(ERROR) << "Receive updateBotProfileWidget about invalid " << bot_user_id;
+    return;
+  }
+  if (!have_user_force(bot_user_id, "on_update_bot_profile_widget") || !is_user_bot(bot_user_id)) {
+    return;
+  }
+  if (td_->auth_manager_->is_bot()) {
+    return;
+  }
+
+  auto user_full = get_user_full_force(bot_user_id, "on_update_bot_profile_widget");
+  if (user_full != nullptr) {
+    on_update_user_full_profile_widget(user_full, BotProfileWidget::get_bot_profile_widget(std::move(profile_widget)));
+    update_user_full(user_full, bot_user_id, "on_update_bot_profile_widget");
+  }
+}
+
+void UserManager::on_update_bot_profile_widget_chat_data(UserId bot_user_id, string &&chat_data) {
+  if (!bot_user_id.is_valid()) {
+    LOG(ERROR) << "Receive updateBotProfileWidgetData about invalid " << bot_user_id;
+    return;
+  }
+  if (!have_user_force(bot_user_id, "on_update_bot_profile_widget_chat_data") || !is_user_bot(bot_user_id)) {
+    return;
+  }
+  if (td_->auth_manager_->is_bot()) {
+    return;
+  }
+
+  auto user_full = get_user_full_force(bot_user_id, "on_update_bot_profile_widget_chat_data");
+  if (user_full == nullptr || user_full->bot_info == nullptr || user_full->bot_info->profile_widget == nullptr) {
+    LOG(INFO) << "Ignore profile widget data of " << bot_user_id;
+    return;
+  }
+  if (user_full->bot_info->profile_widget->set_chat_data(std::move(chat_data))) {
+    user_full->is_changed = true;
+    update_user_full(user_full, bot_user_id, "on_update_bot_profile_widget_chat_data");
+  }
+}
+
+Result<std::pair<string, int64>> UserManager::get_bot_profile_widget_public_data(UserId bot_user_id) {
+  auto user_full = get_user_full_force(bot_user_id, "get_bot_profile_widget_public_data");
+  if (user_full == nullptr || user_full->bot_info == nullptr || user_full->bot_info->profile_widget == nullptr) {
+    return Status::Error(400, "Bot has no profile widget");
+  }
+  return user_full->bot_info->profile_widget->get_public_data();
+}
+
+void UserManager::on_update_bot_profile_widget_public_data(UserId bot_user_id, string &&public_data,
+                                                           int64 public_data_hash) {
+  auto user_full = get_user_full_force(bot_user_id, "on_update_bot_profile_widget_public_data");
+  if (user_full == nullptr || user_full->bot_info == nullptr || user_full->bot_info->profile_widget == nullptr) {
+    LOG(INFO) << "Ignore profile widget public data of " << bot_user_id;
+    return;
+  }
+  bool is_changed = false;
+  bool need_update = false;
+  user_full->bot_info->profile_widget->update_public_data(std::move(public_data), public_data_hash, is_changed,
+                                                          need_update);
+  if (is_changed) {
+    if (need_update) {
+      user_full->is_changed = true;
+    } else {
+      user_full->need_save_to_database = true;
+    }
+    update_user_full(user_full, bot_user_id, "on_update_bot_profile_widget_public_data");
+  }
+}
+
+void UserManager::on_update_user_has_outgoing_messages(UserId user_id) {
+  auto user_full = get_user_full(user_id);
+  if (user_full != nullptr && user_full->bot_info != nullptr && user_full->bot_info->profile_widget != nullptr) {
+    // botProfileWidget.is_bot_started may have changed
+    user_full->need_send_update = true;
+    update_user_full(user_full, user_id, "on_update_user_has_outgoing_messages");
+  }
+}
+
 void UserManager::on_update_user_full_can_manage_emoji_status(UserFull *user_full, bool can_manage_emoji_status) {
   CHECK(user_full != nullptr);
   if (user_full->can_manage_emoji_status != can_manage_emoji_status) {
@@ -4743,6 +4842,20 @@ void UserManager::on_update_user_full_share_theme(UserFull *user_full, unique_pt
   }
 }
 
+void UserManager::on_update_user_full_profile_widget(UserFull *user_full,
+                                                     unique_ptr<BotProfileWidget> &&profile_widget) {
+  CHECK(user_full != nullptr);
+  auto *bot_info = user_full->add_bot_info();
+  if (bot_info->profile_widget != profile_widget) {
+    if (need_update_bot_profile_widget(bot_info->profile_widget, profile_widget)) {
+      user_full->is_changed = true;
+    } else {
+      user_full->need_save_to_database = true;
+    }
+    bot_info->profile_widget = std::move(profile_widget);
+  }
+}
+
 void UserManager::on_update_my_ton_wallet_card(unique_ptr<TonWalletCard> &&ton_wallet_card) {
   auto my_id = get_my_id();
   UserFull *user_full = get_user_full_force(my_id, "on_update_my_ton_wallet_card");
@@ -4798,17 +4911,27 @@ void UserManager::on_update_secret_chat(SecretChatId secret_chat_id, int64 acces
                                         SecretChatState state, bool is_outbound, int32 ttl, int32 date, string key_hash,
                                         int32 layer, FolderId initial_folder_id) {
   LOG(INFO) << "Update " << secret_chat_id << " with " << user_id << " and access_hash " << access_hash;
-  auto *secret_chat = add_secret_chat(secret_chat_id);
+  auto *secret_chat = get_secret_chat_force(secret_chat_id, "on_update_secret_chat");
+  if (secret_chat == nullptr) {
+    secret_chat = add_secret_chat(secret_chat_id);
+  } else {
+    if (user_id.is_valid() && secret_chat->user_id.is_valid() && user_id != secret_chat->user_id) {
+      LOG(ERROR) << "Ignore change of user of " << secret_chat_id << " from " << secret_chat->user_id << " to "
+                 << user_id;
+      return;
+    }
+    if (secret_chat->state == SecretChatState::Closed &&
+        (state == SecretChatState::Waiting || state == SecretChatState::Active)) {
+      LOG(ERROR) << "Ignore reopening of closed " << secret_chat_id;
+      return;
+    }
+  }
   if (access_hash != secret_chat->access_hash) {
     secret_chat->access_hash = access_hash;
     secret_chat->need_save_to_database = true;
   }
   if (user_id.is_valid() && user_id != secret_chat->user_id) {
-    if (secret_chat->user_id.is_valid()) {
-      LOG(ERROR) << "Secret chat user has changed from " << secret_chat->user_id << " to " << user_id;
-      auto &old_secret_chat_ids = secret_chats_with_user_[secret_chat->user_id];
-      td::remove(old_secret_chat_ids, secret_chat_id);
-    }
+    CHECK(!secret_chat->user_id.is_valid());
     secret_chat->user_id = user_id;
     secret_chats_with_user_[secret_chat->user_id].push_back(secret_chat_id);
     secret_chat->is_changed = true;
@@ -6000,7 +6123,7 @@ void UserManager::set_name(const string &first_name, const string &last_name, Pr
   const User *u = get_user(get_my_id());
   int32 flags = 0;
   // TODO we can already send request for changing first_name and last_name and wanting to set initial values
-  // TODO need to be rewritten using invoke after and cancelling previous request
+  // TODO need to be rewritten using invoke after and canceling previous request
   if (u == nullptr || u->first_name != new_first_name) {
     flags |= ACCOUNT_UPDATE_FIRST_NAME;
   }
@@ -6022,7 +6145,7 @@ void UserManager::set_bio(const string &bio, Promise<Unit> &&promise) {
   const UserFull *user_full = get_user_full(get_my_id());
   int32 flags = 0;
   // TODO we can already send request for changing bio and wanting to set initial values
-  // TODO need to be rewritten using invoke after and cancelling previous request
+  // TODO need to be rewritten using invoke after and canceling previous request
   if (user_full == nullptr || user_full->about != new_bio) {
     flags |= ACCOUNT_UPDATE_ABOUT;
   }
@@ -7084,11 +7207,15 @@ void UserManager::on_get_user_profile_photos(UserId user_id, Result<Unit> &&resu
     }
     auto &requests = pending_get_user_photos_requests_[user_id];
     requests = std::move(pending_requests);
-    return send_get_user_photos_query(user_id, user_photos, requests);
+    // the pointer could be invalidated by the promise
+    return send_get_user_photos_query(user_id, add_user_photos(user_id), requests);
   }
 
   CHECK(user_photos->offset != -1);
   LOG(INFO) << "Have " << user_photos->count << " cached user profile photos at offset " << user_photos->offset;
+  // the promises must be set after the cached data is used, because they can invalidate the pointer
+  vector<std::pair<Promise<td_api::object_ptr<td_api::chatPhotos>>, Result<td_api::object_ptr<td_api::chatPhotos>>>>
+      finished_requests;
   vector<PendingGetPhotoRequest> left_requests;
   for (size_t request_index = 0; request_index < pending_requests.size(); request_index++) {
     auto &request = pending_requests[request_index];
@@ -7096,7 +7223,8 @@ void UserManager::on_get_user_profile_photos(UserId user_id, Result<Unit> &&resu
 
     if (request.offset >= user_photos->count) {
       // offset if too big
-      request.promise.set_value(td_api::make_object<td_api::chatPhotos>(user_photos->count, std::move(photo_objects)));
+      finished_requests.emplace_back(std::move(request.promise), td_api::make_object<td_api::chatPhotos>(
+                                                                     user_photos->count, std::move(photo_objects)));
       continue;
     }
 
@@ -7112,12 +7240,13 @@ void UserManager::on_get_user_profile_photos(UserId user_id, Result<Unit> &&resu
         photo_objects.push_back(
             get_chat_photo_object(td_->file_manager_.get(), user_photos->photos[i + request.offset - cache_begin]));
       }
-      request.promise.set_value(td_api::make_object<td_api::chatPhotos>(user_photos->count, std::move(photo_objects)));
+      finished_requests.emplace_back(std::move(request.promise), td_api::make_object<td_api::chatPhotos>(
+                                                                     user_photos->count, std::move(photo_objects)));
       continue;
     }
 
     if (request_index == 0 && ++request.retry_count >= 3) {
-      request.promise.set_error(500, "Failed to get profile photos");
+      finished_requests.emplace_back(std::move(request.promise), Status::Error(500, "Failed to get profile photos"));
       continue;
     }
 
@@ -7131,6 +7260,10 @@ void UserManager::on_get_user_profile_photos(UserId user_id, Result<Unit> &&resu
     if (need_send) {
       send_get_user_photos_query(user_id, user_photos, requests);
     }
+  }
+
+  for (auto &finished_request : finished_requests) {
+    finished_request.first.set_result(std::move(finished_request.second));
   }
 }
 
@@ -7535,11 +7668,15 @@ void UserManager::finish_get_user_saved_music(UserId user_id, Result<Unit> &&res
     }
     auto &requests = pending_get_user_saved_music_requests_[user_id];
     requests = std::move(pending_requests);
-    return send_get_user_saved_music_query(user_id, user_saved_music, requests);
+    // the pointer could be invalidated by the promise
+    return send_get_user_saved_music_query(user_id, add_user_saved_music(user_id), requests);
   }
 
   CHECK(user_saved_music->offset != -1);
   LOG(INFO) << "Have " << user_saved_music->count << " cached saved music files at offset " << user_saved_music->offset;
+  // the promises must be set after the cached data is used, because they can invalidate the pointer
+  vector<std::pair<Promise<td_api::object_ptr<td_api::audios>>, Result<td_api::object_ptr<td_api::audios>>>>
+      finished_requests;
   vector<PendingGetSavedMusicRequest> left_requests;
   for (size_t request_index = 0; request_index < pending_requests.size(); request_index++) {
     auto &request = pending_requests[request_index];
@@ -7547,7 +7684,9 @@ void UserManager::finish_get_user_saved_music(UserId user_id, Result<Unit> &&res
 
     if (request.offset >= user_saved_music->count) {
       // offset if too big
-      request.promise.set_value(td_api::make_object<td_api::audios>(user_saved_music->count, std::move(audio_objects)));
+      finished_requests.emplace_back(
+          std::move(request.promise),
+          td_api::make_object<td_api::audios>(user_saved_music->count, std::move(audio_objects)));
       continue;
     }
 
@@ -7563,12 +7702,14 @@ void UserManager::finish_get_user_saved_music(UserId user_id, Result<Unit> &&res
         audio_objects.push_back(td_->audios_manager_->get_audio_object(
             user_saved_music->saved_music_file_ids[i + request.offset - cache_begin]));
       }
-      request.promise.set_value(td_api::make_object<td_api::audios>(user_saved_music->count, std::move(audio_objects)));
+      finished_requests.emplace_back(
+          std::move(request.promise),
+          td_api::make_object<td_api::audios>(user_saved_music->count, std::move(audio_objects)));
       continue;
     }
 
     if (request_index == 0 && ++request.retry_count >= 3) {
-      request.promise.set_error(500, "Failed to get saved music");
+      finished_requests.emplace_back(std::move(request.promise), Status::Error(500, "Failed to get saved music"));
       continue;
     }
 
@@ -7582,6 +7723,10 @@ void UserManager::finish_get_user_saved_music(UserId user_id, Result<Unit> &&res
     if (need_send) {
       send_get_user_saved_music_query(user_id, user_saved_music, requests);
     }
+  }
+
+  for (auto &finished_request : finished_requests) {
+    finished_request.first.set_result(std::move(finished_request.second));
   }
 }
 
@@ -9165,6 +9310,10 @@ void UserManager::on_get_user_full(telegram_api::object_ptr<telegram_api::userFu
       bot_info->manager_bot_user_id = manager_bot_user_id;
       user_full->is_changed = true;
     }
+    if (!td_->auth_manager_->is_bot()) {
+      on_update_user_full_profile_widget(
+          user_full, BotProfileWidget::get_bot_profile_widget(std::move(user->bot_profile_widget_)));
+    }
 
     string description;
     Photo description_photo;
@@ -9914,11 +10063,12 @@ void UserManager::update_user(User *u, UserId user_id, bool from_binlog, bool fr
     u->is_being_updated = false;
   };
 
+  auto is_bot = td_->auth_manager_->is_bot();
   if (user_id == get_my_id()) {
     if (td_->option_manager_->get_option_boolean("is_premium") != u->is_premium) {
       td_->option_manager_->set_option_boolean("is_premium", u->is_premium);
       send_closure(td_->config_manager_, &ConfigManager::request_config, true);
-      if (!td_->auth_manager_->is_bot()) {
+      if (!is_bot) {
         td_->reaction_manager_->reload_reaction_list(ReactionListType::Top, "update_user is_premium");
         td_->messages_manager_->update_is_translatable(u->is_premium);
       }
@@ -9964,36 +10114,44 @@ void UserManager::update_user(User *u, UserId user_id, bool from_binlog, bool fr
     u->is_is_deleted_changed = false;
   }
   if (u->is_is_premium_changed) {
-    send_closure_later(td_->story_manager_actor_, &StoryManager::on_dialog_active_stories_order_updated,
-                       DialogId(user_id), "update_user is_premium", false);
+    if (!is_bot) {
+      send_closure_later(td_->story_manager_actor_, &StoryManager::on_dialog_active_stories_order_updated,
+                         DialogId(user_id), "update_user is_premium", false);
+    }
     u->is_is_premium_changed = false;
   }
   if (u->is_name_changed) {
     auto messages_manager = td_->messages_manager_.get();
     messages_manager->on_dialog_title_updated(DialogId(user_id));
-    for_each_secret_chat_with_user(user_id, [messages_manager](SecretChatId secret_chat_id) {
-      messages_manager->on_dialog_title_updated(DialogId(secret_chat_id));
-    });
+    if (!is_bot) {
+      for_each_secret_chat_with_user(user_id, [messages_manager](SecretChatId secret_chat_id) {
+        messages_manager->on_dialog_title_updated(DialogId(secret_chat_id));
+      });
+    }
     u->is_name_changed = false;
   }
   if (u->is_photo_changed) {
     auto messages_manager = td_->messages_manager_.get();
     messages_manager->on_dialog_photo_updated(DialogId(user_id));
-    for_each_secret_chat_with_user(user_id, [messages_manager](SecretChatId secret_chat_id) {
-      messages_manager->on_dialog_photo_updated(DialogId(secret_chat_id));
-    });
+    if (!is_bot) {
+      for_each_secret_chat_with_user(user_id, [messages_manager](SecretChatId secret_chat_id) {
+        messages_manager->on_dialog_photo_updated(DialogId(secret_chat_id));
+      });
+    }
     u->is_photo_changed = false;
   }
   if (u->is_accent_color_changed) {
     auto messages_manager = td_->messages_manager_.get();
     messages_manager->on_dialog_accent_colors_updated(DialogId(user_id));
-    for_each_secret_chat_with_user(user_id, [messages_manager](SecretChatId secret_chat_id) {
-      messages_manager->on_dialog_accent_colors_updated(DialogId(secret_chat_id));
-    });
+    if (!is_bot) {
+      for_each_secret_chat_with_user(user_id, [messages_manager](SecretChatId secret_chat_id) {
+        messages_manager->on_dialog_accent_colors_updated(DialogId(secret_chat_id));
+      });
+    }
     u->is_accent_color_changed = false;
   }
   if (u->is_phone_number_changed) {
-    if (!u->phone_number.empty() && !td_->auth_manager_->is_bot()) {
+    if (!u->phone_number.empty() && !is_bot) {
       resolved_phone_numbers_[u->phone_number] = user_id;
     }
     u->is_phone_number_changed = false;
@@ -10019,7 +10177,7 @@ void UserManager::update_user(User *u, UserId user_id, bool from_binlog, bool fr
                        DialogId(user_id), "update_user stories_hidden", false);
     u->is_stories_hidden_changed = false;
   }
-  if (!td_->auth_manager_->is_bot()) {
+  if (!is_bot) {
     if (u->restriction_reasons.empty()) {
       restricted_user_ids_.erase(user_id);
     } else {
@@ -10044,9 +10202,11 @@ void UserManager::update_user(User *u, UserId user_id, bool from_binlog, bool fr
 
     auto messages_manager = td_->messages_manager_.get();
     messages_manager->on_dialog_emoji_status_updated(DialogId(user_id));
-    for_each_secret_chat_with_user(user_id, [messages_manager](SecretChatId secret_chat_id) {
-      messages_manager->on_dialog_emoji_status_updated(DialogId(secret_chat_id));
-    });
+    if (!is_bot) {
+      for_each_secret_chat_with_user(user_id, [messages_manager](SecretChatId secret_chat_id) {
+        messages_manager->on_dialog_emoji_status_updated(DialogId(secret_chat_id));
+      });
+    }
     u->is_emoji_status_changed = false;
   } else if (u->is_emoji_status_changed) {
     LOG(DEBUG) << "Emoji status for " << user_id << " has changed";
@@ -10054,7 +10214,7 @@ void UserManager::update_user(User *u, UserId user_id, bool from_binlog, bool fr
     u->is_emoji_status_changed = false;
   }
 
-  if (u->is_deleted) {
+  if (u->is_deleted && !is_bot) {
     td_->inline_queries_manager_->remove_recent_inline_bot(user_id, Promise<>());
   }
   if (from_binlog || from_database) {
@@ -10352,7 +10512,8 @@ td_api::object_ptr<td_api::user> UserManager::get_user_object(UserId user_id, co
   auto emoji_status = EmojiStatus::get_emoji_status_object(u->last_sent_emoji_status);
   auto verification_status =
       get_verification_status_object(td_, u->is_verified, u->is_scam, u->is_fake, u->bot_verification_icon);
-  auto have_access = have_input_peer_user(u, user_id, AccessRights::Know);
+  auto have_access =
+      user_id == get_my_id() || (u->access_hash != -1 && !u->is_min_access_hash) || user_messages_.count(user_id) != 0;
   auto restricts_new_chats = u->contact_require_premium && !u->is_mutual_contact;
   return td_api::make_object<td_api::user>(
       user_id.get(), u->first_name, u->last_name, u->usernames.get_usernames_object(), u->phone_number,
@@ -10399,12 +10560,20 @@ td_api::object_ptr<td_api::userFullInfo> UserManager::get_user_full_info_object(
       bot_info = td_api::make_object<td_api::botInfo>(
           user_full->about, string(), nullptr, nullptr, 0, nullptr, Auto(), string(), nullptr, nullptr, nullptr, -1, -1,
           -1, -1, nullptr, user_full->can_view_revenue, user_full->can_manage_emoji_status,
-          user_full->has_preview_medias, nullptr, nullptr, nullptr, nullptr);
+          user_full->has_preview_medias, nullptr, nullptr, nullptr, nullptr, nullptr);
     } else {
       const auto *user_bot_info = user_full->bot_info.get();
       auto menu_button = get_bot_menu_button_object(td_, user_bot_info->menu_button.get());
       auto commands =
           transform(user_bot_info->commands, [](const auto &command) { return command.get_bot_command_object(); });
+      td_api::object_ptr<td_api::botProfileWidget> profile_widget;
+      if (user_bot_info->profile_widget != nullptr) {
+        DialogId dialog_id(user_id);
+        td_->dialog_manager_->force_create_dialog(dialog_id, "get_user_full_info_object");
+        auto is_bot_started =
+            !user_full->is_blocked && td_->messages_manager_->get_dialog_has_outgoing_messages(dialog_id);
+        profile_widget = user_bot_info->profile_widget->get_bot_profile_widget_object(is_bot_started);
+      }
       bot_info = td_api::make_object<td_api::botInfo>(
           user_full->about, user_bot_info->description,
           get_photo_object(td_->file_manager_.get(), user_bot_info->description_photo),
@@ -10422,8 +10591,8 @@ td_api::object_ptr<td_api::userFullInfo> UserManager::get_user_full_info_object(
           user_bot_info->verifier_settings == nullptr
               ? nullptr
               : user_bot_info->verifier_settings->get_bot_verification_parameters_object(td_),
-          user_full->can_view_revenue, user_full->can_manage_emoji_status, user_full->has_preview_medias, nullptr,
-          nullptr, nullptr, nullptr);
+          user_full->can_view_revenue, user_full->can_manage_emoji_status, user_full->has_preview_medias,
+          std::move(profile_widget), nullptr, nullptr, nullptr, nullptr);
     }
     if (u != nullptr && u->can_be_edited_bot && u->usernames.has_editable_username()) {
       auto bot_username = u->usernames.get_editable_username().str();

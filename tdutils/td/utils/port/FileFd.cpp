@@ -449,6 +449,39 @@ Status FileFd::lock(LockFlags flags, const string &path, int32 max_tries) {
     }
   };
 
+  TRY_STATUS(do_lock(flags, path, max_tries));
+
+  if (flags == LockFlags::Write) {
+    need_local_unlock = false;
+  }
+  return Status::OK();
+}
+
+Result<FileFd> FileFd::open_locked(const string &path, int32 flags, int32 max_tries) {
+  CHECK(!path.empty());
+  if (max_tries <= 0) {
+    return Status::Error("Can't lock file: wrong max_tries");
+  }
+
+  VLOG(fd) << "Trying to lock file \"" << path << '"';
+  TRY_STATUS(create_local_lock(path, max_tries));
+
+  auto r_fd = open(path, flags);
+  if (r_fd.is_error()) {
+    remove_local_lock(path);
+    return r_fd.move_as_error();
+  }
+  auto fd = r_fd.move_as_ok();
+  auto status = fd.do_lock(LockFlags::Write, path, max_tries);
+  if (status.is_error()) {
+    fd.close();
+    remove_local_lock(path);
+    return std::move(status);
+  }
+  return std::move(fd);
+}
+
+Status FileFd::do_lock(LockFlags flags, const string &path, int32 max_tries) {
 #if TD_PORT_POSIX
   auto native_fd = get_native_fd().fd();
 #elif TD_PORT_WINDOWS
@@ -508,10 +541,6 @@ Status FileFd::lock(LockFlags flags, const string &path, int32 max_tries) {
     }
 
     break;
-  }
-
-  if (flags == LockFlags::Write) {
-    need_local_unlock = false;
   }
   return Status::OK();
 }

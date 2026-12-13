@@ -2058,6 +2058,10 @@ td_api::object_ptr<td_api::InlineQueryResult> InlineQueriesManager::get_inline_q
           Location l(td_, to_double(latitude_longitude.first), to_double(latitude_longitude.second), 0.0, 0);
           location->location_ = l.get_location_object();
         }
+        if (location->location_ == nullptr) {
+          LOG(ERROR) << "Receive invalid location in the result of inline query";
+          break;
+        }
         location->thumbnail_ = register_thumbnail(std::move(result->thumb_));
 
         if (!register_inline_message_content(query_id, location->id_, FileId(), std::move(result->send_message_), -1,

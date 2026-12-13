@@ -166,6 +166,13 @@ void store(const vector<T *> &vec, StorerT &storer) {
     store(*val, storer);
   }
 }
+template <class T, class StorerT, class F>
+void store(const vector<T> &vec, StorerT &storer, F &&store_value) {
+  storer.store_binary(narrow_cast<int32>(vec.size()));
+  for (auto &val : vec) {
+    store_value(val);
+  }
+}
 template <class T, class ParserT>
 void parse(vector<T> &vec, ParserT &parser) {
   uint32 size = parser.fetch_int();
@@ -176,6 +183,18 @@ void parse(vector<T> &vec, ParserT &parser) {
   vec = vector<T>(size);
   for (auto &val : vec) {
     parse(val, parser);
+  }
+}
+template <class T, class ParserT, class F>
+void parse(vector<T> &vec, ParserT &parser, F &&parse_value) {
+  uint32 size = parser.fetch_int();
+  if (parser.get_left_len() < size) {
+    parser.set_error("Wrong vector length");
+    return;
+  }
+  vec = vector<T>(size);
+  for (auto &val : vec) {
+    val = parse_value();
   }
 }
 

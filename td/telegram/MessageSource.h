@@ -25,6 +25,8 @@ enum class MessageSource : int32 {
   DialogEventLog,
   Notification,
   Screenshot,
+  NewsFeed,
+  Story,
   Other
 };
 

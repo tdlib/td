@@ -2093,6 +2093,12 @@ void StoryManager::start_up() {
   }
   td_->messages_manager_->init();
 
+  load_expired_database_stories();
+
+  if (td_->auth_manager_->is_bot()) {
+    return;
+  }
+
   auto stealth_mode_str = G()->td_db()->get_binlog_pmc()->get(get_story_stealth_mode_key());
   if (!stealth_mode_str.empty()) {
     log_event_parse(stealth_mode_, stealth_mode_str).ensure();
@@ -2107,7 +2113,6 @@ void StoryManager::start_up() {
   send_update_story_stealth_mode();
 
   try_synchronize_archive_all_stories();
-  load_expired_database_stories();
 
   for (auto story_list_id : {StoryListId::main(), StoryListId::archive()}) {
     update_story_list_sent_total_count(story_list_id, "start_up");
@@ -4024,7 +4029,7 @@ void StoryManager::remove_story_album_stories(DialogId owner_dialog_id, StoryAlb
 void StoryManager::reorder_story_album_stories(DialogId owner_dialog_id, StoryAlbumId story_album_id,
                                                const vector<StoryId> &story_ids,
                                                Promise<td_api::object_ptr<td_api::storyAlbum>> &&promise) {
-  TRY_STATUS_PROMISE(promise, can_manage_story_albums(owner_dialog_id, "remove_story_album_stories"));
+  TRY_STATUS_PROMISE(promise, can_manage_story_albums(owner_dialog_id, "reorder_story_album_stories"));
   TRY_STATUS_PROMISE(promise, check_story_album_id(story_album_id));
   TRY_STATUS_PROMISE(promise, check_story_ids(story_ids, true));
   td_->create_handler<UpdateStoryAlbumQuery>(std::move(promise))
@@ -5790,17 +5795,18 @@ void StoryManager::get_story(DialogId owner_dialog_id, StoryId story_id, bool on
 
   auto query_promise = PromiseCreator::lambda(
       [actor_id = actor_id(this), story_full_id, promise = std::move(promise)](Result<Unit> &&result) mutable {
-        send_closure(actor_id, &StoryManager::do_get_story, story_full_id, std::move(result), std::move(promise));
+        if (result.is_error()) {
+          promise.set_error(result.move_as_error());
+        } else {
+          send_closure(actor_id, &StoryManager::do_get_story, story_full_id, std::move(promise));
+        }
       });
   reload_story(story_full_id, std::move(query_promise), "get_story");
 }
 
-void StoryManager::do_get_story(StoryFullId story_full_id, Result<Unit> &&result,
-                                Promise<td_api::object_ptr<td_api::story>> &&promise) {
-  G()->ignore_result_if_closing(result);
-  if (result.is_error()) {
-    return promise.set_error(result.move_as_error());
-  }
+void StoryManager::do_get_story(StoryFullId story_full_id, Promise<td_api::object_ptr<td_api::story>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
+
   const Story *story = get_story(story_full_id);
   if (story != nullptr && story->content_ != nullptr && !story->is_update_sent_) {
     send_update_story(story_full_id, story);
@@ -6191,6 +6197,10 @@ void StoryManager::do_upload_story(unique_ptr<PendingStory> &&pending_story, vec
 
 void StoryManager::on_repair_story_music_file_reference(unique_ptr<PendingStory> &&pending_story,
                                                         Result<Unit> &&result) {
+  if (G()->close_flag()) {
+    return;
+  }
+
   CHECK(pending_story != nullptr);
   if (result.is_ok()) {
     return do_upload_story(std::move(pending_story), {});

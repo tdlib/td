@@ -27,6 +27,8 @@
 #include "td/utils/ScopeGuard.h"
 #include "td/utils/tl_helpers.h"
 
+#include <utility>
+
 namespace td {
 
 class GetAutoSaveSettingsQuery final : public Td::ResultHandler {
@@ -239,15 +241,11 @@ void AutosaveManager::AutosaveSettings::parse(ParserT &parser) {
   td::parse(chat_settings_, parser);
   td::parse(broadcast_settings_, parser);
   if (has_exceptions) {
-    uint32 size;
-    td::parse(size, parser);
-    for (size_t i = 0; i < size; i++) {
-      DialogId dialog_id;
-      DialogAutosaveSettings settings;
-      td::parse(dialog_id, parser);
-      td::parse(settings, parser);
-      if (dialog_id.is_valid()) {
-        exceptions_.emplace(dialog_id, std::move(settings));
+    vector<std::pair<DialogId, DialogAutosaveSettings>> exceptions;
+    td::parse(exceptions, parser);
+    for (auto &exception : exceptions) {
+      if (exception.first.is_valid()) {
+        exceptions_.emplace(exception.first, std::move(exception.second));
       }
     }
   }
@@ -309,7 +307,7 @@ void AutosaveManager::on_load_autosave_settings_from_database(string value) {
     dependencies.add_dialog_and_dependencies(exception.first);
   }
   if (!dependencies.resolve_force(td_, "on_load_autosave_settings_from_database", true)) {
-    G()->td_db()->get_binlog_pmc()->erase(get_autosave_settings_database_key());
+    G()->td_db()->get_sqlite_pmc()->erase(get_autosave_settings_database_key(), Auto());
     settings_ = {};
     return reload_autosave_settings();
   }

@@ -75,6 +75,9 @@ class TonWalletManager final : public Actor {
                                 bool is_comment_encrypted, int32 sending_id,
                                 Promise<td_api::object_ptr<td_api::tonWalletTransferResult>> &&promise);
 
+  void send_ton_wallet_transaction(const string &data_normal, const string &data_gasless,
+                                   Promise<td_api::object_ptr<td_api::tonWalletTransferResult>> &&promise);
+
   void delete_ton_wallet(const string &password, Promise<Unit> &&promise);
 
   void replace_ton_wallet(const string &password, const string &anchor_public_key,
@@ -101,6 +104,14 @@ class TonWalletManager final : public Actor {
   void set_ton_wallet_card_stickers(vector<td_api::object_ptr<td_api::inputTonWalletCardSticker>> &&stickers,
                                     const string &background_nft_address,
                                     Promise<td_api::object_ptr<td_api::tonWalletCard>> &&promise);
+
+  void get_ton_wallet_staking_info(Promise<td_api::object_ptr<td_api::tonWalletStakingInfo>> &&promise);
+
+  void get_ton_wallet_stake_transaction(int64 amount, bool stake_all,
+                                        Promise<td_api::object_ptr<td_api::tonWalletStakingTransaction>> &&promise);
+
+  void get_ton_wallet_unstake_transaction(int64 amount, bool withdraw_all,
+                                          Promise<td_api::object_ptr<td_api::tonWalletStakingTransaction>> &&promise);
 
   void get_ton_connect_sessions(Promise<td_api::object_ptr<td_api::tonConnectSessions>> &&promise);
 

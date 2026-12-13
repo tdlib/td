@@ -18,8 +18,10 @@
 #include "td/telegram/SecretChatDb.h"
 #include "td/telegram/SequenceDispatcher.h"
 #include "td/telegram/StateManager.h"
+#include "td/telegram/Td.h"
 #include "td/telegram/TdDb.h"
 #include "td/telegram/telegram_api.h"
+#include "td/telegram/telegram_api.hpp"
 #include "td/telegram/UserManager.h"
 
 #include "td/mtproto/DhCallback.h"
@@ -28,6 +30,7 @@
 #include "td/db/binlog/BinlogHelper.h"
 #include "td/db/binlog/BinlogInterface.h"
 
+#include "td/utils/algorithm.h"
 #include "td/utils/common.h"
 #include "td/utils/format.h"
 #include "td/utils/logging.h"
@@ -97,11 +100,12 @@ void SecretChatsManager::start_up() {
 
 void SecretChatsManager::create_chat(UserId user_id, int64 user_access_hash, Promise<SecretChatId> promise) {
   int32 random_id;
-  ActorId<SecretChatActor> actor;
   do {
     random_id = Random::secure_int32() & 0x7fffffff;
-    actor = create_chat_actor(random_id);
-  } while (actor.empty());
+  } while (random_id == 0 || id_to_actor_.count(random_id) != 0 ||
+           G()->td_db()->get_binlog_pmc()->isset(PSTRING() << "secret" << random_id << "auth_state") ||
+           G()->td().get_actor_unsafe()->user_manager_->have_secret_chat_force(SecretChatId(random_id), "create_chat"));
+  auto actor = create_chat_actor(random_id);
   send_closure(actor, &SecretChatActor::create_chat, user_id, user_access_hash, random_id, std::move(promise));
 }
 
@@ -258,6 +262,9 @@ void SecretChatsManager::replay_binlog_event(BinlogEvent &&binlog_event) {
     case log_event::SecretChatEvent::Type::CreateSecretChat:
       return replay_create_chat(
           unique_ptr<log_event::CreateSecretChat>(static_cast<log_event::CreateSecretChat *>(message.release())));
+    case log_event::SecretChatEvent::Type::AcceptSecretChat:
+      return replay_accept_chat(
+          unique_ptr<log_event::AcceptSecretChat>(static_cast<log_event::AcceptSecretChat *>(message.release())));
     default:
       LOG(FATAL) << "Unknown log event type " << tag("type", format::as_hex(static_cast<int32>(message->get_type())));
   }
@@ -286,7 +293,8 @@ void SecretChatsManager::add_inbound_message(unique_ptr<log_event::InboundSecret
 void SecretChatsManager::replay_close_chat(unique_ptr<log_event::CloseSecretChat> message) {
   LOG(INFO) << "Replay close secret chat " << message->chat_id;
 
-  auto actor = get_chat_actor(message->chat_id);
+  // the chat may have no saved state
+  auto actor = create_chat_actor(message->chat_id);
   send_closure_later(actor, &SecretChatActor::replay_close_chat, std::move(message));
 }
 
@@ -295,6 +303,13 @@ void SecretChatsManager::replay_create_chat(unique_ptr<log_event::CreateSecretCh
 
   auto actor = create_chat_actor(message->random_id);
   send_closure_later(actor, &SecretChatActor::replay_create_chat, std::move(message));
+}
+
+void SecretChatsManager::replay_accept_chat(unique_ptr<log_event::AcceptSecretChat> message) {
+  LOG(INFO) << "Replay accept secret chat " << message->chat_id;
+
+  auto actor = get_chat_actor(message->chat_id);
+  send_closure_later(actor, &SecretChatActor::replay_accept_chat, std::move(message));
 }
 
 void SecretChatsManager::replay_outbound_message(unique_ptr<log_event::OutboundSecretMessage> message) {
@@ -472,16 +487,28 @@ void SecretChatsManager::flush_pending_chat_updates() {
   if (close_flag_ || !use_secret_chats_) {
     return;
   }
-  auto it = pending_chat_updates_.begin();
-  while (it != pending_chat_updates_.end() &&
-         (is_online_ ? it->online_process_time_.is_in_past() : it->offline_process_time_.is_in_past())) {
-    do_update_chat(std::move(it->update_));
-    ++it;
+  // only updates of the same chat must be applied in order
+  vector<int32> delayed_chat_ids;
+  vector<PendingChatUpdate> delayed_chat_updates;
+  Timestamp next_process_time;
+  for (auto &pending_update : pending_chat_updates_) {
+    int32 chat_id = 0;
+    downcast_call(*pending_update.update_->chat_, [&chat_id](auto &chat) { chat_id = chat.id_; });
+    const auto &process_time = is_online_ ? pending_update.online_process_time_ : pending_update.offline_process_time_;
+    if (td::contains(delayed_chat_ids, chat_id)) {
+      delayed_chat_updates.push_back(std::move(pending_update));
+    } else if (process_time.is_in_past()) {
+      do_update_chat(std::move(pending_update.update_));
+    } else {
+      delayed_chat_ids.push_back(chat_id);
+      next_process_time.relax(process_time);
+      delayed_chat_updates.push_back(std::move(pending_update));
+    }
   }
-  if (it != pending_chat_updates_.end()) {
-    set_timeout_at(is_online_ ? it->online_process_time_.at() : it->offline_process_time_.at());
+  pending_chat_updates_ = std::move(delayed_chat_updates);
+  if (next_process_time) {
+    set_timeout_at(next_process_time.at());
   }
-  pending_chat_updates_.erase(pending_chat_updates_.begin(), it);
 }
 
 void SecretChatsManager::on_online(bool is_online) {

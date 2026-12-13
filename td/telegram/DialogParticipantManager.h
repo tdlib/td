@@ -139,6 +139,9 @@ class DialogParticipantManager final : public Actor {
 
   void leave_dialog(DialogId dialog_id, Promise<Unit> &&promise);
 
+  void toggle_dialog_is_hidden_from_chat_lists(DialogId dialog_id, bool is_hidden_from_chat_lists,
+                                               Promise<td_api::object_ptr<td_api::ChatJoinResult>> &&promise);
+
   void on_set_channel_participant_status(ChannelId channel_id, DialogId participant_dialog_id,
                                          DialogParticipantStatus status);
 
@@ -250,14 +253,16 @@ class DialogParticipantManager final : public Actor {
 
   void delete_chat_participant(ChatId chat_id, UserId user_id, bool revoke_messages, Promise<Unit> &&promise);
 
-  void join_channel(ChannelId channel_id, Promise<td_api::object_ptr<td_api::ChatJoinResult>> &&promise);
+  void join_channel(ChannelId channel_id, bool for_news, Promise<td_api::object_ptr<td_api::ChatJoinResult>> &&promise);
 
   void add_channel_participant(ChannelId channel_id, UserId user_id, const DialogParticipantStatus &old_status,
                                Promise<td_api::object_ptr<td_api::failedToAddMembers>> &&promise);
 
-  void on_join_channel(ChannelId channel_id, bool was_speculatively_updated, DialogParticipantStatus &&old_status,
-                       DialogParticipantStatus &&new_status,
+  void on_join_channel(ChannelId channel_id, bool for_news, bool was_speculatively_updated,
+                       DialogParticipantStatus &&old_status, DialogParticipantStatus &&new_status,
                        Result<telegram_api::object_ptr<telegram_api::messages_ChatInviteJoinResult>> &&result);
+
+  void reload_joined_channel(ChannelId channel_id, Promise<td_api::object_ptr<td_api::ChatJoinResult>> &&promise);
 
   void add_channel_participants(ChannelId channel_id, vector<UserId> user_ids,
                                 Promise<td_api::object_ptr<td_api::failedToAddMembers>> &&promise);
@@ -334,7 +339,7 @@ class DialogParticipantManager final : public Actor {
   FlatHashMap<ChannelId, vector<DialogParticipant>, ChannelIdHash> cached_channel_participants_;
 
   FlatHashMap<ChannelId, vector<Promise<td_api::object_ptr<td_api::ChatJoinResult>>>, ChannelIdHash>
-      join_channel_queries_;
+      join_channel_queries_[2];  // for_news -> channel_id -> promises
 
   MultiTimeout update_dialog_online_member_count_timeout_{"UpdateDialogOnlineMemberCountTimeout"};
   MultiTimeout channel_participant_cache_timeout_{"ChannelParticipantCacheTimeout"};

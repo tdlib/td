@@ -73,6 +73,35 @@ class GetSponsoredMessagesQuery final : public Td::ResultHandler {
   }
 };
 
+class GetFeedSponsoredMessagesQuery final : public Td::ResultHandler {
+  Promise<telegram_api::object_ptr<telegram_api::messages_SponsoredMessages>> promise_;
+
+ public:
+  explicit GetFeedSponsoredMessagesQuery(
+      Promise<telegram_api::object_ptr<telegram_api::messages_SponsoredMessages>> &&promise)
+      : promise_(std::move(promise)) {
+  }
+
+  void send(bool for_recommendations) {
+    send_query(G()->net_query_creator().create(telegram_api::feed_getSponsoredMessages(0, for_recommendations)));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::feed_getSponsoredMessages>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    auto ptr = result_ptr.move_as_ok();
+    LOG(DEBUG) << "Receive result for GetFeedSponsoredMessagesQuery: " << to_string(ptr);
+    promise_.set_value(std::move(ptr));
+  }
+
+  void on_error(Status status) final {
+    promise_.set_error(std::move(status));
+  }
+};
+
 class ViewSponsoredMessageQuery final : public Td::ResultHandler {
  public:
   void send(const string &message_id) {
@@ -280,6 +309,12 @@ struct SponsoredMessageManager::VideoSponsoredMessages {
   bool sponsored_enabled = false;
 };
 
+struct SponsoredMessageManager::NewsFeedSponsoredMessages {
+  vector<SponsoredMessage> messages;
+  int32 messages_before_first = 0;
+  int32 messages_between = 0;
+};
+
 SponsoredMessageManager::SponsoredMessageManager(Td *td, ActorShared<> parent) : td_(td), parent_(std::move(parent)) {
   delete_cached_sponsored_messages_timeout_.set_callback(on_delete_cached_sponsored_messages_timeout_callback);
   delete_cached_sponsored_messages_timeout_.set_callback_data(static_cast<void *>(this));
@@ -289,6 +324,9 @@ SponsoredMessageManager::SponsoredMessageManager(Td *td, ActorShared<> parent) :
 
   delete_cached_sponsored_videos_timeout_.set_callback(on_delete_cached_sponsored_videos_timeout_callback);
   delete_cached_sponsored_videos_timeout_.set_callback_data(static_cast<void *>(this));
+
+  delete_news_feed_ad_info_timeout_.set_callback(on_delete_news_feed_ad_info_timeout_callback);
+  delete_news_feed_ad_info_timeout_.set_callback_data(static_cast<void *>(this));
 }
 
 SponsoredMessageManager::~SponsoredMessageManager() = default;
@@ -383,6 +421,25 @@ void SponsoredMessageManager::delete_cached_sponsored_videos(int64 local_id) {
   }
 }
 
+void SponsoredMessageManager::on_delete_news_feed_ad_info_timeout_callback(void *sponsored_message_manager_ptr,
+                                                                           int64 local_id) {
+  if (G()->close_flag()) {
+    return;
+  }
+
+  auto sponsored_message_manager = static_cast<SponsoredMessageManager *>(sponsored_message_manager_ptr);
+  send_closure_later(sponsored_message_manager->actor_id(sponsored_message_manager),
+                     &SponsoredMessageManager::delete_news_feed_ad_info, local_id);
+}
+
+void SponsoredMessageManager::delete_news_feed_ad_info(int64 local_id) {
+  if (G()->close_flag()) {
+    return;
+  }
+
+  news_feed_ad_infos_.erase(local_id);
+}
+
 td_api::object_ptr<td_api::advertisementSponsor> SponsoredMessageManager::get_advertisement_sponsor_object(
     const SponsoredMessage &sponsored_message) const {
   return td_api::make_object<td_api::advertisementSponsor>(
@@ -440,6 +497,15 @@ td_api::object_ptr<td_api::videoMessageAdvertisements> SponsoredMessageManager::
   });
   return td_api::make_object<td_api::videoMessageAdvertisements>(
       std::move(advertisements), sponsored_messages.start_delay, sponsored_messages.between_delay);
+}
+
+td_api::object_ptr<td_api::newsfeedSponsoredMessages> SponsoredMessageManager::get_news_feed_sponsored_messages_object(
+    const NewsFeedSponsoredMessages &sponsored_messages) const {
+  auto messages = transform(sponsored_messages.messages, [this](const SponsoredMessage &message) {
+    return get_sponsored_message_object(DialogId(), message);
+  });
+  return td_api::make_object<td_api::newsfeedSponsoredMessages>(
+      std::move(messages), sponsored_messages.messages_before_first, sponsored_messages.messages_between);
 }
 
 void SponsoredMessageManager::get_dialog_sponsored_messages(
@@ -830,7 +896,7 @@ void SponsoredMessageManager::on_get_video_sponsored_messages(
         Photo photo = get_photo(td_, std::move(sponsored_message->photo_), DialogId());
         auto message_text = get_message_text(td_->user_manager_.get(), std::move(sponsored_message->message_),
                                              std::move(sponsored_message->entities_), true, true, 0, false,
-                                             "on_get_dialog_sponsored_messages");
+                                             "on_get_video_sponsored_messages");
         MessageSelfDestructType ttl;
         auto content =
             get_message_content(td_, std::move(message_text), nullptr, std::move(sponsored_message->media_), DialogId(),
@@ -907,6 +973,144 @@ void SponsoredMessageManager::report_video_advertisement(
     int64 local_id, const string &option_id, Promise<td_api::object_ptr<td_api::ReportSponsoredResult>> &&promise) {
   auto it = video_ad_infos_.find(local_id);
   if (it == video_ad_infos_.end()) {
+    return promise.set_value(td_api::make_object<td_api::reportSponsoredResultFailed>());
+  }
+
+  td_->create_handler<ReportSponsoredMessageQuery>(std::move(promise))->send(it->second->random_id_, option_id);
+}
+
+void SponsoredMessageManager::get_news_feed_sponsored_messages(
+    bool for_recommendations, Promise<td_api::object_ptr<td_api::newsfeedSponsoredMessages>> &&promise) {
+  auto &queries = news_feed_sponsored_messages_queries_[for_recommendations];
+  queries.push_back(std::move(promise));
+  if (queries.size() == 1) {
+    auto query_promise = PromiseCreator::lambda(
+        [actor_id = actor_id(this),
+         for_recommendations](Result<telegram_api::object_ptr<telegram_api::messages_SponsoredMessages>> &&result) {
+          send_closure(actor_id, &SponsoredMessageManager::on_get_news_feed_sponsored_messages, for_recommendations,
+                       std::move(result));
+        });
+    td_->create_handler<GetFeedSponsoredMessagesQuery>(std::move(query_promise))->send(for_recommendations);
+  }
+}
+
+void SponsoredMessageManager::on_get_news_feed_sponsored_messages(
+    bool for_recommendations, Result<telegram_api::object_ptr<telegram_api::messages_SponsoredMessages>> &&result) {
+  G()->ignore_result_if_closing(result);
+
+  auto promises = std::move(news_feed_sponsored_messages_queries_[for_recommendations]);
+  reset_to_empty(news_feed_sponsored_messages_queries_[for_recommendations]);
+  if (result.is_error()) {
+    return fail_promises(promises, result.move_as_error());
+  }
+
+  NewsFeedSponsoredMessages ads;
+  auto sponsored_messages_ptr = result.move_as_ok();
+  switch (sponsored_messages_ptr->get_id()) {
+    case telegram_api::messages_sponsoredMessages::ID: {
+      auto sponsored_messages =
+          telegram_api::move_object_as<telegram_api::messages_sponsoredMessages>(sponsored_messages_ptr);
+
+      td_->user_manager_->on_get_users(std::move(sponsored_messages->users_), "on_get_news_feed_sponsored_messages");
+      td_->chat_manager_->on_get_chats(std::move(sponsored_messages->chats_), "on_get_news_feed_sponsored_messages");
+
+      for (auto &sponsored_message : sponsored_messages->messages_) {
+        Photo photo = get_photo(td_, std::move(sponsored_message->photo_), DialogId());
+        auto message_text = get_message_text(td_->user_manager_.get(), std::move(sponsored_message->message_),
+                                             std::move(sponsored_message->entities_), true, true, 0, false,
+                                             "on_get_news_feed_sponsored_messages");
+        MessageSelfDestructType ttl;
+        auto content =
+            get_message_content(td_, std::move(message_text), nullptr, std::move(sponsored_message->media_), DialogId(),
+                                G()->unix_time(), true, UserId(), &ttl, nullptr, "on_get_news_feed_sponsored_messages");
+        if (!ttl.is_empty()) {
+          LOG(ERROR) << "Receive sponsored message with " << ttl;
+          continue;
+        }
+        bool is_allowed_content_type = [&] {
+          switch (content->get_type()) {
+            case MessageContentType::Animation:
+            case MessageContentType::Photo:
+            case MessageContentType::Text:
+            case MessageContentType::Video:
+              return true;
+            default:
+              return false;
+          }
+        }();
+        if (!is_allowed_content_type) {
+          LOG(ERROR) << "Receive sponsored message with " << content->get_type();
+          continue;
+        }
+        if (sponsored_message->min_display_duration_ != 0 || sponsored_message->max_display_duration_ != 0) {
+          LOG(ERROR) << "Receive sponsored message with display duration";
+        }
+
+        auto ad_local_id = ++current_local_id_;
+
+        auto ad_info = make_unique<SponsoredContentInfo>();
+        ad_info->random_id_ = sponsored_message->random_id_.as_slice().str();
+        auto is_inserted = news_feed_ad_infos_.emplace(ad_local_id, std::move(ad_info)).second;
+        CHECK(is_inserted);
+        delete_news_feed_ad_info_timeout_.set_timeout_in(ad_local_id, 3600.0);
+
+        ads.messages.emplace_back(
+            ad_local_id, sponsored_message->recommended_, sponsored_message->can_report_, std::move(content),
+            sponsored_message->min_display_duration_, sponsored_message->max_display_duration_,
+            std::move(sponsored_message->url_), std::move(photo), std::move(sponsored_message->title_),
+            std::move(sponsored_message->button_text_), PeerColor(sponsored_message->color_),
+            std::move(sponsored_message->sponsor_info_), std::move(sponsored_message->additional_info_));
+      }
+      ads.messages_between = max(0, sponsored_messages->posts_between_);
+      if ((sponsored_messages->flags_ & telegram_api::messages_sponsoredMessages::FIRST_AFTER_POSTS_MASK) != 0) {
+        ads.messages_before_first = max(0, sponsored_messages->first_after_posts_);
+      } else {
+        ads.messages_before_first = ads.messages_between;
+      }
+      if (sponsored_messages->start_delay_ != 0 || sponsored_messages->between_delay_ != 0) {
+        LOG(ERROR) << "Receive delay for newsfeed sponsored messages";
+      }
+      break;
+    }
+    case telegram_api::messages_sponsoredMessagesEmpty::ID:
+      break;
+    default:
+      UNREACHABLE();
+  }
+
+  for (auto &promise : promises) {
+    promise.set_value(get_news_feed_sponsored_messages_object(ads));
+  }
+}
+
+void SponsoredMessageManager::view_news_feed_sponsored_message(int64 local_id, Promise<Unit> &&promise) {
+  promise.set_value(Unit());
+
+  auto it = news_feed_ad_infos_.find(local_id);
+  if (it == news_feed_ad_infos_.end() || it->second->is_viewed_) {
+    return;
+  }
+
+  it->second->is_viewed_ = true;
+  td_->create_handler<ViewSponsoredMessageQuery>()->send(it->second->random_id_);
+}
+
+void SponsoredMessageManager::click_news_feed_sponsored_message(int64 local_id, bool is_media_click,
+                                                                bool from_fullscreen, Promise<Unit> &&promise) {
+  auto it = news_feed_ad_infos_.find(local_id);
+  if (it == news_feed_ad_infos_.end() || it->second->is_clicked_) {
+    return promise.set_value(Unit());
+  }
+
+  it->second->is_clicked_ = true;
+  td_->create_handler<ClickSponsoredMessageQuery>(std::move(promise))
+      ->send(it->second->random_id_, is_media_click, from_fullscreen);
+}
+
+void SponsoredMessageManager::report_news_feed_sponsored_message(
+    int64 local_id, const string &option_id, Promise<td_api::object_ptr<td_api::ReportSponsoredResult>> &&promise) {
+  auto it = news_feed_ad_infos_.find(local_id);
+  if (it == news_feed_ad_infos_.end()) {
     return promise.set_value(td_api::make_object<td_api::reportSponsoredResultFailed>());
   }
 

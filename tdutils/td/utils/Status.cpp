@@ -20,6 +20,10 @@
 #include <cstring>
 #endif
 
+#if TD_HAVE_OPENSSL
+#include <openssl/err.h>
+#endif
+
 namespace td {
 
 #if TD_PORT_POSIX
@@ -54,6 +58,13 @@ string winerror_to_string(int code) {
     return "Invalid Windows error";
   }
   return error_message.move_as_ok();
+}
+#endif
+
+#if TD_HAVE_OPENSSL
+Status Status::OpensslError(Slice message) {
+  ERR_clear_error();
+  return Error(message);
 }
 #endif
 

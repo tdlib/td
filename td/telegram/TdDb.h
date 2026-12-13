@@ -77,6 +77,7 @@ class TdDb {
     vector<BinlogEvent> to_dialog_manager;
     vector<BinlogEvent> to_message_query_manager;
     vector<BinlogEvent> to_messages_manager;
+    vector<BinlogEvent> to_news_feed_manager;
     vector<BinlogEvent> to_notification_manager;
     vector<BinlogEvent> to_notification_settings_manager;
     vector<BinlogEvent> to_poll_manager;

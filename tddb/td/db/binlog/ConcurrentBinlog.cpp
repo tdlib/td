@@ -78,7 +78,7 @@ class BinlogActor final : public Actor {
   }
 
   void change_key(DbKey db_key, Promise<> promise) {
-    binlog_->change_key(std::move(db_key));
+    TRY_STATUS_PROMISE(promise, binlog_->change_key(std::move(db_key)));
     promise.set_value(Unit());
   }
 

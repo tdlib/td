@@ -911,6 +911,9 @@ static Result<td_api::object_ptr<td_api::identityDocument>> get_identity_documen
   if (value.selfie.file_id.is_valid()) {
     selfie = get_dated_file_object(file_manager, value.selfie);
   }
+  if (front_side == nullptr) {
+    return Status::Error(400, "Identity document has no front side");
+  }
 
   auto data_copy = value.data;
   auto r_value = json_decode(data_copy);

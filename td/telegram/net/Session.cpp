@@ -155,7 +155,7 @@ class GenAuthKeyActor final : public Actor {
   Semaphore &get_handshake_semaphore() {
     auto old_context = set_context(std::make_shared<ActorContext>());
     auto old_tag = set_tag(string());
-    init_thread_local<Semaphore>(semaphore_, 50);
+    init_thread_local<Semaphore>(semaphore_, 200);
     set_context(std::move(old_context));
     set_tag(std::move(old_tag));
     return *semaphore_;
@@ -1465,7 +1465,9 @@ void Session::create_gen_auth_key_actor(HandshakeId handshake_id) {
 
   info.actor_ = create_actor<detail::GenAuthKeyActor>(
       PSLICE() << get_name() << "::GenAuthKey", get_name(), std::move(info.handshake_),
-      td::make_unique<AuthKeyHandshakeContext>(DhCache::instance(), shared_auth_data_->public_rsa_key()),
+      // primes received from CDN DCs must not be persisted
+      td::make_unique<AuthKeyHandshakeContext>(is_cdn_ ? DhCache::read_only_instance() : DhCache::instance(),
+                                               shared_auth_data_->public_rsa_key()),
       PromiseCreator::lambda(
           [actor_id = actor_id(this), guard = callback_](Result<unique_ptr<mtproto::RawConnection>> r_connection) {
             if (r_connection.is_error()) {

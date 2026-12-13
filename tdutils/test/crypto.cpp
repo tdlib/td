@@ -467,5 +467,5 @@ TEST(Crypto, rsa) {
   auto value = td::rand_string('a', 'z', 200);
   auto encrypted_value = td::rsa_encrypt_pkcs1_oaep(rsa_public_key, value).move_as_ok();
   auto decrypted_value = td::rsa_decrypt_pkcs1_oaep(rsa_private_key, encrypted_value.as_slice()).move_as_ok();
-  ASSERT_TRUE(decrypted_value.as_slice().truncate(value.size()) == value);
+  ASSERT_TRUE(decrypted_value.as_slice() == value);
 }

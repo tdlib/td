@@ -49,7 +49,7 @@ class CreateActorBench final : public td::Benchmark {
   td::unique_ptr<td::ConcurrentScheduler> scheduler_;
 
   void start_up() final {
-    scheduler_ = td::make_unique<td::ConcurrentScheduler>(0, 0);
+    scheduler_ = td::make_unique<td::ConcurrentScheduler>(0);
     scheduler_->start();
   }
 
@@ -141,7 +141,7 @@ class RingBench final : public td::Benchmark {
   }
 
   void start_up() final {
-    scheduler_ = td::make_unique<td::ConcurrentScheduler>(thread_n_, 0);
+    scheduler_ = td::make_unique<td::ConcurrentScheduler>(thread_n_);
 
     actor_array_ = td::vector<td::ActorId<PassActor>>(actor_n_);
     for (int i = 0; i < actor_n_; i++) {
@@ -296,7 +296,7 @@ class QueryBench final : public td::Benchmark {
   };
 
   void start_up() final {
-    scheduler_ = td::make_unique<td::ConcurrentScheduler>(0, 0);
+    scheduler_ = td::make_unique<td::ConcurrentScheduler>(0);
 
     server_ = scheduler_->create_actor_unsafe<ServerActor>(0, "Server");
     scheduler_->start();

@@ -115,7 +115,7 @@ class Binlog {
   double need_flush_since() const {
     return need_flush_since_;
   }
-  void change_key(DbKey new_db_key);
+  Status change_key(DbKey new_db_key) TD_WARN_UNUSED_RESULT;
 
   Status close(bool need_sync = true) TD_WARN_UNUSED_RESULT;
   void close(Promise<> promise);
@@ -170,7 +170,7 @@ class Binlog {
   void do_add_event(BinlogEvent &&event);
   void do_event(BinlogEvent &&event);
   Status load_binlog(const Callback &callback, const Callback &debug_callback = Callback()) TD_WARN_UNUSED_RESULT;
-  void do_reindex();
+  Status do_reindex() TD_WARN_UNUSED_RESULT;
 
   void update_encryption(Slice key, Slice iv);
   void reset_encryption();

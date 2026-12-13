@@ -33,6 +33,10 @@ class FileFd {
   enum PrivateFlags : int32 { WinStat = 128 };
 
   static Result<FileFd> open(CSlice filepath, int32 flags, int32 mode = 0600) TD_WARN_UNUSED_RESULT;
+
+  // opens the file and locks it for writing
+  static Result<FileFd> open_locked(const string &path, int32 flags, int32 max_tries) TD_WARN_UNUSED_RESULT;
+
   static FileFd from_native_fd(NativeFd fd) TD_WARN_UNUSED_RESULT;
 
   Result<size_t> write(Slice slice) TD_WARN_UNUSED_RESULT;
@@ -73,6 +77,8 @@ class FileFd {
   unique_ptr<detail::FileFdImpl> impl_;
 
   explicit FileFd(unique_ptr<detail::FileFdImpl> impl);
+
+  Status do_lock(LockFlags flags, const string &path, int32 max_tries) TD_WARN_UNUSED_RESULT;
 };
 
 }  // namespace td

@@ -194,6 +194,10 @@ class Status {
   }
 #endif
 
+#if TD_HAVE_OPENSSL
+  static Status OpensslError(Slice message) TD_WARN_UNUSED_RESULT;
+#endif
+
   template <int Code>
   static Status Error() {
     static Status status(true, ErrorType::General, Code, "");

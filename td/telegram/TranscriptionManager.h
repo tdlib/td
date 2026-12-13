@@ -8,6 +8,7 @@
 
 #include "td/telegram/DialogId.h"
 #include "td/telegram/files/FileId.h"
+#include "td/telegram/files/FileSourceId.h"
 #include "td/telegram/files/FileUploadId.h"
 #include "td/telegram/MessageContentType.h"
 #include "td/telegram/MessageFullId.h"
@@ -60,6 +61,16 @@ class TranscriptionManager final : public Actor {
 
   void get_speech_recognition_languages(DialogId dialog_id,
                                         Promise<td_api::object_ptr<td_api::speechRecognitionLanguages>> &&promise);
+
+  void get_speech_recognition_models(int32 version,
+                                     Promise<td_api::object_ptr<td_api::speechRecognitionModels>> &&promise);
+
+  td_api::object_ptr<td_api::speechRecognitionModels> get_speech_recognition_models_object(
+      int32 version, vector<telegram_api::object_ptr<telegram_api::transcriptionModel>> &&models);
+
+  void reload_speech_recognition_models(int32 version, Promise<Unit> &&promise);
+
+  FileSourceId get_speech_recognition_models_file_source_id(int32 version);
 
   void on_update_transcribed_audio(telegram_api::object_ptr<telegram_api::updateTranscribedAudio> &&update);
 
@@ -164,6 +175,9 @@ class TranscriptionManager final : public Actor {
     Promise<td_api::object_ptr<td_api::text>> promise_;
   };
   FlatHashMap<FileUploadId, AudioFileTranscription, FileUploadIdHash> audio_file_transcriptions_;
+
+  FlatHashMap<int32, FileSourceId> speech_recognition_models_file_source_ids_;
+  FlatHashMap<int32, vector<FileId>> speech_recognition_models_registered_file_ids_;
 };
 
 }  // namespace td

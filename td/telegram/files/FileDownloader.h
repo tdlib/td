@@ -125,7 +125,7 @@ class FileDownloader final : public FileLoaderActor {
 
   Result<size_t> process_part(Part part, NetQueryPtr net_query) TD_WARN_UNUSED_RESULT;
 
-  void add_hash_info(const std::vector<telegram_api::object_ptr<telegram_api::fileHash>> &hashes);
+  Status add_hash_info(const std::vector<telegram_api::object_ptr<telegram_api::fileHash>> &hashes);
 
   void try_release_fd();
 

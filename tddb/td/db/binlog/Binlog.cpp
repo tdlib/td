@@ -101,6 +101,7 @@ class BinlogReader {
     input_ = input;
     is_encrypted_ = is_encrypted;
     expected_size_ = expected_size;
+    state_ = State::ReadLength;  // the input is always changed at an event boundary
   }
 
   ChainBufferReader *input() {
@@ -159,6 +160,39 @@ class BinlogReader {
   bool is_encrypted_{false};
 };
 
+// checks whether the file contains an unencrypted AesCtrEncryption event at the given offset
+// returns 1 if the event is found, -1 if the file ends with a partially written event and 0 otherwise
+static int find_unencrypted_encryption_event(const FileFd &fd, int64 offset) {
+  constexpr size_t PREFIX_SIZE = 4 + 8 + 4;  // size, identifier and type of the event
+  char prefix[PREFIX_SIZE];
+  auto r_size = fd.pread(MutableSlice(prefix, PREFIX_SIZE), offset);
+  if (r_size.is_error() || r_size.ok() == 0) {
+    return 0;
+  }
+  if (r_size.ok() < PREFIX_SIZE) {
+    return -1;
+  }
+  TlParser parser(Slice(prefix, PREFIX_SIZE));
+  auto size = static_cast<size_t>(parser.fetch_int());
+  parser.fetch_long();
+  auto type = parser.fetch_int();
+  if (type != BinlogEvent::ServiceTypes::AesCtrEncryption || size < BinlogEvent::MIN_SIZE ||
+      size > BinlogEvent::MAX_SIZE || size % 4 != 0) {
+    return 0;
+  }
+  string raw_event(size, '\0');
+  r_size = fd.pread(raw_event, offset);
+  if (r_size.is_error()) {
+    return 0;
+  }
+  if (r_size.ok() < size) {
+    return -1;
+  }
+  BinlogEvent event;
+  event.init(std::move(raw_event));
+  return event.validate().is_ok() ? 1 : 0;
+}
+
 static int64 file_size(CSlice path) {
   auto r_stat = stat(path);
   if (r_stat.is_error()) {
@@ -177,9 +211,7 @@ Binlog::~Binlog() {
 }
 
 Result<FileFd> Binlog::open_binlog(const string &path, int32 flags) {
-  TRY_RESULT(fd, FileFd::open(path, flags));
-  TRY_STATUS(fd.lock(FileFd::LockFlags::Write, path, 100));
-  return std::move(fd);
+  return FileFd::open_locked(path, flags, 100);
 }
 
 Status Binlog::init(string path, const Callback &callback, DbKey db_key, DbKey old_db_key, int32 dummy,
@@ -220,7 +252,16 @@ Status Binlog::init(string path, const Callback &callback, DbKey db_key, DbKey o
 
   if ((!db_key_.is_empty() && !db_key_used_) || (db_key_.is_empty() && encryption_type_ != EncryptionType::None)) {
     aes_ctr_key_salt_ = string();
-    do_reindex();
+    status = do_reindex();
+    if (status.is_error()) {
+      close().ignore();
+      return status;
+    }
+  } else if (encryption_type_ == EncryptionType::AesCtr) {
+    // the new encryption event must be written unencrypted
+    encryption_type_ = EncryptionType::None;
+    update_write_encryption();
+    reset_encryption();
   }
 
   info_.is_opened = true;
@@ -250,7 +291,7 @@ void Binlog::add_event(BinlogEvent &&event) {
     if (need_reindex(50000, 5) || need_reindex(100000, 4) || need_reindex(300000, 3) || need_reindex(500000, 2)) {
       LOG(INFO) << tag("fd_size", format::as_size(fd_size))
                 << tag("total events size", format::as_size(processor_->total_raw_events_size()));
-      do_reindex();
+      do_reindex().ignore();
     }
   }
 }
@@ -292,8 +333,9 @@ Status Binlog::close(bool need_sync) {
     flush("close");
   }
 
-  fd_.lock(FileFd::LockFlags::Unlock, path_, 1).ensure();
+  fd_.lock(FileFd::LockFlags::Unlock, string(), 1).ensure();
   fd_.close();
+  FileFd::remove_local_lock(path_);
   path_.clear();
   info_.is_opened = false;
   need_sync_ = false;
@@ -305,10 +347,17 @@ void Binlog::close(Promise<> promise) {
   promise.set_value({});
 }
 
-void Binlog::change_key(DbKey new_db_key) {
+Status Binlog::change_key(DbKey new_db_key) {
+  auto old_db_key = std::move(db_key_);
+  auto old_aes_ctr_key_salt = std::move(aes_ctr_key_salt_);
   db_key_ = std::move(new_db_key);
   aes_ctr_key_salt_ = string();
-  do_reindex();
+  auto status = do_reindex();
+  if (status.is_error()) {
+    db_key_ = std::move(old_db_key);
+    aes_ctr_key_salt_ = std::move(old_aes_ctr_key_salt);
+  }
+  return status;
 }
 
 Status Binlog::close_and_destroy() {
@@ -347,7 +396,8 @@ void Binlog::do_event(BinlogEvent &&event) {
       LOG_CHECK(event_parser.get_error() == nullptr) << event_parser.get_status();
 
       string key;
-      if (aes_ctr_key_salt_ == encryption_event.key_salt_) {
+      bool is_known_key = aes_ctr_key_salt_ == encryption_event.key_salt_;
+      if (is_known_key) {
         key = as_slice(aes_ctr_key_).str();
       } else if (!db_key_.is_empty()) {
         key = encryption_event.generate_key(db_key_);
@@ -363,23 +413,24 @@ void Binlog::do_event(BinlogEvent &&event) {
         } else {
           info_.wrong_password = true;
         }
-      } else {
+      } else if (!is_known_key) {
+        // the known key could have been generated from the old database key
         db_key_used_ = true;
       }
 
       encryption_type_ = EncryptionType::AesCtr;
 
       aes_ctr_key_salt_ = encryption_event.key_salt_;
-      update_encryption(key, encryption_event.iv_);
 
       if (state_ == State::Load) {
+        update_encryption(key, encryption_event.iv_);
         update_read_encryption();
         LOG(INFO) << "Load: init encryption";
       } else {
-        CHECK(state_ == State::Reindex);
+        // the event is written unencrypted; flush it before the write state is changed
         flush("do_event");
+        update_encryption(key, encryption_event.iv_);
         update_write_encryption();
-        //LOG(INFO) << format::cond(state_ == State::Run, "Run", "Reindex") << ": init encryption";
       }
     }
   }
@@ -518,10 +569,37 @@ Status Binlog::load_binlog(const Callback &callback, const Callback &debug_callb
 
   fd_.get_poll_info().add_flags(PollFlags::Read());
   info_.wrong_password = false;
+  // an unencrypted AesCtrEncryption event starts a new keystream; it is decrypted to garbage, so it is checked for only
+  // if the next encrypted event can't be read
+  // returns 1 if a new keystream is started, -1 if the file ends with a partially written event and 0 otherwise
+  auto start_new_keystream = [&] {
+    if (encryption_type_ != EncryptionType::AesCtr) {
+      return 0;
+    }
+    auto result = detail::find_unencrypted_encryption_event(fd_, reader.offset());
+    if (result <= 0) {
+      return result;
+    }
+    fd_.seek(reader.offset()).ensure();
+    buffer_writer_ = ChainBufferWriter();
+    buffer_reader_ = buffer_writer_.extract_reader();
+    fd_.set_input_writer(&buffer_writer_);
+    fd_.get_poll_info().add_flags(PollFlags::Read());
+    encryption_type_ = EncryptionType::None;
+    update_read_encryption();
+    return 1;
+  };
   while (true) {
     BinlogEvent event;
     auto r_need_size = reader.read_next(&event);
     if (r_need_size.is_error()) {
+      auto result = start_new_keystream();
+      if (result > 0) {
+        continue;
+      }
+      if (result < 0) {
+        break;
+      }
       if (r_need_size.error().code() == -2) {
         auto old_size = detail::file_size(path_);
         auto offset = reader.offset();
@@ -554,6 +632,9 @@ Status Binlog::load_binlog(const Callback &callback, const Callback &debug_callb
         byte_flow_source_.wakeup();
       }
       if (reader.input()->size() < need_size) {
+        if (start_new_keystream() > 0) {
+          continue;
+        }
         break;
       }
     }
@@ -630,7 +711,7 @@ void Binlog::reset_encryption() {
       BinlogDebugInfo{__FILE__, __LINE__}));
 }
 
-void Binlog::do_reindex() {
+Status Binlog::do_reindex() {
   flush_events_buffer(true);
   // start reindex
   CHECK(state_ == State::Run);
@@ -648,7 +729,7 @@ void Binlog::do_reindex() {
   auto r_opened_file = open_binlog(new_path, FileFd::Flags::Write | FileFd::Flags::Create | FileFd::Truncate);
   if (r_opened_file.is_error()) {
     LOG(ERROR) << "Can't open new binlog for regenerate: " << r_opened_file.error();
-    return;
+    return r_opened_file.move_as_error();
   }
   auto old_fd = std::move(fd_);  // can't close fd_ now, because it will release file lock
   fd_ = BufferedFdBase<FileFd>(r_opened_file.move_as_ok());
@@ -677,6 +758,7 @@ void Binlog::do_reindex() {
   // finish_reindex
   auto status = unlink(path_);
   LOG_IF(FATAL, status.is_error()) << "Failed to unlink old binlog: " << status;
+  old_fd.lock(FileFd::LockFlags::Unlock, string(), 1).ignore();
   old_fd.close();  // now we can close old file and release the system lock
   status = rename(new_path, path_);
   FileFd::remove_local_lock(new_path);  // now we can release local lock for temporary file
@@ -722,6 +804,7 @@ void Binlog::do_reindex() {
     aes_ctr_state_ = aes_xcode_byte_flow_.move_aes_ctr_state();
   }
   update_write_encryption();
+  return Status::OK();
 }
 
 string Binlog::debug_get_binlog_data(int64 begin_offset, int64 end_offset) {
@@ -745,6 +828,7 @@ string Binlog::debug_get_binlog_data(int64 begin_offset, int64 end_offset) {
 
   fd_.lock(FileFd::LockFlags::Unlock, path_, 1).ignore();
   SCOPE_EXIT {
+    fd.close();
     fd_.lock(FileFd::LockFlags::Write, path_, 1).ensure();
   };
   auto expected_data_length = narrow_cast<size_t>(end_offset - begin_offset);

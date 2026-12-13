@@ -10,6 +10,7 @@
 #include "td/telegram/AttachMenuManager.h"
 #include "td/telegram/BackgroundManager.h"
 #include "td/telegram/BotInfoManager.h"
+#include "td/telegram/CallManager.h"
 #include "td/telegram/ChannelId.h"
 #include "td/telegram/ChatId.h"
 #include "td/telegram/ChatManager.h"
@@ -30,6 +31,7 @@
 #include "td/telegram/StoryFullId.h"
 #include "td/telegram/StoryManager.h"
 #include "td/telegram/Td.h"
+#include "td/telegram/TranscriptionManager.h"
 #include "td/telegram/UserId.h"
 #include "td/telegram/UserManager.h"
 #include "td/telegram/WebAppManager.h"
@@ -97,7 +99,9 @@ void FileReferenceManager::store_file_source(FileSourceId file_source_id, Storer
                           },
                           [&](const FileSourceRichMessage &source) { td::store(source.message_full_id, storer); },
                           [&](const FileSourceWelcomeMessages &source) { td::store(source.dialog_id, storer); },
-                          [&](const FileSourceCommunityFull &source) { td::store(source.community_id, storer); }));
+                          [&](const FileSourceCommunityFull &source) { td::store(source.community_id, storer); },
+                          [&](const FileSourceCallPacketRecoveryModel &source) { td::store(source.version, storer); },
+                          [&](const FileSourceSpeechRecognitionModels &source) { td::store(source.version, storer); }));
 }
 
 template <class ParserT>
@@ -246,6 +250,16 @@ FileSourceId FileReferenceManager::parse_file_source(Td *td, ParserT &parser) {
       CommunityId community_id;
       td::parse(community_id, parser);
       return td->community_manager_->get_community_full_file_source_id(community_id);
+    }
+    case 28: {
+      int32 version;
+      td::parse(version, parser);
+      return td->call_manager_->get_call_packet_recovery_model_file_source_id(version);
+    }
+    case 29: {
+      int32 version;
+      td::parse(version, parser);
+      return td->transcription_manager_->get_speech_recognition_models_file_source_id(version);
     }
     default:
       parser.set_error("Invalid type in FileSource");

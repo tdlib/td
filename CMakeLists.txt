@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.10 FATAL_ERROR)
 
-project(TDLib VERSION 1.8.70 LANGUAGES CXX C)
+project(TDLib VERSION 1.8.72 LANGUAGES CXX C)
 
 if (NOT DEFINED CMAKE_MODULE_PATH)
   set(CMAKE_MODULE_PATH "")
@@ -81,15 +81,17 @@ if (EMSCRIPTEN)
   set(ZLIB_LIBRARIES)
   set(ZLIB_INCLUDE_DIR)
 
-  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -s ALLOW_MEMORY_GROWTH=1 -s MEMFS_APPEND_TO_TYPED_ARRAYS=1 -s USE_ZLIB=1 -s MODULARIZE=1 \
-    -s EXPORT_NAME=\"'createTdwebModule'\" -s WEBSOCKET_URL=\"'wss:#'\" -s EXPORTED_RUNTIME_METHODS=\"['FS','cwrap']\" -lidbfs.js -lworkerfs.js")
-  set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -s ALLOW_MEMORY_GROWTH=1 -s MEMFS_APPEND_TO_TYPED_ARRAYS=1 -s USE_ZLIB=1 -s MODULARIZE=1 \
-    -s EXPORT_NAME=\"'createTdwebModule'\" -s WEBSOCKET_URL=\"'wss:#'\" -s EXPORTED_RUNTIME_METHODS=\"['FS','cwrap']\" -lidbfs.js -lworkerfs.js")
-  set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -s DEMANGLE_SUPPORT=1 -s ASSERTIONS=1")
-  set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG} -s DEMANGLE_SUPPORT=1 -s ASSERTIONS=1")
+  set(TD_EMSCRIPTEN_FLAGS "-s ALLOW_MEMORY_GROWTH=1 -s USE_ZLIB=1 -s MODULARIZE=1 -s EXPORT_NAME=\"'createTdwebModule'\" \
+    -s WEBSOCKET_URL=\"'wss:#'\" -s EXPORTED_RUNTIME_METHODS=\"['FS','IDBFS','WORKERFS','cwrap']\" -lidbfs.js -lworkerfs.js")
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} ${TD_EMSCRIPTEN_FLAGS}")
+  set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} ${TD_EMSCRIPTEN_FLAGS}")
+  set(CMAKE_CXX_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG} -s ASSERTIONS=1")
+  set(CMAKE_C_FLAGS_DEBUG "${CMAKE_C_FLAGS_DEBUG} -s ASSERTIONS=1")
+  set(CMAKE_CXX_FLAGS_MINSIZEREL "${CMAKE_CXX_FLAGS_MINSIZEREL} -Oz")
+  set(CMAKE_C_FLAGS_MINSIZEREL "${CMAKE_C_FLAGS_MINSIZEREL} -Oz")
 
   set(TD_EMSCRIPTEN td_wasm)
-  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -s WASM=1 --post-js ${CMAKE_CURRENT_SOURCE_DIR}/post.js")
+  set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -s WASM=1")
   set(CMAKE_C_FLAGS "${CMAKE_C_FLAGS} -s WASM=1")
 endif()
 
@@ -348,6 +350,7 @@ set(TDLIB_SOURCE_PART1
   td/telegram/ActiveStoryState.cpp
   td/telegram/AffiliateType.cpp
   td/telegram/AgeVerificationParameters.cpp
+  td/telegram/AiComposeStyle.cpp
   td/telegram/AiComposeTone.cpp
   td/telegram/AiComposeToneExample.cpp
   td/telegram/AlarmManager.cpp
@@ -370,6 +373,7 @@ set(TDLIB_SOURCE_PART1
   td/telegram/BotCommandScope.cpp
   td/telegram/BotInfoManager.cpp
   td/telegram/BotMenuButton.cpp
+  td/telegram/BotProfileWidget.cpp
   td/telegram/BotQueries.cpp
   td/telegram/BotRecommendationManager.cpp
   td/telegram/BotVerification.cpp
@@ -566,6 +570,8 @@ set(TDLIB_SOURCE_PART2
   td/telegram/net/SessionProxy.cpp
   td/telegram/net/WebProxyManager.cpp
   td/telegram/NewPasswordState.cpp
+  td/telegram/NewsFeedAction.cpp
+  td/telegram/NewsFeedManager.cpp
   td/telegram/NotificationGroupInfo.cpp
   td/telegram/NotificationGroupType.cpp
   td/telegram/NotificationManager.cpp
@@ -733,6 +739,7 @@ set(TDLIB_SOURCE_PART2
   td/telegram/AffectedHistory.h
   td/telegram/AffiliateType.h
   td/telegram/AgeVerificationParameters.h
+  td/telegram/AiComposeStyle.h
   td/telegram/AiComposeTone.h
   td/telegram/AiComposeToneExample.h
   td/telegram/AlarmManager.h
@@ -759,6 +766,7 @@ set(TDLIB_SOURCE_PART2
   td/telegram/BotCommandScope.h
   td/telegram/BotInfoManager.h
   td/telegram/BotMenuButton.h
+  td/telegram/BotProfileWidget.h
   td/telegram/BotQueries.h
   td/telegram/BotRecommendationManager.h
   td/telegram/BusinessAwayMessage.h
@@ -996,6 +1004,8 @@ set(TDLIB_SOURCE_PART2
   td/telegram/net/TempAuthKeyWatchdog.h
   td/telegram/net/WebProxyManager.h
   td/telegram/NewPasswordState.h
+  td/telegram/NewsFeedAction.h
+  td/telegram/NewsFeedManager.h
   td/telegram/Notification.h
   td/telegram/NotificationGroupFromDatabase.h
   td/telegram/NotificationGroupId.h
@@ -1191,6 +1201,7 @@ set(TDLIB_SOURCE_PART2
   td/telegram/WidgetManager.h
 
   td/telegram/AgeVerificationParameters.hpp
+  td/telegram/AiComposeStyle.hpp
   td/telegram/AiComposeTone.hpp
   td/telegram/AiComposeToneExample.hpp
   td/telegram/AnimationsManager.hpp
@@ -1199,6 +1210,7 @@ set(TDLIB_SOURCE_PART2
   td/telegram/BackgroundInfo.hpp
   td/telegram/BackgroundType.hpp
   td/telegram/Birthdate.hpp
+  td/telegram/BotProfileWidget.hpp
   td/telegram/BotVerification.hpp
   td/telegram/BotVerifierSettings.hpp
   td/telegram/BusinessAwayMessage.hpp

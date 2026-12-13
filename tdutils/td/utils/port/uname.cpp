@@ -24,6 +24,10 @@
 #include <cstdlib>
 
 #include <emscripten.h>
+
+#ifdef EM_JS_DEPS
+EM_JS_DEPS(td_uname, "$lengthBytesUTF8,$stringToUTF8,malloc");
+#endif
 #else
 #if TD_DARWIN
 #include <sys/sysctl.h>

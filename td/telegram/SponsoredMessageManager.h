@@ -63,6 +63,17 @@ class SponsoredMessageManager final : public Actor {
   void report_video_advertisement(int64 local_id, const string &option_id,
                                   Promise<td_api::object_ptr<td_api::ReportSponsoredResult>> &&promise);
 
+  void get_news_feed_sponsored_messages(bool for_recommendations,
+                                        Promise<td_api::object_ptr<td_api::newsfeedSponsoredMessages>> &&promise);
+
+  void view_news_feed_sponsored_message(int64 local_id, Promise<Unit> &&promise);
+
+  void click_news_feed_sponsored_message(int64 local_id, bool is_media_click, bool from_fullscreen,
+                                         Promise<Unit> &&promise);
+
+  void report_news_feed_sponsored_message(int64 local_id, const string &option_id,
+                                          Promise<td_api::object_ptr<td_api::ReportSponsoredResult>> &&promise);
+
  private:
   struct SponsoredContentInfo;
   struct SponsoredMessage;
@@ -70,6 +81,7 @@ class SponsoredMessageManager final : public Actor {
   struct SponsoredDialog;
   struct SponsoredDialogs;
   struct VideoSponsoredMessages;
+  struct NewsFeedSponsoredMessages;
 
   void tear_down() final;
 
@@ -80,11 +92,15 @@ class SponsoredMessageManager final : public Actor {
 
   static void on_delete_cached_sponsored_videos_timeout_callback(void *sponsored_message_manager_ptr, int64 local_id);
 
+  static void on_delete_news_feed_ad_info_timeout_callback(void *sponsored_message_manager_ptr, int64 local_id);
+
   void delete_cached_sponsored_messages(DialogId dialog_id);
 
   void delete_cached_sponsored_dialogs(int64 local_id);
 
   void delete_cached_sponsored_videos(int64 local_id);
+
+  void delete_news_feed_ad_info(int64 local_id);
 
   td_api::object_ptr<td_api::advertisementSponsor> get_advertisement_sponsor_object(
       const SponsoredMessage &sponsored_message) const;
@@ -106,6 +122,9 @@ class SponsoredMessageManager final : public Actor {
   td_api::object_ptr<td_api::videoMessageAdvertisements> get_video_message_advertisements_object(
       const VideoSponsoredMessages &sponsored_messages) const;
 
+  td_api::object_ptr<td_api::newsfeedSponsoredMessages> get_news_feed_sponsored_messages_object(
+      const NewsFeedSponsoredMessages &sponsored_messages) const;
+
   void on_get_dialog_sponsored_messages(
       DialogId dialog_id, Result<telegram_api::object_ptr<telegram_api::messages_SponsoredMessages>> &&result);
 
@@ -115,6 +134,9 @@ class SponsoredMessageManager final : public Actor {
   void on_get_video_sponsored_messages(
       MessageFullId message_full_id,
       Result<telegram_api::object_ptr<telegram_api::messages_SponsoredMessages>> &&result);
+
+  void on_get_news_feed_sponsored_messages(
+      bool for_recommendations, Result<telegram_api::object_ptr<telegram_api::messages_SponsoredMessages>> &&result);
 
   FlatHashMap<DialogId, unique_ptr<DialogSponsoredMessages>, DialogIdHash> dialog_sponsored_messages_;
 
@@ -126,6 +148,9 @@ class SponsoredMessageManager final : public Actor {
   FlatHashMap<int64, MessageFullId> local_id_to_message_full_id_;
   FlatHashMap<int64, unique_ptr<SponsoredContentInfo>> video_ad_infos_;
 
+  vector<Promise<td_api::object_ptr<td_api::newsfeedSponsoredMessages>>> news_feed_sponsored_messages_queries_[2];
+  FlatHashMap<int64, unique_ptr<SponsoredContentInfo>> news_feed_ad_infos_;
+
   MessageId current_sponsored_message_id_ = MessageId::max();
 
   int64 current_local_id_ = 0;
@@ -135,6 +160,8 @@ class SponsoredMessageManager final : public Actor {
   MultiTimeout delete_cached_sponsored_dialogs_timeout_{"DeleteCachedSponsoredDialogsTimeout"};
 
   MultiTimeout delete_cached_sponsored_videos_timeout_{"DeleteCachedSponsoredVideosTimeout"};
+
+  MultiTimeout delete_news_feed_ad_info_timeout_{"DeleteNewsFeedAdInfoTimeout"};
 
   Td *td_;
   ActorShared<> parent_;

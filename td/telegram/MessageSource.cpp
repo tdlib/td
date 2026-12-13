@@ -32,6 +32,10 @@ StringBuilder &operator<<(StringBuilder &string_builder, MessageSource source) {
       return string_builder << "Notification";
     case MessageSource::Screenshot:
       return string_builder << "Screenshot";
+    case MessageSource::NewsFeed:
+      return string_builder << "Newsfeed";
+    case MessageSource::Story:
+      return string_builder << "Story";
     case MessageSource::Other:
       return string_builder << "Other";
     default:
@@ -64,6 +68,10 @@ MessageSource get_message_source(const td_api::object_ptr<td_api::MessageSource>
       return MessageSource::Notification;
     case td_api::messageSourceScreenshot::ID:
       return MessageSource::Screenshot;
+    case td_api::messageSourceNewsfeed::ID:
+      return MessageSource::NewsFeed;
+    case td_api::messageSourceStory::ID:
+      return MessageSource::Story;
     case td_api::messageSourceOther::ID:
       return MessageSource::Other;
     default:

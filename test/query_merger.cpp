@@ -88,7 +88,7 @@ class TestQueryMerger final : public td::Actor {
 };
 
 TEST(QueryMerger, stress) {
-  td::ConcurrentScheduler sched(0, 0);
+  td::ConcurrentScheduler sched(0);
   sched.create_actor_unsafe<TestQueryMerger>(0, "TestQueryMerger").release();
   sched.start();
   while (sched.run_main(10)) {

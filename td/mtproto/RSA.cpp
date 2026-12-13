@@ -41,7 +41,7 @@ Result<RSA> RSA::from_pem_public_key(Slice pem) {
   auto *bio =
       BIO_new_mem_buf(const_cast<void *>(static_cast<const void *>(pem.ubegin())), narrow_cast<int32>(pem.size()));
   if (bio == nullptr) {
-    return Status::Error("Cannot create BIO");
+    return Status::OpensslError("Cannot create BIO");
   }
   SCOPE_EXIT {
     BIO_free(bio);
@@ -53,7 +53,7 @@ Result<RSA> RSA::from_pem_public_key(Slice pem) {
   auto rsa = PEM_read_bio_RSAPublicKey(bio, nullptr, nullptr, nullptr);
 #endif
   if (rsa == nullptr) {
-    return Status::Error("Error while reading RSA public key");
+    return Status::OpensslError("Error while reading RSA public key");
   }
   SCOPE_EXIT {
 #if OPENSSL_VERSION_NUMBER >= 0x30000000L && !defined(LIBRESSL_VERSION_NUMBER)
@@ -65,14 +65,14 @@ Result<RSA> RSA::from_pem_public_key(Slice pem) {
 
 #if OPENSSL_VERSION_NUMBER >= 0x30000000L && !defined(LIBRESSL_VERSION_NUMBER)
   if (!EVP_PKEY_is_a(rsa, "RSA")) {
-    return Status::Error("Key is not an RSA key");
+    return Status::OpensslError("Key is not an RSA key");
   }
   if (EVP_PKEY_size(rsa) != 256) {
-    return Status::Error("EVP_PKEY_size != 256");
+    return Status::OpensslError("EVP_PKEY_size != 256");
   }
 #else
   if (RSA_size(rsa) != 256) {
-    return Status::Error("RSA_size != 256");
+    return Status::OpensslError("RSA_size != 256");
   }
 #endif
 
@@ -101,7 +101,7 @@ Result<RSA> RSA::from_pem_public_key(Slice pem) {
   auto n = static_cast<void *>(BN_dup(n_num));
   auto e = static_cast<void *>(BN_dup(e_num));
   if (n == nullptr || e == nullptr) {
-    return Status::Error("Cannot dup BIGNUM");
+    return Status::OpensslError("Cannot dup BIGNUM");
   }
 #endif
 

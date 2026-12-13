@@ -74,6 +74,10 @@ Result<bool> FileDownloader::should_restart_part(Part part, const NetQueryPtr &n
   switch (narrow_cast<QueryType>(UniqueId::extract_key(net_query->id()))) {
     case QueryType::Default: {
       if (net_query->ok_tl_constructor() == telegram_api::upload_fileCdnRedirect::ID) {
+        if (!encryption_key_.empty()) {
+          return Status::Error("Can't download already encrypted files from CDN");
+        }
+
         TRY_RESULT(file_base, fetch_result<telegram_api::upload_getFile>(net_query->ok()));
         CHECK(file_base->get_id() == telegram_api::upload_fileCdnRedirect::ID);
         auto file = move_tl_object_as<telegram_api::upload_fileCdnRedirect>(file_base);
@@ -94,7 +98,7 @@ Result<bool> FileDownloader::should_restart_part(Part part, const NetQueryPtr &n
         cdn_dc_id_ = DcId::external(file->dc_id_);
         cdn_encryption_key_ = file->encryption_key_.as_slice().str();
         cdn_encryption_iv_ = file->encryption_iv_.as_slice().str();
-        add_hash_info(file->file_hashes_);
+        TRY_STATUS(add_hash_info(file->file_hashes_));
         if (cdn_encryption_iv_.size() != 16 || cdn_encryption_key_.size() != 32) {
           return Status::Error("Wrong CTR key or IV size");
         }
@@ -105,7 +109,7 @@ Result<bool> FileDownloader::should_restart_part(Part part, const NetQueryPtr &n
     }
     case QueryType::ReuploadCDN: {
       TRY_RESULT(file_hashes, fetch_result<telegram_api::upload_reuploadCdnFile>(net_query->ok()));
-      add_hash_info(file_hashes);
+      TRY_STATUS(add_hash_info(file_hashes));
       LOG(DEBUG) << "Part " << part.id << " was reuploaded to CDN";
       return true;
     }
@@ -154,7 +158,7 @@ Result<NetQueryPtr> FileDownloader::start_part(Part part, int32 part_count, int6
     bool cdn_supported = false;
 #if !TD_EMSCRIPTEN
     // CDN is supported, unless we use domains instead of IPs from a browser
-    if (streaming_offset == 0) {
+    if (streaming_offset == 0 && encryption_key_.empty()) {
       cdn_supported = true;
     }
 #endif
@@ -242,6 +246,9 @@ Result<size_t> FileDownloader::process_part(Part part, NetQueryPtr net_query) {
 
   auto padded_size = part.size;
   if (encryption_key_.is_secret()) {
+    if ((bytes.size() & 15) != 0) {
+      return Status::Error("Part size must be divisible by 16");
+    }
     padded_size = (part.size + 15) & ~15;
   }
   if (bytes.size() > padded_size) {
@@ -322,8 +329,7 @@ Status FileDownloader::process_check_query(NetQueryPtr net_query) {
   has_hash_query_ = false;
   TRY_STATUS(check_net_query(net_query));
   TRY_RESULT(file_hashes, fetch_result<telegram_api::upload_getFileHashes>(std::move(net_query)));
-  add_hash_info(file_hashes);
-  return Status::OK();
+  return add_hash_info(file_hashes);
 }
 
 Status FileDownloader::check_loop(int64 checked_prefix_size, int64 ready_prefix_size, bool is_ready) {
@@ -401,15 +407,19 @@ Status FileDownloader::check_loop(int64 checked_prefix_size, int64 ready_prefix_
   return Status::OK();
 }
 
-void FileDownloader::add_hash_info(const std::vector<telegram_api::object_ptr<telegram_api::fileHash>> &hashes) {
+Status FileDownloader::add_hash_info(const std::vector<telegram_api::object_ptr<telegram_api::fileHash>> &hashes) {
   for (auto &hash : hashes) {
-    //LOG(ERROR) << "ADD HASH " << hash->offset_ << "->" << hash->limit_;
+    if (hash->limit_ <= 0 || hash->offset_ < 0) {
+      LOG(ERROR) << "Receive invalid file hash";
+      return Status::Error(400, "Receive invalid file hash");
+    }
     HashInfo hash_info;
     hash_info.size = hash->limit_;
     hash_info.offset = hash->offset_;
     hash_info.hash = hash->hash_.as_slice().str();
     hash_info_.insert(std::move(hash_info));
   }
+  return Status::OK();
 }
 
 void FileDownloader::try_release_fd() {
@@ -464,7 +474,9 @@ void FileDownloader::update_downloaded_part(int64 offset, int64 limit, int64 max
     auto new_end_part_id = limit <= 0 ? parts_manager_.get_part_count()
                                       : narrow_cast<int32>((offset + limit - 1) / parts_manager_.get_part_size()) + 1;
     auto max_parts = narrow_cast<int32>(max_resource_limit / parts_manager_.get_part_size());
-    auto end_part_id = begin_part_id + td::min(max_parts, new_end_part_id - begin_part_id);
+    // only parts that aren't ready yet need resources, so ready parts must not shorten the protected range;
+    // otherwise parts that completed out of order push the newest pending parts out of it on every offset change
+    auto end_part_id = parts_manager_.get_not_ready_parts_end(begin_part_id, new_end_part_id, max_parts);
     VLOG(file_loader) << "Protect parts " << begin_part_id << " ... " << end_part_id - 1;
     for (auto &it : part_map_) {
       if (!it.second.second.empty() && !(begin_part_id <= it.second.first.id && it.second.first.id < end_part_id)) {

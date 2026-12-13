@@ -21,6 +21,8 @@
 #include "td/telegram/files/FileManager.h"
 #include "td/telegram/Global.h"
 #include "td/telegram/logevent/LogEvent.h"
+#include "td/telegram/logevent/LogEventHelper.h"
+#include "td/telegram/MessageSender.h"
 #include "td/telegram/MessagesManager.h"
 #include "td/telegram/misc.h"
 #include "td/telegram/Photo.h"
@@ -41,6 +43,7 @@
 #include "td/utils/buffer.h"
 #include "td/utils/format.h"
 #include "td/utils/logging.h"
+#include "td/utils/misc.h"
 #include "td/utils/ScopeGuard.h"
 #include "td/utils/Slice.h"
 #include "td/utils/SliceBuilder.h"
@@ -48,6 +51,7 @@
 #include "td/utils/tl_helpers.h"
 #include "td/utils/utf8.h"
 
+#include <limits>
 #include <tuple>
 
 namespace td {
@@ -571,6 +575,48 @@ class ToggleCommunityParticipantBannedQuery final : public Td::ResultHandler {
   }
 };
 
+class EditCommunityAdminQuery final : public Td::ResultHandler {
+  Promise<Unit> promise_;
+  CommunityId community_id_;
+
+ public:
+  explicit EditCommunityAdminQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
+  }
+
+  void send(CommunityId community_id, telegram_api::object_ptr<telegram_api::InputUser> &&input_user,
+            const AdministratorRights &rights) {
+    community_id_ = community_id;
+    auto input_community = td_->community_manager_->get_input_community(community_id);
+    CHECK(input_community != nullptr);
+    send_query(G()->net_query_creator().create(
+        telegram_api::channels_editAdmin(0, std::move(input_community), std::move(input_user),
+                                         rights.get_chat_admin_rights(), string()),
+        {{community_id}}));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::channels_editAdmin>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    auto ptr = result_ptr.move_as_ok();
+    LOG(INFO) << "Receive result for EditCommunityAdminQuery: " << to_string(ptr);
+    td_->updates_manager_->on_get_updates(
+        std::move(ptr), PromiseCreator::lambda([actor_id = G()->community_manager(), community_id = community_id_,
+                                                promise = std::move(promise_)](Result<Unit> result) mutable {
+          if (result.is_error()) {
+            return promise.set_error(result.move_as_error());
+          }
+          send_closure(actor_id, &CommunityManager::on_change_community_dialogs, community_id, std::move(promise));
+        }));
+  }
+
+  void on_error(Status status) final {
+    promise_.set_error(std::move(status));
+  }
+};
+
 class GetCommunityParticipantJoinedChatsQuery final : public Td::ResultHandler {
   Promise<td_api::object_ptr<td_api::communityMemberChats>> promise_;
 
@@ -613,6 +659,130 @@ class GetCommunityParticipantJoinedChatsQuery final : public Td::ResultHandler {
     };
     promise_.set_value(td_api::make_object<td_api::communityMemberChats>(get_chat_ids(ptr->creator_chat_ids_),
                                                                          get_chat_ids(ptr->joined_chat_ids_)));
+  }
+
+  void on_error(Status status) final {
+    promise_.set_error(std::move(status));
+  }
+};
+
+class GetCommunityAdministratorsQuery final : public Td::ResultHandler {
+  Promise<td_api::object_ptr<td_api::communityAdministrators>> promise_;
+  CommunityId community_id_;
+
+ public:
+  explicit GetCommunityAdministratorsQuery(Promise<td_api::object_ptr<td_api::communityAdministrators>> &&promise)
+      : promise_(std::move(promise)) {
+  }
+
+  void send(CommunityId community_id) {
+    community_id_ = community_id;
+    auto input_community = td_->community_manager_->get_input_community(community_id);
+    CHECK(input_community != nullptr);
+    send_query(G()->net_query_creator().create(
+        telegram_api::channels_getParticipants(std::move(input_community),
+                                               telegram_api::make_object<telegram_api::channelParticipantsAdmins>(), 0,
+                                               std::numeric_limits<int32>::max(), 0),
+        {{community_id}}));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::channels_getParticipants>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    auto participants_ptr = result_ptr.move_as_ok();
+    LOG(INFO) << "Receive result for GetCommunityAdministratorsQuery: " << to_string(participants_ptr);
+    if (participants_ptr->get_id() != telegram_api::channels_channelParticipants::ID) {
+      return on_error(Status::Error(500, "Receive unexpected server response"));
+    }
+    auto participants = telegram_api::move_object_as<telegram_api::channels_channelParticipants>(participants_ptr);
+    td_->user_manager_->on_get_users(std::move(participants->users_), "GetCommunityAdministratorsQuery");
+    td_->chat_manager_->on_get_chats(std::move(participants->chats_), "GetCommunityAdministratorsQuery");
+
+    vector<td_api::object_ptr<td_api::communityAdministrator>> administrators;
+    for (auto &participant : participants->participants_) {
+      DialogParticipant dialog_participant(std::move(participant), ChannelType::Unknown);
+      if (!dialog_participant.is_valid() || !dialog_participant.status_.is_administrator_member() ||
+          dialog_participant.dialog_id_.get_type() != DialogType::User) {
+        LOG(ERROR) << "Receive " << dialog_participant << " as an administrator of " << community_id_;
+        continue;
+      }
+      administrators.push_back(td_api::make_object<td_api::communityAdministrator>(
+          td_->user_manager_->get_user_id_object(dialog_participant.dialog_id_.get_user_id(), "communityAdministrator"),
+          dialog_participant.status_.get_community_member_status_object()));
+    }
+    td_->community_manager_->on_update_community_administrator_count(community_id_,
+                                                                     narrow_cast<int32>(administrators.size()));
+    promise_.set_value(td_api::make_object<td_api::communityAdministrators>(std::move(administrators)));
+  }
+
+  void on_error(Status status) final {
+    promise_.set_error(std::move(status));
+  }
+};
+
+class GetCommunityBannedParticipantsQuery final : public Td::ResultHandler {
+  Promise<td_api::object_ptr<td_api::communityBannedMembers>> promise_;
+  CommunityId community_id_;
+  bool is_full_list_ = false;
+
+ public:
+  explicit GetCommunityBannedParticipantsQuery(Promise<td_api::object_ptr<td_api::communityBannedMembers>> &&promise)
+      : promise_(std::move(promise)) {
+  }
+
+  void send(CommunityId community_id, const string &query, int32 offset, int32 limit) {
+    community_id_ = community_id;
+    is_full_list_ = query.empty();
+    auto input_community = td_->community_manager_->get_input_community(community_id);
+    CHECK(input_community != nullptr);
+    send_query(G()->net_query_creator().create(
+        telegram_api::channels_getParticipants(
+            std::move(input_community), telegram_api::make_object<telegram_api::channelParticipantsKicked>(query),
+            offset, limit, 0),
+        {{community_id}}));
+  }
+
+  void on_result(BufferSlice packet) final {
+    auto result_ptr = fetch_result<telegram_api::channels_getParticipants>(packet);
+    if (result_ptr.is_error()) {
+      return on_error(result_ptr.move_as_error());
+    }
+
+    auto participants_ptr = result_ptr.move_as_ok();
+    LOG(INFO) << "Receive result for GetCommunityBannedParticipantsQuery: " << to_string(participants_ptr);
+    if (participants_ptr->get_id() != telegram_api::channels_channelParticipants::ID) {
+      return on_error(Status::Error(500, "Receive unexpected server response"));
+    }
+    auto participants = telegram_api::move_object_as<telegram_api::channels_channelParticipants>(participants_ptr);
+    td_->user_manager_->on_get_users(std::move(participants->users_), "GetCommunityBannedParticipantsQuery");
+    td_->chat_manager_->on_get_chats(std::move(participants->chats_), "GetCommunityBannedParticipantsQuery");
+
+    auto total_count = participants->count_;
+    vector<td_api::object_ptr<td_api::communityBannedMember>> members;
+    for (auto &participant : participants->participants_) {
+      DialogParticipant dialog_participant(std::move(participant), ChannelType::Unknown);
+      if (!dialog_participant.is_valid() || !dialog_participant.status_.is_banned()) {
+        LOG(ERROR) << "Receive " << dialog_participant << " as a banned member of " << community_id_;
+        total_count--;
+        continue;
+      }
+      members.push_back(td_api::make_object<td_api::communityBannedMember>(
+          get_message_sender_object(td_, dialog_participant.dialog_id_, "communityBannedMember"),
+          td_->user_manager_->get_user_id_object(dialog_participant.inviter_user_id_, "communityBannedMember"),
+          dialog_participant.joined_date_));
+    }
+    if (total_count < static_cast<int32>(members.size())) {
+      LOG(ERROR) << "Receive total_count = " << total_count << ", but have at least " << members.size()
+                 << " banned members in " << community_id_;
+      total_count = static_cast<int32>(members.size());
+    }
+    if (is_full_list_) {
+      td_->community_manager_->on_update_community_banned_count(community_id_, total_count);
+    }
+    promise_.set_value(td_api::make_object<td_api::communityBannedMembers>(total_count, std::move(members)));
   }
 
   void on_error(Status status) final {
@@ -752,6 +922,7 @@ void CommunityManager::CommunityFull::store(StorerT &storer) const {
   bool has_banned_count = banned_count != 0;
   bool has_peer_link_requests_pending = peer_link_requests_pending != 0;
   bool has_notification_settings = notification_settings.is_synchronized;
+  bool has_expires_at = expires_at != 0.0;
   BEGIN_STORE_FLAGS();
   STORE_FLAG(has_about);
   STORE_FLAG(has_photo);
@@ -759,6 +930,7 @@ void CommunityManager::CommunityFull::store(StorerT &storer) const {
   STORE_FLAG(has_banned_count);
   STORE_FLAG(has_peer_link_requests_pending);
   STORE_FLAG(has_notification_settings);
+  STORE_FLAG(has_expires_at);
   END_STORE_FLAGS();
   store(dialogs, storer);
   if (has_about) {
@@ -779,6 +951,9 @@ void CommunityManager::CommunityFull::store(StorerT &storer) const {
   if (has_notification_settings) {
     store(notification_settings, storer);
   }
+  if (has_expires_at) {
+    store_time(expires_at, storer);
+  }
 }
 
 template <class ParserT>
@@ -790,6 +965,7 @@ void CommunityManager::CommunityFull::parse(ParserT &parser) {
   bool has_banned_count;
   bool has_peer_link_requests_pending;
   bool has_notification_settings;
+  bool has_expires_at;
   BEGIN_PARSE_FLAGS();
   PARSE_FLAG(has_about);
   PARSE_FLAG(has_photo);
@@ -797,6 +973,7 @@ void CommunityManager::CommunityFull::parse(ParserT &parser) {
   PARSE_FLAG(has_banned_count);
   PARSE_FLAG(has_peer_link_requests_pending);
   PARSE_FLAG(has_notification_settings);
+  PARSE_FLAG(has_expires_at);
   END_PARSE_FLAGS();
   parse(dialogs, parser);
   if (has_about) {
@@ -816,6 +993,9 @@ void CommunityManager::CommunityFull::parse(ParserT &parser) {
   }
   if (has_notification_settings) {
     parse(notification_settings, parser);
+  }
+  if (has_expires_at) {
+    parse_time(expires_at, parser);
   }
 }
 
@@ -1105,7 +1285,7 @@ CommunityManager::CommunityFull *CommunityManager::get_community_full(CommunityI
     return nullptr;
   }
 
-  if (!only_local && !td_->auth_manager_->is_bot()) {
+  if (!only_local && community_full->is_expired() && !td_->auth_manager_->is_bot()) {
     reload_community_full(community_id, Auto(), source);
   }
 
@@ -1369,6 +1549,10 @@ void CommunityManager::on_update_community_photo(Community *c, CommunityId commu
       if (community_full != nullptr) {
         on_update_community_full_photo(community_full, community_id, Photo());
         if (c->photo.small_file_id.is_valid()) {
+          if (community_full->expires_at > 0.0) {
+            community_full->expires_at = 0.0;
+            community_full->need_save_to_database = true;
+          }
           reload_community_full(community_id, Auto(), "on_update_community_photo");
         }
         update_community_full(community_full, community_id, "on_update_community_photo");
@@ -1490,12 +1674,11 @@ void CommunityManager::on_load_community_full_from_database(CommunityId communit
   Community *c = get_community(community_id);
   CHECK(c != nullptr);
 
-  bool need_reload_community_full = false;
   if (!is_same_dialog_photo(td_->file_manager_.get(), community_id.get_fake_dialog_id(), community_full->photo,
                             c->photo, false)) {
     community_full->photo = Photo();
     if (c->photo.small_file_id.is_valid()) {
-      need_reload_community_full = true;
+      community_full->expires_at = 0.0;
     }
   }
   auto photo = std::move(community_full->photo);
@@ -1505,14 +1688,14 @@ void CommunityManager::on_load_community_full_from_database(CommunityId communit
   community_full->is_update_community_full_sent = true;
   update_community_full(community_full, community_id, "on_load_community_full_from_database", true);
 
-  if (need_reload_community_full) {
+  if (community_full->expires_at == 0.0) {
     reload_community_full(community_id, Auto(), "on_load_community_full_from_database");
   }
 }
 
 void CommunityManager::get_community_full(CommunityId community_id,
                                           Promise<td_api::object_ptr<td_api::communityFullInfo>> &&promise) {
-  auto community_full = get_community_full_force(community_id, true, "get_community_full");
+  auto community_full = get_community_full_force(community_id, false, "get_community_full");
   if (community_full != nullptr) {
     return promise.set_value(get_community_full_info_object(community_id, community_full));
   }
@@ -1559,6 +1742,7 @@ void CommunityManager::on_get_community_full(telegram_api::object_ptr<telegram_a
   }
 
   CommunityFull *community_full = add_community_full(community_id);
+  community_full->expires_at = Time::now() + COMMUNITY_FULL_EXPIRE_TIME;
   auto community_dialogs =
       transform(std::move(community->linked_peers_), [](auto &&linked_peer) { return CommunityDialog(linked_peer); });
   td::remove_if(community_dialogs, [td = td_](const CommunityDialog &dialog) {
@@ -1596,9 +1780,7 @@ void CommunityManager::on_get_community_full(telegram_api::object_ptr<telegram_a
   community_full->is_update_community_full_sent = true;
   update_community_full(community_full, community_id, "on_get_community_full");
 
-  if (!community_full->notification_settings.is_synchronized && !td_->auth_manager_->is_bot()) {
-    td_->create_handler<GetCommunityNotifySettingsQuery>(Promise<Unit>())->send(community_id);
-  }
+  on_update_community_notify_settings(community_id, std::move(community->notify_settings_), "on_get_community_full");
 }
 
 void CommunityManager::on_update_community_notify_settings(
@@ -2057,6 +2239,24 @@ void CommunityManager::on_change_community_dialogs(CommunityId community_id, Pro
                         "on_change_community_dialogs");
 }
 
+void CommunityManager::on_update_community_administrator_count(CommunityId community_id, int32 administrator_count) {
+  auto community_full = get_community_full_force(community_id, true, "on_update_community_administrator_count");
+  if (community_full != nullptr && community_full->administrator_count != administrator_count) {
+    community_full->administrator_count = administrator_count;
+    community_full->is_changed = true;
+    update_community_full(community_full, community_id, "on_update_community_administrator_count");
+  }
+}
+
+void CommunityManager::on_update_community_banned_count(CommunityId community_id, int32 banned_count) {
+  auto community_full = get_community_full_force(community_id, true, "on_update_community_banned_count");
+  if (community_full != nullptr && community_full->banned_count != banned_count) {
+    community_full->banned_count = banned_count;
+    community_full->is_changed = true;
+    update_community_full(community_full, community_id, "on_update_community_banned_count");
+  }
+}
+
 void CommunityManager::get_community_add_dialog_requests(
     CommunityId community_id, const string &offset, int32 limit,
     Promise<td_api::object_ptr<td_api::communityAddChatRequests>> &&promise) {
@@ -2121,6 +2321,21 @@ void CommunityManager::toggle_community_participant_is_banned(CommunityId commun
       ->send(community_id, std::move(input_peer), is_banned);
 }
 
+void CommunityManager::set_community_participant_administrator_rights(
+    CommunityId community_id, UserId user_id, td_api::object_ptr<td_api::communityAdministratorRights> &&rights,
+    Promise<Unit> &&promise) {
+  const auto *c = get_community(community_id);
+  if (c == nullptr) {
+    return promise.set_error(400, "Community not found");
+  }
+  if (!get_community_status(c).can_promote_members()) {
+    return promise.set_error(400, "Have not enough rights");
+  }
+  TRY_RESULT_PROMISE(promise, input_user, td_->user_manager_->get_input_user(user_id));
+  td_->create_handler<EditCommunityAdminQuery>(std::move(promise))
+      ->send(community_id, std::move(input_user), AdministratorRights(rights));
+}
+
 void CommunityManager::get_community_participant_dialogs(
     CommunityId community_id, DialogId participant_dialog_id,
     Promise<td_api::object_ptr<td_api::communityMemberChats>> &&promise) {
@@ -2137,6 +2352,41 @@ void CommunityManager::get_community_participant_dialogs(
   }
   td_->create_handler<GetCommunityParticipantJoinedChatsQuery>(std::move(promise))
       ->send(community_id, std::move(input_peer));
+}
+
+void CommunityManager::get_community_administrators(
+    CommunityId community_id, Promise<td_api::object_ptr<td_api::communityAdministrators>> &&promise) {
+  const auto *c = get_community(community_id);
+  if (c == nullptr) {
+    return promise.set_error(400, "Community not found");
+  }
+  if (!get_community_status(c).is_administrator()) {
+    return promise.set_error(400, "Have not enough rights");
+  }
+  td_->create_handler<GetCommunityAdministratorsQuery>(std::move(promise))->send(community_id);
+}
+
+void CommunityManager::get_community_banned_participants(
+    CommunityId community_id, const string &query, int32 offset, int32 limit,
+    Promise<td_api::object_ptr<td_api::communityBannedMembers>> &&promise) {
+  if (limit <= 0) {
+    return promise.set_error(400, "Parameter limit must be positive");
+  }
+  if (limit > MAX_GET_COMMUNITY_BANNED_PARTICIPANTS) {
+    limit = MAX_GET_COMMUNITY_BANNED_PARTICIPANTS;
+  }
+  if (offset < 0) {
+    return promise.set_error(400, "Parameter offset must be non-negative");
+  }
+  const auto *c = get_community(community_id);
+  if (c == nullptr) {
+    return promise.set_error(400, "Community not found");
+  }
+  if (!get_community_status(c).can_restrict_members()) {
+    return promise.set_error(400, "Have not enough rights");
+  }
+  td_->create_handler<GetCommunityBannedParticipantsQuery>(std::move(promise))
+      ->send(community_id, query, offset, limit);
 }
 
 void CommunityManager::delete_community(CommunityId community_id, Promise<Unit> &&promise) {

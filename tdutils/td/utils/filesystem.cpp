@@ -11,6 +11,7 @@
 #include "td/utils/PathView.h"
 #include "td/utils/port/FileFd.h"
 #include "td/utils/port/path.h"
+#include "td/utils/ScopeGuard.h"
 #include "td/utils/Slice.h"
 #include "td/utils/SliceBuilder.h"
 #include "td/utils/Status.h"
@@ -80,9 +81,22 @@ Status copy_file(CSlice from, CSlice to, int64 size) {
 
 Status write_file(CSlice to, Slice data, WriteFileOptions options) {
   auto size = data.size();
-  TRY_RESULT(to_file, FileFd::open(to, FileFd::Truncate | FileFd::Create | FileFd::Write));
+  FileFd to_file;
   if (options.need_lock) {
-    TRY_STATUS(to_file.lock(FileFd::LockFlags::Write, to.str(), 10));
+    TRY_RESULT_ASSIGN(to_file, FileFd::open_locked(to.str(), FileFd::Create | FileFd::Write, 10));
+  } else {
+    TRY_RESULT_ASSIGN(to_file, FileFd::open(to, FileFd::Truncate | FileFd::Create | FileFd::Write));
+  }
+  SCOPE_EXIT {
+    if (options.need_lock) {
+      to_file.lock(FileFd::LockFlags::Unlock, string(), 1).ignore();
+    }
+    to_file.close();
+    if (options.need_lock) {
+      FileFd::remove_local_lock(to.str());
+    }
+  };
+  if (options.need_lock) {
     TRY_STATUS(to_file.truncate_to_current_position(0));
   }
   TRY_RESULT(written, to_file.write(data));
@@ -92,10 +106,6 @@ Status write_file(CSlice to, Slice data, WriteFileOptions options) {
   if (options.need_sync) {
     TRY_STATUS(to_file.sync());
   }
-  if (options.need_lock) {
-    to_file.lock(FileFd::LockFlags::Unlock, to.str(), 10).ignore();
-  }
-  to_file.close();
   return Status::OK();
 }
 

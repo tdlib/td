@@ -110,8 +110,6 @@ class MessageDbSyncInterface {
   virtual void add_scheduled_message(MessageFullId message_full_id, BufferSlice data) = 0;
 
   virtual void delete_message(MessageFullId message_full_id) = 0;
-  virtual void delete_all_dialog_messages(DialogId dialog_id, MessageId from_message_id) = 0;
-  virtual void delete_dialog_messages_by_sender(DialogId dialog_id, DialogId sender_dialog_id) = 0;
 
   virtual Result<MessageDbDialogMessage> get_message(MessageFullId message_full_id) = 0;
   virtual Result<MessageDbMessage> get_message_by_unique_message_id(ServerMessageId unique_message_id) = 0;
@@ -125,6 +123,8 @@ class MessageDbSyncInterface {
       MessageDbGetDialogSparseMessagePositionsQuery query) = 0;
 
   virtual vector<MessageDbDialogMessage> get_messages(MessageDbMessagesQuery query) = 0;
+  virtual vector<MessageDbDialogMessage> get_messages_by_sender(DialogId dialog_id, DialogId sender_dialog_id,
+                                                                MessageId max_message_id, int32 limit) = 0;
   virtual vector<MessageDbDialogMessage> get_scheduled_messages(DialogId dialog_id, int32 limit) = 0;
   virtual vector<MessageDbDialogMessage> get_messages_from_notification_id(DialogId dialog_id,
                                                                            NotificationId from_notification_id,
@@ -162,8 +162,6 @@ class MessageDbAsyncInterface {
   virtual void add_scheduled_message(MessageFullId message_full_id, BufferSlice data, Promise<> promise) = 0;
 
   virtual void delete_message(MessageFullId message_full_id, Promise<> promise) = 0;
-  virtual void delete_all_dialog_messages(DialogId dialog_id, MessageId from_message_id, Promise<> promise) = 0;
-  virtual void delete_dialog_messages_by_sender(DialogId dialog_id, DialogId sender_dialog_id, Promise<> promise) = 0;
 
   virtual void get_message(MessageFullId message_full_id, Promise<MessageDbDialogMessage> promise) = 0;
   virtual void get_message_by_unique_message_id(ServerMessageId unique_message_id,
@@ -179,6 +177,8 @@ class MessageDbAsyncInterface {
                                                    Promise<MessageDbMessagePositions> promise) = 0;
 
   virtual void get_messages(MessageDbMessagesQuery query, Promise<vector<MessageDbDialogMessage>> promise) = 0;
+  virtual void get_messages_by_sender(DialogId dialog_id, DialogId sender_dialog_id, MessageId max_message_id,
+                                      int32 limit, Promise<vector<MessageDbDialogMessage>> promise) = 0;
   virtual void get_scheduled_messages(DialogId dialog_id, int32 limit,
                                       Promise<vector<MessageDbDialogMessage>> promise) = 0;
   virtual void get_messages_from_notification_id(DialogId dialog_id, NotificationId from_notification_id, int32 limit,

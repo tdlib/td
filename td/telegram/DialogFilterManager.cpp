@@ -14,6 +14,7 @@
 #include "td/telegram/DialogFilterInviteLink.h"
 #include "td/telegram/DialogManager.h"
 #include "td/telegram/DialogParticipantManager.h"
+#include "td/telegram/ForumTopicManager.h"
 #include "td/telegram/Global.h"
 #include "td/telegram/LinkManager.h"
 #include "td/telegram/logevent/LogEvent.h"
@@ -517,6 +518,7 @@ class GetDialogsQuery final : public Td::ResultHandler {
 
     td_->user_manager_->on_get_users(std::move(result->users_), "GetDialogsQuery");
     td_->chat_manager_->on_get_chats(std::move(result->chats_), "GetDialogsQuery");
+    td_->forum_topic_manager_->on_get_forum_topic_infos(DialogId(), std::move(result->topics_), "GetDialogsQuery");
     td_->messages_manager_->on_get_dialogs(FolderId(), std::move(result->dialogs_), -1, std::move(result->messages_),
                                            std::move(promise_));
   }
@@ -759,6 +761,12 @@ bool DialogFilterManager::need_dialog_in_filter(DialogFilterId dialog_filter_id,
   const auto *dialog_filter = get_dialog_filter(dialog_filter_id);
   CHECK(dialog_filter != nullptr);
   return dialog_filter->need_dialog(td_, dialog_info);
+}
+
+bool DialogFilterManager::need_dialog_in_news_feed(DialogFilterId dialog_filter_id,
+                                                   const DialogFilterDialogInfo &dialog_info) const {
+  const auto *dialog_filter = get_dialog_filter(dialog_filter_id);
+  return dialog_filter != nullptr && dialog_filter->need_news_feed_dialog(dialog_info);
 }
 
 bool DialogFilterManager::is_dialog_pinned(DialogFilterId dialog_filter_id, DialogId dialog_id) const {

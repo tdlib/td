@@ -18,6 +18,7 @@
 #include "td/utils/buffer.h"
 #include "td/utils/common.h"
 #include "td/utils/Promise.h"
+#include "td/utils/Slice.h"
 
 namespace td {
 
@@ -32,8 +33,14 @@ class WidgetManager final : public Actor {
   WidgetManager &operator=(WidgetManager &&) = delete;
   ~WidgetManager() final;
 
+  // returns empty string if the payload is invalid
+  static string get_widget_html(Slice payload);
+
   void send_widget_query(MessageFullId message_full_id, td_api::object_ptr<td_api::WidgetQueryType> &&query_type,
                          string &&data, Promise<td_api::object_ptr<td_api::widgetQueryAnswer>> &&promise);
+
+  void send_bot_profile_widget_query(UserId bot_user_id, td_api::object_ptr<td_api::WidgetQueryType> &&query_type,
+                                     string &&data, Promise<td_api::object_ptr<td_api::widgetQueryAnswer>> &&promise);
 
   void on_new_widget_query(int64 widget_query_id, telegram_api::object_ptr<telegram_api::WidgetQueryType> &&query_type,
                            UserId sender_user_id, DialogId dialog_id, MessageId message_id, BufferSlice &&data,
@@ -52,6 +59,11 @@ class WidgetManager final : public Actor {
                                 UserId sender_user_id, BufferSlice &&data, int64 widget_id,
                                 telegram_api::object_ptr<telegram_api::wallet_card> &&wallet_card);
 
+  void on_new_bot_profile_widget_query(int64 widget_query_id,
+                                       telegram_api::object_ptr<telegram_api::WidgetQueryType> &&query_type,
+                                       UserId sender_user_id, BufferSlice &&data,
+                                       telegram_api::object_ptr<telegram_api::wallet_card> &&wallet_card);
+
   void answer_widget_query(int64 widget_query_id, const string &data, Promise<Unit> &&promise);
 
   void edit_message_widget_data(MessageFullId message_full_id, bool edit_public_data, const string &public_data,
@@ -59,12 +71,23 @@ class WidgetManager final : public Actor {
 
   void edit_widget_data(int64 widget_id, const string &public_data, int32 cache_time, Promise<Unit> &&promise);
 
+  void edit_bot_profile_widget_data(const string &public_data, int32 cache_time, Promise<Unit> &&promise);
+
+  void edit_bot_profile_widget_chat_data(UserId user_id, const string &chat_data, Promise<Unit> &&promise);
+
   void get_widget_public_data(MessageFullId message_full_id,
                               Promise<td_api::object_ptr<td_api::widgetPublicData>> &&promise);
 
   void on_get_widget_public_data(MessageFullId message_full_id,
                                  telegram_api::object_ptr<telegram_api::messages_WidgetPublicData> &&public_data,
                                  Promise<td_api::object_ptr<td_api::widgetPublicData>> &&promise);
+
+  void get_bot_profile_widget_public_data(UserId bot_user_id,
+                                          Promise<td_api::object_ptr<td_api::widgetPublicData>> &&promise);
+
+  void on_get_bot_profile_widget_public_data(
+      UserId bot_user_id, telegram_api::object_ptr<telegram_api::messages_WidgetPublicData> &&public_data,
+      Promise<td_api::object_ptr<td_api::widgetPublicData>> &&promise);
 
  private:
   void tear_down() final;

@@ -96,7 +96,7 @@ static void parse(unique_ptr<NotificationSound> &notification_sound, ParserT &pa
       break;
     }
     default:
-      LOG(FATAL) << "Have unknown notification sound type " << static_cast<int32>(sound_type);
+      parser.set_error("Invalid notification sound type");
   }
 }
 
@@ -194,12 +194,11 @@ int64 get_notification_sound_ringtone_id(const unique_ptr<NotificationSound> &no
       return 0;
     case NotificationSoundType::Local:
       return -1;
-    case NotificationSoundType::Ringtone: {
+    case NotificationSoundType::Ringtone:
       return static_cast<const NotificationSoundRingtone *>(notification_sound.get())->ringtone_id_;
-      default:
-        UNREACHABLE();
-        return -1;
-    }
+    default:
+      UNREACHABLE();
+      return -1;
   }
 }
 

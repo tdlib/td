@@ -5147,7 +5147,7 @@ void FileManager::on_upload_error(FileUploadManager::QueryId query_id, Status st
 
 void FileManager::on_download_error_impl(FileNodePtr node, DownloadQuery::Type type, bool was_active, Status status) {
   SCOPE_EXIT {
-    try_flush_node(node, "on_error_impl");
+    try_flush_node(node, "on_download_error_impl");
   };
 
   if ((status.message() == "FILE_ID_INVALID" || status.message() == "LOCATION_INVALID") &&

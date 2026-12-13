@@ -52,7 +52,11 @@ const Location &Venue::location() const {
 }
 
 tl_object_ptr<td_api::venue> Venue::get_venue_object() const {
-  return make_tl_object<td_api::venue>(location_.get_location_object(), title_, address_, provider_, id_, type_);
+  auto location = location_.get_location_object();
+  if (location == nullptr) {
+    location = td_api::make_object<td_api::location>(0.0, 0.0, 0.0);
+  }
+  return make_tl_object<td_api::venue>(std::move(location), title_, address_, provider_, id_, type_);
 }
 
 tl_object_ptr<telegram_api::inputMediaVenue> Venue::get_input_media_venue() const {

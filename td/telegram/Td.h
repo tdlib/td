@@ -76,6 +76,7 @@ class MessageImportManager;
 class MessageQueryManager;
 class MessagesManager;
 class NetStatsManager;
+class NewsFeedManager;
 class NotificationManager;
 class NotificationSettingsManager;
 class OnlineManager;
@@ -241,6 +242,8 @@ class Td final : public Actor {
   ActorOwn<MessageQueryManager> message_query_manager_actor_;
   unique_ptr<MessagesManager> messages_manager_;
   ActorOwn<MessagesManager> messages_manager_actor_;
+  unique_ptr<NewsFeedManager> news_feed_manager_;
+  ActorOwn<NewsFeedManager> news_feed_manager_actor_;
   unique_ptr<NotificationManager> notification_manager_;
   ActorOwn<NotificationManager> notification_manager_actor_;
   unique_ptr<NotificationSettingsManager> notification_settings_manager_;

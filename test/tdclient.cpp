@@ -850,7 +850,7 @@ class Tdclient_login final : public td::Test {
 
  private:
   bool is_inited_ = false;
-  td::ConcurrentScheduler sched_{4, 0};
+  td::ConcurrentScheduler sched_{4};
   td::Status result_;
 };
 //RegisterTest<Tdclient_login> Tdclient_login("Tdclient_login");

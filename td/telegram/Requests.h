@@ -318,6 +318,14 @@ class Requests {
 
   void on_request(uint64 id, const td_api::reportVideoMessageAdvertisement &request);
 
+  void on_request(uint64 id, const td_api::getNewsfeedSponsoredMessages &request);
+
+  void on_request(uint64 id, const td_api::viewNewsfeedSponsoredMessage &request);
+
+  void on_request(uint64 id, const td_api::clickNewsfeedSponsoredMessage &request);
+
+  void on_request(uint64 id, const td_api::reportNewsfeedSponsoredMessage &request);
+
   void on_request(uint64 id, td_api::getMessageLink &request);
 
   void on_request(uint64 id, const td_api::getMessageEmbeddingCode &request);
@@ -369,6 +377,8 @@ class Requests {
   void on_request(uint64 id, td_api::recognizeSpeechInFile &request);
 
   void on_request(uint64 id, const td_api::getSpeechRecognitionLanguages &request);
+
+  void on_request(uint64 id, const td_api::getSpeechRecognitionModels &request);
 
   void on_request(uint64 id, const td_api::getFile &request);
 
@@ -494,7 +504,13 @@ class Requests {
 
   void on_request(uint64 id, const td_api::toggleCommunityMemberIsBanned &request);
 
+  void on_request(uint64 id, td_api::setCommunityMemberAdministratorRights &request);
+
   void on_request(uint64 id, const td_api::getCommunityMemberChats &request);
+
+  void on_request(uint64 id, const td_api::getCommunityAdministrators &request);
+
+  void on_request(uint64 id, td_api::getCommunityBannedMembers &request);
 
   void on_request(uint64 id, const td_api::deleteCommunity &request);
 
@@ -544,7 +560,7 @@ class Requests {
 
   void on_request(uint64 id, const td_api::listenToAudio &request);
 
-  void on_request(uint64 id, const td_api::sendMessageViewMetrics &request);
+  void on_request(uint64 id, td_api::sendMessageViewMetrics &request);
 
   void on_request(uint64 id, const td_api::getInternalLink &request);
 
@@ -565,6 +581,22 @@ class Requests {
   void on_request(uint64 id, td_api::declineOauthRequest &request);
 
   void on_request(uint64 id, const td_api::getChatHistory &request);
+
+  void on_request(uint64 id, td_api::getNewsfeed &request);
+
+  void on_request(uint64 id, td_api::readNewsfeed &request);
+
+  void on_request(uint64 id, const td_api::getRecommendedNewsfeed &request);
+
+  void on_request(uint64 id, td_api::searchRecommendedNewsfeed &request);
+
+  void on_request(uint64 id, const td_api::getNewsfeedInterestCategories &request);
+
+  void on_request(uint64 id, td_api::setNewsfeedInterestCategories &request);
+
+  void on_request(uint64 id, const td_api::setNewsfeedMessageInterest &request);
+
+  void on_request(uint64 id, td_api::sendNewsfeedEvent &request);
 
   void on_request(uint64 id, const td_api::deleteChatHistory &request);
 
@@ -613,6 +645,8 @@ class Requests {
   void on_request(uint64 id, const td_api::getChatSparseMessagePositions &request);
 
   void on_request(uint64 id, const td_api::getChatMessageCount &request);
+
+  void on_request(uint64 id, const td_api::getChatMessageCounts &request);
 
   void on_request(uint64 id, const td_api::getChatMessagePosition &request);
 
@@ -754,6 +788,10 @@ class Requests {
 
   void on_request(uint64 id, td_api::editWidgetData &request);
 
+  void on_request(uint64 id, td_api::editBotProfileWidgetData &request);
+
+  void on_request(uint64 id, td_api::editBotProfileWidgetChatData &request);
+
   void on_request(uint64 id, td_api::editEphemeralMessage &request);
 
   void on_request(uint64 id, td_api::editEphemeralMessageCaption &request);
@@ -882,6 +920,8 @@ class Requests {
 
   void on_request(uint64 id, td_api::getForumTopics &request);
 
+  void on_request(uint64 id, const td_api::getForumTopicPopularIcons &request);
+
   void on_request(uint64 id, const td_api::toggleForumTopicIsClosed &request);
 
   void on_request(uint64 id, const td_api::toggleGeneralForumTopicIsHidden &request);
@@ -947,6 +987,8 @@ class Requests {
   void on_request(uint64 id, td_api::sendCallDebugInformation &request);
 
   void on_request(uint64 id, td_api::sendCallLog &request);
+
+  void on_request(uint64 id, const td_api::getCallPacketRecoveryModel &request);
 
   void on_request(uint64 id, const td_api::getVideoChatAvailableParticipants &request);
 
@@ -1140,6 +1182,8 @@ class Requests {
 
   void on_request(uint64 id, td_api::setChatDraftMessage &request);
 
+  void on_request(uint64 id, td_api::setChatTextCompositionParameters &request);
+
   void on_request(uint64 id, const td_api::toggleChatHasProtectedContent &request);
 
   void on_request(uint64 id, const td_api::processChatHasProtectedContentDisableRequest &request);
@@ -1233,6 +1277,8 @@ class Requests {
   void on_request(uint64 id, const td_api::joinChat &request);
 
   void on_request(uint64 id, const td_api::leaveChat &request);
+
+  void on_request(uint64 id, const td_api::toggleChatIsHiddenFromChatLists &request);
 
   void on_request(uint64 id, const td_api::addChatMember &request);
 
@@ -1467,6 +1513,10 @@ class Requests {
   void on_request(uint64 id, const td_api::getManagedBotAccessSettings &request);
 
   void on_request(uint64 id, td_api::setManagedBotAccessSettings &request);
+
+  void on_request(uint64 id, const td_api::inviteUsersToBot &request);
+
+  void on_request(uint64 id, td_api::setBotSettings &request);
 
   void on_request(uint64 id, td_api::setBotName &request);
 
@@ -1728,6 +1778,8 @@ class Requests {
 
   void on_request(uint64 id, const td_api::removeChatActionBar &request);
 
+  void on_request(uint64 id, const td_api::markChatAsNotSpam &request);
+
   void on_request(uint64 id, td_api::reportChat &request);
 
   void on_request(uint64 id, td_api::reportChatPhoto &request);
@@ -1774,6 +1826,8 @@ class Requests {
 
   void on_request(uint64 id, td_api::sendTonWalletTransfer &request);
 
+  void on_request(uint64 id, const td_api::sendTonWalletTransaction &request);
+
   void on_request(uint64 id, td_api::deleteTonWallet &request);
 
   void on_request(uint64 id, td_api::replaceTonWallet &request);
@@ -1785,6 +1839,12 @@ class Requests {
   void on_request(uint64 id, const td_api::getTonWalletCardBackgroundGiftCollectionNames &request);
 
   void on_request(uint64 id, td_api::setTonWalletCardStickers &request);
+
+  void on_request(uint64 id, const td_api::getTonWalletStakingInfo &request);
+
+  void on_request(uint64 id, const td_api::getTonWalletStakeTransaction &request);
+
+  void on_request(uint64 id, const td_api::getTonWalletUnstakeTransaction &request);
 
   void on_request(uint64 id, const td_api::getTonConnectSessions &request);
 
@@ -1831,6 +1891,8 @@ class Requests {
   void on_request(uint64 id, const td_api::getGramRevenueStatistics &request);
 
   void on_request(uint64 id, td_api::getGramWithdrawalUrl &request);
+
+  void on_request(uint64 id, const td_api::withdrawGrams &request);
 
   void on_request(uint64 id, const td_api::getMessageStatistics &request);
 
@@ -1938,6 +2000,10 @@ class Requests {
 
   void on_request(uint64 id, const td_api::getWidgetPublicData &request);
 
+  void on_request(uint64 id, td_api::getBotProfileWidgetQueryAnswer &request);
+
+  void on_request(uint64 id, const td_api::getBotProfileWidgetPublicData &request);
+
   void on_request(uint64 id, td_api::answerCallbackQuery &request);
 
   void on_request(uint64 id, td_api::answerWidgetQuery &request);
@@ -2012,6 +2078,20 @@ class Requests {
 
   void on_request(uint64 id, const td_api::processGiftPurchaseOffer &request);
 
+  void on_request(uint64 id, td_api::sendGiftOnChainPurchaseOffer &request);
+
+  void on_request(uint64 id, const td_api::cancelGiftOnChainPurchaseOffer &request);
+
+  void on_request(uint64 id, const td_api::acceptGiftOnChainPurchaseOffer &request);
+
+  void on_request(uint64 id, const td_api::declineGiftOnChainPurchaseOffer &request);
+
+  void on_request(uint64 id, td_api::getGiftOnChainPurchaseTransaction &request);
+
+  void on_request(uint64 id, td_api::getGiftOnChainListingTransaction &request);
+
+  void on_request(uint64 id, td_api::getGiftOnChainDelistingTransaction &request);
+
   void on_request(uint64 id, td_api::getReceivedGifts &request);
 
   void on_request(uint64 id, const td_api::getReceivedGift &request);
@@ -2022,9 +2102,9 @@ class Requests {
 
   void on_request(uint64 id, td_api::getUpgradedGiftValueInfo &request);
 
-  void on_request(uint64 id, const td_api::getUpgradedGiftWithdrawalUrl &request);
+  void on_request(uint64 id, const td_api::getGiftMintingUrl &request);
 
-  void on_request(uint64 id, const td_api::withdrawUpgradedGift &request);
+  void on_request(uint64 id, const td_api::mintGift &request);
 
   void on_request(uint64 id, td_api::getUpgradedGiftDepositInfo &request);
 

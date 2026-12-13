@@ -184,8 +184,6 @@ OptionManager::OptionManager(Td *td)
   set_default_integer_option("checklist_task_count_max", is_test_dc ? 10 : 30);
   set_default_integer_option("suggested_post_star_count_min", 5);
   set_default_integer_option("suggested_post_star_count_max", 100000);
-  set_default_integer_option("suggested_post_gram_cent_count_min", 1);
-  set_default_integer_option("suggested_post_gram_cent_count_max", 1000000);
   set_default_integer_option("suggested_post_star_earnings_per_mille", 850);
   set_default_integer_option("suggested_post_gram_earnings_per_mille", 850);
   set_default_integer_option("million_gram_to_usd_rate", 3000000);
@@ -228,6 +226,14 @@ OptionManager::OptionManager(Td *td)
   set_default_integer_option("ton_wallet_gasless_transfer_amount_min", 100000000);
   set_default_integer_option("ton_wallet_gasless_transfer_daily_count_max", 0);
   set_default_integer_option("secondary_bot_username_count_max", 2);
+  set_default_integer_option("basic_group_size_max", is_test_dc ? 50 : 200);
+  set_default_integer_option("supergroup_size_max", is_test_dc ? 500 : 200000);
+  set_default_integer_option("forwarded_message_count_max", 100);
+  set_default_integer_option("call_connect_timeout_ms", 30000);
+  set_default_integer_option("call_packet_timeout_ms", 10000);
+  set_default_integer_option("chat_folder_new_chats_update_period", is_test_dc ? 60 : 300);
+  set_default_integer_option("story_viewers_expiration_delay", 86400);
+  set_default_integer_option("gift_resale_search_gift_count_max", 5);
 
   if (options.isset("my_phone_number") || !options.isset("my_id")) {
     update_premium_options();
@@ -258,6 +264,12 @@ OptionManager::OptionManager(Td *td)
   set_option_empty("gift_resale_toncoin_earnings_per_mille");
   set_option_empty("toncoin_top_up_url");
   set_option_empty("venue_search_bot_username");
+  set_option_empty("can_craft_from_withdrawn_first_gift");
+  set_option_empty("can_buy_onchain_fixed_price_gifts");
+  set_option_empty("can_buy_onchain_gifts");
+  set_option_empty("gram_top_up_url");
+  set_option_empty("suggested_post_gram_cent_count_min");
+  set_option_empty("suggested_post_gram_cent_count_max");
 }
 
 OptionManager::~OptionManager() = default;
@@ -291,6 +303,7 @@ void OptionManager::update_premium_options() {
 
     set_option_boolean("can_set_new_chat_privacy_settings", true);
     set_option_boolean("can_use_text_entities_in_story_caption", true);
+    set_option_boolean("can_recognize_speech", !get_option_boolean("is_speech_recognition_disabled"));
   } else {
     set_option_integer("saved_animations_limit", get_option_integer("saved_gifs_limit_default", 200));
     set_option_integer("favorite_stickers_limit", get_option_integer("stickers_faved_limit_default", 5));
@@ -319,6 +332,8 @@ void OptionManager::update_premium_options() {
     set_option_boolean("can_set_new_chat_privacy_settings", !get_option_boolean("need_premium_for_new_chat_privacy"));
     set_option_boolean("can_use_text_entities_in_story_caption",
                        !get_option_boolean("need_premium_for_story_caption_entities"));
+    set_option_boolean("can_recognize_speech", !get_option_boolean("is_speech_recognition_disabled") &&
+                                                   !get_option_boolean("need_premium_for_speech_recognition"));
   }
 }
 
@@ -507,11 +522,13 @@ bool OptionManager::is_internal_option(Slice name) {
                                                               "has_protected_content_disable_request_duration",
                                                               "hidden_members_group_size_min",
                                                               "ignored_restriction_reasons",
+                                                              "is_speech_recognition_disabled",
                                                               "language_pack_version",
                                                               "message_length_limit_default",
                                                               "message_length_limit_premium",
                                                               "my_phone_number",
                                                               "need_premium_for_new_chat_privacy",
+                                                              "need_premium_for_speech_recognition",
                                                               "need_premium_for_story_caption_entities",
                                                               "need_synchronize_archive_all_stories",
                                                               "notification_cloud_delay_ms",
@@ -680,6 +697,9 @@ void OptionManager::on_option_updated(Slice name) {
       if (name == "is_premium") {
         update_premium_options();
       }
+      if (name == "is_speech_recognition_disabled") {
+        update_premium_options();
+      }
       break;
     case 'l':
       if (name == "language_pack_id") {
@@ -706,6 +726,9 @@ void OptionManager::on_option_updated(Slice name) {
       break;
     case 'n':
       if (name == "need_premium_for_new_chat_privacy") {
+        update_premium_options();
+      }
+      if (name == "need_premium_for_speech_recognition") {
         update_premium_options();
       }
       if (name == "need_premium_for_story_caption_entities") {
@@ -822,7 +845,7 @@ td_api::object_ptr<td_api::OptionValue> OptionManager::get_option_synchronously(
       break;
     case 'v':
       if (name == "version") {
-        return td_api::make_object<td_api::optionValueString>("1.8.70");
+        return td_api::make_object<td_api::optionValueString>("1.8.72");
       }
       break;
   }

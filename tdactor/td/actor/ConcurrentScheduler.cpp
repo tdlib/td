@@ -15,7 +15,8 @@
 
 namespace td {
 
-ConcurrentScheduler::ConcurrentScheduler(int32 additional_thread_count, uint64 thread_affinity_mask) {
+ConcurrentScheduler::ConcurrentScheduler(int32 additional_thread_count, vector<uint64> thread_affinity_masks) {
+  CHECK(thread_affinity_masks.empty() || thread_affinity_masks.size() == static_cast<size_t>(additional_thread_count));
 #if TD_THREAD_UNSUPPORTED || TD_EVENTFD_UNSUPPORTED
   additional_thread_count = 0;
 #endif
@@ -27,7 +28,7 @@ ConcurrentScheduler::ConcurrentScheduler(int32 additional_thread_count, uint64 t
     queue->init();
     outbound[i] = queue;
   }
-  thread_affinity_mask_ = thread_affinity_mask;
+  thread_affinity_masks_ = std::move(thread_affinity_masks);
 #endif
 
   // +1 for extra scheduler for IOCP and send_closure from unrelated threads
@@ -84,7 +85,8 @@ void ConcurrentScheduler::start() {
 #if !TD_THREAD_UNSUPPORTED && !TD_EVENTFD_UNSUPPORTED
   for (size_t i = 1; i + extra_scheduler_ < schedulers_.size(); i++) {
     auto &sched = schedulers_[i];
-    threads_.push_back(td::thread([&, thread_affinity_mask = thread_affinity_mask_] {
+    auto thread_affinity_mask = thread_affinity_masks_.empty() ? 0 : thread_affinity_masks_[i - 1];
+    threads_.push_back(td::thread([&, thread_affinity_mask] {
 #if TD_PORT_WINDOWS
       detail::Iocp::Guard iocp_guard(iocp_.get());
 #endif

@@ -11,6 +11,7 @@
 #include "td/telegram/AuthManager.h"
 #include "td/telegram/BackgroundManager.h"
 #include "td/telegram/BotInfoManager.h"
+#include "td/telegram/CallManager.h"
 #include "td/telegram/ChatManager.h"
 #include "td/telegram/CommunityId.h"
 #include "td/telegram/CommunityManager.h"
@@ -28,6 +29,7 @@
 #include "td/telegram/StickersManager.h"
 #include "td/telegram/StoryManager.h"
 #include "td/telegram/Td.h"
+#include "td/telegram/TranscriptionManager.h"
 #include "td/telegram/UserManager.h"
 #include "td/telegram/WebAppManager.h"
 #include "td/telegram/WebPageId.h"
@@ -51,6 +53,19 @@ FileReferenceManager::FileReferenceManager(Td *td, ActorShared<> parent) : td_(t
 
 FileReferenceManager::~FileReferenceManager() {
   Scheduler::instance()->destroy_on_scheduler(G()->get_gc_scheduler_id(), file_sources_, nodes_);
+}
+
+void FileReferenceManager::hangup() {
+  vector<Promise<>> promises;
+  nodes_.foreach([&promises](const NodeId &node_id, unique_ptr<Node> &node) {
+    if (node->query != nullptr) {
+      combine(promises, std::move(node->query->promises));
+      node->query = {};
+    }
+  });
+  fail_promises(promises, Global::request_aborted_error());
+
+  stop();
 }
 
 void FileReferenceManager::tear_down() {
@@ -205,6 +220,8 @@ fileSourceDraftMessage chat_id:int53 topic:MessageTopic = FileSource;           
 fileSourceRichMessage chat_id:int53 message_id:int53 = FileSource;                         // messages.getRichMessage
 fileSourceWelcomeMessages chat_id:int53 = FileSource;                                      // ephemeral.getWelcomeMessages
 fileSourceCommunityFull community_id:int53 = FileSource;                                   // messages.getFullChannel
+fileSourceCallPacketRecoveryModel version:int32 = FileSource;                              // messages.getVoipModels
+fileSourceSpeechRecognitionModels version:int32 = FileSource;                              // messages.getTranscriptionModels
 */
 
 FileSourceId FileReferenceManager::get_current_file_source_id() const {
@@ -347,6 +364,16 @@ FileSourceId FileReferenceManager::create_community_full_file_source(CommunityId
   return add_file_source_id(source, PSLICE() << "full " << community_id);
 }
 
+FileSourceId FileReferenceManager::create_call_packet_recovery_model_file_source(int32 version) {
+  FileSourceCallPacketRecoveryModel source{version};
+  return add_file_source_id(source, PSLICE() << "call packet recovery model " << version);
+}
+
+FileSourceId FileReferenceManager::create_speech_recognition_models_file_source(int32 version) {
+  FileSourceSpeechRecognitionModels source{version};
+  return add_file_source_id(source, PSLICE() << "speech recognition models " << version);
+}
+
 FileReferenceManager::Node &FileReferenceManager::add_node(NodeId node_id) {
   CHECK(node_id.is_valid());
   auto &node = nodes_[node_id];
@@ -448,22 +475,17 @@ void FileReferenceManager::run_node(NodeId node_id) {
   }
   if (!node.file_source_ids.has_next()) {
     VLOG(file_references) << "Have no more file sources to repair file reference for file " << node_id;
-    for (auto &p : node.query->promises) {
-      if (node.file_source_ids.empty()) {
-        p.set_error(400, "File source is not found");
-      } else {
-        p.set_error(429, "Too Many Requests: retry after 1");
-      }
-    }
+    auto promises = std::move(node.query->promises);
     node.query = {};
+    fail_promises(promises, node.file_source_ids.empty() ? Status::Error(400, "File source is not found")
+                                                         : Status::Error(429, "Too Many Requests: retry after 1"));
     return;
   }
   if (node.last_successful_repair_time >= Time::now() - 60) {
     VLOG(file_references) << "Recently repaired file reference for file " << node_id << ", do not try again";
-    for (auto &p : node.query->promises) {
-      p.set_error(429, "Too Many Requests: retry after 60");
-    }
+    auto promises = std::move(node.query->promises);
     node.query = {};
+    fail_promises(promises, Status::Error(429, "Too Many Requests: retry after 60"));
     return;
   }
   auto file_source_id = node.file_source_ids.next();
@@ -604,6 +626,14 @@ void FileReferenceManager::send_query(Destination dest, FileSourceId file_source
       [&](const FileSourceCommunityFull &source) {
         send_closure_later(G()->community_manager(), &CommunityManager::reload_community_full, source.community_id,
                            std::move(promise), "FileSourceCommunityFull");
+      },
+      [&](const FileSourceCallPacketRecoveryModel &source) {
+        send_closure_later(G()->call_manager(), &CallManager::reload_call_packet_recovery_model, source.version,
+                           std::move(promise));
+      },
+      [&](const FileSourceSpeechRecognitionModels &source) {
+        send_closure_later(G()->transcription_manager(), &TranscriptionManager::reload_speech_recognition_models,
+                           source.version, std::move(promise));
       }));
 }
 
@@ -633,6 +663,8 @@ FileReferenceManager::Destination FileReferenceManager::on_query_result(Destinat
     query->active_queries -= sub;
     CHECK(query->active_queries >= 0);
     auto new_proxy = on_query_result(query->proxy, file_source_id, std::move(status), query->active_queries);
+    // the query must not be changed by the promises set in the recursive call
+    CHECK(node.query.get() == query);
     query->proxy = new_proxy;
     run_node(dest.node_id);
     return new_proxy;
@@ -640,10 +672,9 @@ FileReferenceManager::Destination FileReferenceManager::on_query_result(Destinat
 
   if (status.is_ok()) {
     node.last_successful_repair_time = Time::now();
-    for (auto &p : query->promises) {
-      p.set_value(Unit());
-    }
+    auto promises = std::move(query->promises);
     node.query = {};
+    set_promises(promises);
   }
 
   run_node(dest.node_id);

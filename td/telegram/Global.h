@@ -66,6 +66,7 @@ class MessageQueryManager;
 class MessagesManager;
 class NetQueryDispatcher;
 class NetQueryStats;
+class NewsFeedManager;
 class NotificationManager;
 class NotificationSettingsManager;
 class OnlineManager;
@@ -438,6 +439,13 @@ class Global final : public ActorContext {
   }
   void set_messages_manager(ActorId<MessagesManager> messages_manager) {
     messages_manager_ = messages_manager;
+  }
+
+  ActorId<NewsFeedManager> news_feed_manager() const {
+    return news_feed_manager_;
+  }
+  void set_news_feed_manager(ActorId<NewsFeedManager> news_feed_manager) {
+    news_feed_manager_ = news_feed_manager;
   }
 
   ActorId<NotificationManager> notification_manager() const {
@@ -831,6 +839,7 @@ class Global final : public ActorContext {
   ActorId<MessageImportManager> message_import_manager_;
   ActorId<MessageQueryManager> message_query_manager_;
   ActorId<MessagesManager> messages_manager_;
+  ActorId<NewsFeedManager> news_feed_manager_;
   ActorId<NotificationManager> notification_manager_;
   ActorId<NotificationSettingsManager> notification_settings_manager_;
   ActorId<OnlineManager> online_manager_;
