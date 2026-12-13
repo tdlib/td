@@ -434,6 +434,9 @@ EmojiStatus::EmojiStatus(telegram_api::object_ptr<telegram_api::EmojiStatus> &&e
       text_color_ = status->text_color_;
       break;
     }
+    case telegram_api::inputEmojiStatusCollectible::ID:
+      LOG(ERROR) << "Receive " << to_string(emoji_status);
+      break;
     default:
       UNREACHABLE();
   }

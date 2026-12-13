@@ -4027,6 +4027,7 @@ vector<MessageEntity> get_message_entities(const UserManager *user_manager,
       case telegram_api::messageEntityDiffInsert::ID:
       case telegram_api::messageEntityDiffReplace::ID:
       case telegram_api::messageEntityDiffDelete::ID:
+      case telegram_api::inputMessageEntityMentionName::ID:
         LOG(ERROR) << "Receive " << to_string(server_entity);
         continue;
       default:

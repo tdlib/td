@@ -299,6 +299,9 @@ telegram_api::object_ptr<telegram_api::userProfilePhoto> convert_photo_to_profil
         }
         break;
       }
+      case telegram_api::photoPathSize::ID:
+        LOG(ERROR) << "Receive " << to_string(size_ptr);
+        break;
       default:
         UNREACHABLE();
         break;
