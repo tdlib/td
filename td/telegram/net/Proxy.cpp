@@ -208,6 +208,12 @@ Result<Proxy> Proxy::create_proxy(string server, int port, const td_api::ProxyTy
   switch (proxy_type->get_id()) {
     case td_api::proxyTypeSocks5::ID: {
       auto type = static_cast<const td_api::proxyTypeSocks5 *>(proxy_type);
+      if (!check_utf8(type->username_)) {
+        return Status::Error(400, "Username must be encoded in UTF-8");
+      }
+      if (!check_utf8(type->password_)) {
+        return Status::Error(400, "Password must be encoded in UTF-8");
+      }
       return Proxy::socks5(std::move(server), port, type->username_, type->password_);
     }
     case td_api::proxyTypeHttp::ID: {
@@ -217,6 +223,12 @@ Result<Proxy> Proxy::create_proxy(string server, int port, const td_api::ProxyTy
       }
       if (type->password_.size() > 255) {
         return Status::Error(400, "Password is too long");
+      }
+      if (!check_utf8(type->username_)) {
+        return Status::Error(400, "Username must be encoded in UTF-8");
+      }
+      if (!check_utf8(type->password_)) {
+        return Status::Error(400, "Password must be encoded in UTF-8");
       }
       if (type->http_only_) {
         return Proxy::http_caching(std::move(server), port, type->username_, type->password_);
