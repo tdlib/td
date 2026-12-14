@@ -7,6 +7,7 @@
 #include "td/telegram/ReplyMarkup.h"
 
 #include "td/telegram/Dependencies.h"
+#include "td/telegram/misc.h"
 #include "td/telegram/td_api.h"
 #include "td/telegram/telegram_api.h"
 
@@ -225,6 +226,9 @@ static Result<unique_ptr<ReplyMarkup>> get_reply_markup(td_api::object_ptr<td_ap
       reply_markup->is_personal = show_keyboard_markup->is_personal_ && allow_personal;
       reply_markup->force_reply = show_keyboard_markup->force_reply_;
       reply_markup->placeholder = std::move(show_keyboard_markup->input_field_placeholder_);
+      if (!clean_input_string(reply_markup->placeholder)) {
+        return Status::Error(400, "Input field placeholder must be encoded in UTF-8");
+      }
 
       reply_markup->keyboard.reserve(show_keyboard_markup->rows_.size());
       int32 total_button_count = 0;
@@ -309,6 +313,9 @@ static Result<unique_ptr<ReplyMarkup>> get_reply_markup(td_api::object_ptr<td_ap
       reply_markup->type = ReplyMarkup::Type::ForceReply;
       reply_markup->is_personal = force_reply_markup->is_personal_ && allow_personal;
       reply_markup->placeholder = std::move(force_reply_markup->input_field_placeholder_);
+      if (!clean_input_string(reply_markup->placeholder)) {
+        return Status::Error(400, "Input field placeholder must be encoded in UTF-8");
+      }
       break;
     }
     default:

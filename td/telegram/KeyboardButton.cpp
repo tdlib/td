@@ -143,6 +143,9 @@ Result<KeyboardButton> KeyboardButton::get_keyboard_button(td_api::object_ptr<td
       }
       current_button.type_ = Type::WebView;
       current_button.url_ = r_url.move_as_ok();
+      if (!clean_input_string(current_button.url_)) {
+        return Status::Error(400, "Keyboard button Web App URL must be encoded in UTF-8");
+      }
       break;
     }
     case td_api::keyboardButtonTypeRequestUsers::ID: {
