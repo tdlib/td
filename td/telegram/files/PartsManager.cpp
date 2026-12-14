@@ -454,11 +454,9 @@ int64 PartsManager::get_estimated_extra() const {
         int64 streaming_end = min(round_up(streaming_offset_ + streaming_limit_), size_);
         streaming_size = streaming_end - streaming_begin;
       } else {
-        if (streaming_offset_ < size_) {
-          int64 prefix = min(round_up(streaming_offset_ + streaming_limit_ - size_), size_);
-          int64 suffix = size_ - streaming_begin;
-          streaming_size = min(size_, prefix + suffix);
-        }
+        int64 prefix = min(round_up(streaming_offset_ + streaming_limit_ - size_), size_);
+        int64 suffix = streaming_offset_ < size_ ? size_ - streaming_begin : 0;
+        streaming_size = min(size_, prefix + suffix);
       }
     }
     int64 res = streaming_size;
