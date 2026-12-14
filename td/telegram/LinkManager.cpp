@@ -4301,6 +4301,9 @@ Result<string> LinkManager::get_internal_link_impl(const td_api::InternalLinkTyp
       if (link->connect_request_ == nullptr) {
         return Status::Error(400, "Connect request must be non-empty");
       }
+      if (!check_utf8(link->connect_request_->manifest_url_)) {
+        return Status::Error(400, "Manifest URL must be encoded in UTF-8");
+      }
       for (auto &item : link->connect_request_->items_) {
         if (item == nullptr) {
           return Status::Error(400, "Connect request item must be non-empty");
