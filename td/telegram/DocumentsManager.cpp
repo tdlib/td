@@ -122,12 +122,12 @@ Document DocumentsManager::on_get_document(RemoteDocument remote_document, Dialo
   string file_name;
   bool has_stickers = false;
   int32 type_attributes = 0;
-  for (auto &attribute : remote_document.attributes) {
+  for (auto &attribute : remote_document.attributes_) {
     switch (attribute->get_id()) {
       case telegram_api::documentAttributeImageSize::ID: {
         auto image_size = telegram_api::move_object_as<telegram_api::documentAttributeImageSize>(attribute);
         dimensions =
-            get_dimensions(image_size->w_, image_size->h_, oneline(to_string(remote_document.document)).c_str());
+            get_dimensions(image_size->w_, image_size->h_, oneline(to_string(remote_document.document_)).c_str());
         break;
       }
       case telegram_api::documentAttributeAnimated::ID:
@@ -211,7 +211,7 @@ Document DocumentsManager::on_get_document(RemoteDocument remote_document, Dialo
       video = nullptr;
     }
   } else if (animated != nullptr && default_document_type == Document::Type::Video) {
-    LOG(ERROR) << "Receive " << to_string(remote_document.document) << " with " << to_string(animated)
+    LOG(ERROR) << "Receive " << to_string(remote_document.document_) << " with " << to_string(animated)
                << " and without video";
     type_attributes--;
     animated = nullptr;
@@ -370,8 +370,8 @@ Document DocumentsManager::on_get_document(RemoteDocument remote_document, Dialo
     }
   };
 
-  if (remote_document.document != nullptr) {
-    auto document = std::move(remote_document.document);
+  if (remote_document.document_ != nullptr) {
+    auto document = std::move(remote_document.document_);
 
     id = document->id_;
     access_hash = document->access_hash_;
@@ -431,10 +431,10 @@ Document DocumentsManager::on_get_document(RemoteDocument remote_document, Dialo
         }
       }
     }
-  } else if (remote_document.secret_file != nullptr) {
-    CHECK(remote_document.secret_document != nullptr);
-    auto file = std::move(remote_document.secret_file);
-    auto document = std::move(remote_document.secret_document);
+  } else if (remote_document.secret_file_ != nullptr) {
+    CHECK(remote_document.secret_document_ != nullptr);
+    auto file = std::move(remote_document.secret_file_);
+    auto document = std::move(remote_document.secret_document_);
 
     id = file->id_;
     access_hash = file->access_hash_;
@@ -459,16 +459,16 @@ Document DocumentsManager::on_get_document(RemoteDocument remote_document, Dialo
     id = Random::fast(0, std::numeric_limits<int32>::max());
     dc_id = 0;
     access_hash = 0;
-    if (remote_document.thumbnail.type == 'v') {
-      static_cast<PhotoSize &>(animated_thumbnail) = std::move(remote_document.thumbnail);
+    if (remote_document.thumbnail_.type == 'v') {
+      static_cast<PhotoSize &>(animated_thumbnail) = std::move(remote_document.thumbnail_);
     } else {
-      if (remote_document.thumbnail.type == 'g') {
+      if (remote_document.thumbnail_.type == 'g') {
         thumbnail_format = PhotoFormat::Gif;
       }
-      thumbnail = std::move(remote_document.thumbnail);
+      thumbnail = std::move(remote_document.thumbnail_);
     }
 
-    auto web_document_ptr = std::move(remote_document.web_document);
+    auto web_document_ptr = std::move(remote_document.web_document_);
     switch (web_document_ptr->get_id()) {
       case telegram_api::webDocument::ID: {
         auto web_document = move_tl_object_as<telegram_api::webDocument>(web_document_ptr);

@@ -41,53 +41,53 @@ class DocumentsManager {
 
   class RemoteDocument {
    public:
-    telegram_api::object_ptr<telegram_api::document> document;
+    telegram_api::object_ptr<telegram_api::document> document_;
     // or
-    unique_ptr<EncryptedFile> secret_file;
-    tl_object_ptr<secret_api::decryptedMessageMediaDocument> secret_document;
+    unique_ptr<EncryptedFile> secret_file_;
+    tl_object_ptr<secret_api::decryptedMessageMediaDocument> secret_document_;
     // or
-    telegram_api::object_ptr<telegram_api::WebDocument> web_document;
-    PhotoSize thumbnail;
+    telegram_api::object_ptr<telegram_api::WebDocument> web_document_;
+    PhotoSize thumbnail_;
 
-    vector<telegram_api::object_ptr<telegram_api::DocumentAttribute>> attributes;
+    vector<telegram_api::object_ptr<telegram_api::DocumentAttribute>> attributes_;
 
     RemoteDocument(telegram_api::object_ptr<telegram_api::document> &&server_document)
-        : document(std::move(server_document))
-        , secret_file(nullptr)
-        , secret_document(nullptr)
-        , web_document(nullptr)
-        , thumbnail()
-        , attributes(std::move(document->attributes_)) {
+        : document_(std::move(server_document))
+        , secret_file_(nullptr)
+        , secret_document_(nullptr)
+        , web_document_(nullptr)
+        , thumbnail_()
+        , attributes_(std::move(document_->attributes_)) {
     }
 
     RemoteDocument(telegram_api::object_ptr<telegram_api::WebDocument> &&web_document, PhotoSize thumbnail,
                    vector<telegram_api::object_ptr<telegram_api::DocumentAttribute>> &&attributes)
-        : document(nullptr)
-        , secret_file(nullptr)
-        , secret_document(nullptr)
-        , web_document(std::move(web_document))
-        , thumbnail(std::move(thumbnail))
-        , attributes(std::move(attributes)) {
+        : document_(nullptr)
+        , secret_file_(nullptr)
+        , secret_document_(nullptr)
+        , web_document_(std::move(web_document))
+        , thumbnail_(std::move(thumbnail))
+        , attributes_(std::move(attributes)) {
     }
 
     RemoteDocument(telegram_api::object_ptr<telegram_api::WebDocument> &&web_document)
-        : document(nullptr)
-        , secret_file(nullptr)
-        , secret_document(nullptr)
-        , web_document(std::move(web_document))
-        , thumbnail()
-        , attributes(extract_web_document_attributes(web_document.get())) {
+        : document_(nullptr)
+        , secret_file_(nullptr)
+        , secret_document_(nullptr)
+        , web_document_(std::move(web_document))
+        , thumbnail_()
+        , attributes_(extract_web_document_attributes(web_document_.get())) {
     }
 
     RemoteDocument(unique_ptr<EncryptedFile> &&secret_file,
                    tl_object_ptr<secret_api::decryptedMessageMediaDocument> &&secret_document,
                    vector<telegram_api::object_ptr<telegram_api::DocumentAttribute>> &&attributes)
-        : document(nullptr)
-        , secret_file(std::move(secret_file))
-        , secret_document(std::move(secret_document))
-        , web_document(nullptr)
-        , thumbnail()
-        , attributes(std::move(attributes)) {
+        : document_(nullptr)
+        , secret_file_(std::move(secret_file))
+        , secret_document_(std::move(secret_document))
+        , web_document_(nullptr)
+        , thumbnail_()
+        , attributes_(std::move(attributes)) {
     }
   };
 
