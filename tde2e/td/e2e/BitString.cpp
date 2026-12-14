@@ -280,6 +280,10 @@ BitString fetch_bit_string(ParserT &parser, BitString &base_bs) {
 
   size_t begin = begin_end >> 16;
   size_t end = begin_end & 0xFFFF;
+  if (begin > end || (base_bs.data_ && end - begin > base_bs.bit_length())) {
+    parser.set_error("Invalid bit string");
+    return BitString();
+  }
   auto bs = base_bs.data_ ? base_bs.substr(0, end - begin) : BitString(nullptr, begin, end - begin);
 
   auto ptr = bs.data_.get();

@@ -477,6 +477,9 @@ td::Result<TrieNode> fetch_node_from_snapshot(td::Slice snapshot_slice, BitStrin
     parse(value, parser);
     //parser.fetch_end();
     TRY_STATUS(parser.get_status());
+    if (key_suffix.bit_length() != bs.bit_length()) {
+      return td::Status::Error("Failed to parse trie node");
+    }
     return TrieNode(std::move(key_suffix), std::move(value));
   } else if (type == TrieNodeType::Inner) {
     BitString prefix = fetch_bit_string(parser, bs);
