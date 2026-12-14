@@ -4754,9 +4754,8 @@ Result<FormattedText> get_formatted_text(const Td *td, DialogId dialog_id,
   FormattedText result{std::move(text->text_), std::move(entities)};
   if (parse_markdown) {
     result = parse_markdown_v3(std::move(result));
-    fix_formatted_text(result.text, result.entities, allow_empty, allow_empty && is_bot, false, need_skip_bot_commands,
-                       is_bot || skip_media_timestamps, skip_trim, nullptr)
-        .ensure();
+    TRY_STATUS(fix_formatted_text(result.text, result.entities, allow_empty, allow_empty && is_bot, false,
+                                  need_skip_bot_commands, is_bot || skip_media_timestamps, skip_trim, nullptr));
   }
   remove_unallowed_entities(td, result, dialog_id);
   return std::move(result);
