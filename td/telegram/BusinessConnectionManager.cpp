@@ -1220,6 +1220,12 @@ void BusinessConnectionManager::send_message(BusinessConnectionId business_conne
   do_send_message(std::move(message), std::move(promise));
 }
 
+static bool has_full_non_web_remote_location(const FileManager *file_manager, FileId file_id) {
+  auto file_view = file_manager->get_file_view(file_id);
+  const auto *full_remote_location = file_view.get_full_remote_location();
+  return full_remote_location != nullptr && !full_remote_location->is_web();
+}
+
 void BusinessConnectionManager::do_send_message(unique_ptr<PendingMessage> &&message,
                                                 Promise<td_api::object_ptr<td_api::businessMessage>> &&promise) {
   LOG(INFO) << "Send business message to " << message->dialog_id_;
@@ -1274,7 +1280,7 @@ void BusinessConnectionManager::do_send_message(unique_ptr<PendingMessage> &&mes
                         .media_);
       auto file_id = fake_message->file_upload_id_.get_file_id();
       if (input_media != nullptr || !file_id.is_valid()) {
-        if (!file_id.is_valid() || td_->file_manager_->get_file_view(file_id).has_full_remote_location()) {
+        if (!file_id.is_valid() || has_full_non_web_remote_location(td_->file_manager_.get(), file_id)) {
           UploadMediaResult result;
           result.message_ = std::move(fake_message);
           result.input_media_ = std::move(input_media);
@@ -1578,8 +1584,7 @@ void BusinessConnectionManager::do_send_message_album(int64 request_id, Business
     if (input_media != nullptr) {
       auto file_id = message->file_upload_id_.get_file_id();
       CHECK(file_id.is_valid());
-      FileView file_view = td_->file_manager_->get_file_view(file_id);
-      if (file_view.has_full_remote_location()) {
+      if (has_full_non_web_remote_location(td_->file_manager_.get(), file_id)) {
         UploadMediaResult result;
         result.message_ = std::move(message);
         result.input_media_ = std::move(input_media);
