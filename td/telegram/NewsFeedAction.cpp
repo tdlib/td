@@ -28,7 +28,7 @@ Result<NewsFeedAction> NewsFeedAction::get_news_feed_action(const td_api::object
       if (file_type == nullptr) {
         return Status::Error(400, "File type must be non-empty");
       }
-      switch (get_file_type(*file_type)) {
+      switch (get_file_type(*file_type, true)) {
         case FileType::Animation:
           return NewsFeedAction(Type::OpenMedia, Slice("gif"));
         case FileType::Audio:

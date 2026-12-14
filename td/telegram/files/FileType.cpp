@@ -11,7 +11,7 @@
 
 namespace td {
 
-FileType get_file_type(const td_api::FileType &file_type) {
+FileType get_file_type(const td_api::FileType &file_type, bool allow_empty) {
   switch (file_type.get_id()) {
     case td_api::fileTypeThumbnail::ID:
       return FileType::Thumbnail;
@@ -62,7 +62,7 @@ FileType get_file_type(const td_api::FileType &file_type) {
     case td_api::fileTypeSelfDestructingLivePhotoVideo::ID:
       return FileType::SelfDestructingLivePhoto;
     case td_api::fileTypeNone::ID:
-      return FileType::None;
+      return allow_empty ? FileType::None : FileType::Temp;
     default:
       UNREACHABLE();
       return FileType::None;

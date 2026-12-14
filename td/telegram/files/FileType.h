@@ -52,7 +52,7 @@ enum class FileDirType : int8 { Secure, Common };
 
 constexpr int32 MAX_FILE_TYPE = static_cast<int32>(FileType::Size);
 
-FileType get_file_type(const td_api::FileType &file_type);
+FileType get_file_type(const td_api::FileType &file_type, bool allow_empty);
 
 tl_object_ptr<td_api::FileType> get_file_type_object(FileType file_type);
 

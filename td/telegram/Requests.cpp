@@ -3040,7 +3040,7 @@ void Requests::on_request(uint64 id, const td_api::getFile &request) {
 
 void Requests::on_request(uint64 id, td_api::getRemoteFile &request) {
   CLEAN_INPUT_STRING(request.remote_file_id_);
-  auto file_type = request.file_type_ == nullptr ? FileType::Temp : get_file_type(*request.file_type_);
+  auto file_type = request.file_type_ == nullptr ? FileType::Temp : get_file_type(*request.file_type_, false);
   auto r_file_id = td_->file_manager_->from_persistent_id(request.remote_file_id_, file_type);
   if (r_file_id.is_error()) {
     send_closure(td_actor_, &Td::send_error, id, r_file_id.move_as_error());
@@ -3094,7 +3094,7 @@ void Requests::on_request(uint64 id, td_api::optimizeStorage &request) {
       return send_error_raw(id, 400, "File type must be non-empty");
     }
 
-    file_types.push_back(get_file_type(*file_type));
+    file_types.push_back(get_file_type(*file_type, false));
   }
   FileGcParameters parameters(request.size_, request.ttl_, request.count_, request.immunity_delay_,
                               std::move(file_types), DialogId::get_dialog_ids(request.chat_ids_),
@@ -3154,7 +3154,7 @@ void Requests::on_request(uint64 id, td_api::addNetworkStatistics &request) {
       auto file_entry = move_tl_object_as<td_api::networkStatisticsEntryFile>(request.entry_);
       entry.is_call = false;
       if (file_entry->file_type_ != nullptr) {
-        entry.file_type = get_file_type(*file_entry->file_type_);
+        entry.file_type = get_file_type(*file_entry->file_type_, true);
       }
       entry.net_type = get_net_type(file_entry->network_type_);
       entry.rx = file_entry->received_bytes_;
@@ -6833,7 +6833,7 @@ void Requests::on_request(uint64 id, const td_api::getSuggestedFileName &request
 
 void Requests::on_request(uint64 id, const td_api::preliminaryUploadFile &request) {
   CREATE_REQUEST_PROMISE();
-  auto file_type = request.file_type_ == nullptr ? FileType::Temp : get_file_type(*request.file_type_);
+  auto file_type = request.file_type_ == nullptr ? FileType::Temp : get_file_type(*request.file_type_, false);
   td_->file_manager_->preliminary_upload_file(request.file_, file_type, request.priority_, std::move(promise));
 }
 
