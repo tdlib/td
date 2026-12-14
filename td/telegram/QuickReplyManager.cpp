@@ -2684,7 +2684,7 @@ void QuickReplyManager::on_reload_quick_reply_message(
       td_->chat_manager_->on_get_chats(std::move(messages->chats_), "on_reload_quick_reply_message");
 
       if (messages->messages_.size() > 1u) {
-        LOG(ERROR) << "Receive " << to_string(messages_ptr);
+        LOG(ERROR) << "Receive " << to_string(messages);
         break;
       }
       unique_ptr<QuickReplyMessage> message;

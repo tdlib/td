@@ -304,7 +304,7 @@ class GetRequestedWebViewButtonQuery final : public Td::ResultHandler {
     const auto keyboard_button = KeyboardButton(std::move(ptr));
     const auto *requested_dialog_type = keyboard_button.get_requested_dialog_type();
     if (requested_dialog_type == nullptr) {
-      LOG(ERROR) << to_string(ptr);
+      LOG(ERROR) << "Receive " << keyboard_button;
       return on_error(Status::Error(500, "Receive invalid button type"));
     }
     td_->inline_queries_manager_->on_get_requested_web_view_button(bot_user_id_, prepared_button_id_,

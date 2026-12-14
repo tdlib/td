@@ -306,6 +306,7 @@ class GetToneQuery final : public Td::ResultHandler {
     LOG(INFO) << "Receive result for GetToneQuery: " << to_string(ptr);
     switch (ptr->get_id()) {
       case telegram_api::aicompose_tonesNotModified::ID:
+        LOG(ERROR) << "Receive " << to_string(ptr);
         break;
       case telegram_api::aicompose_tones::ID: {
         auto update = AiComposeTones(td_, telegram_api::move_object_as<telegram_api::aicompose_tones>(ptr))
@@ -313,12 +314,12 @@ class GetToneQuery final : public Td::ResultHandler {
         if (update->styles_.size() == 1u) {
           return promise_.set_value(std::move(update->styles_[0]));
         }
+        LOG(ERROR) << "Receive " << to_string(update);
         break;
       }
       default:
         UNREACHABLE();
     }
-    LOG(ERROR) << "Receive " << to_string(ptr);
     promise_.set_value(nullptr);
   }
 

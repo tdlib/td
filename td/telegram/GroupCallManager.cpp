@@ -3853,7 +3853,7 @@ void GroupCallManager::on_sync_group_call_participants(InputGroupCallId input_gr
   }
 
   if (update_group_call(call->call_, DialogId(), false) != input_group_call_id) {
-    LOG(ERROR) << "Expected " << input_group_call_id << ", but received " << to_string(result.ok());
+    LOG(ERROR) << "Expected " << input_group_call_id << ", but received " << to_string(call->call_);
   }
 }
 
