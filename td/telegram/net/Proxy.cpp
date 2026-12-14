@@ -212,6 +212,12 @@ Result<Proxy> Proxy::create_proxy(string server, int port, const td_api::ProxyTy
     }
     case td_api::proxyTypeHttp::ID: {
       auto type = static_cast<const td_api::proxyTypeHttp *>(proxy_type);
+      if (type->username_.size() > 255) {
+        return Status::Error(400, "Username is too long");
+      }
+      if (type->password_.size() > 255) {
+        return Status::Error(400, "Password is too long");
+      }
       if (type->http_only_) {
         return Proxy::http_caching(std::move(server), port, type->username_, type->password_);
       } else {
