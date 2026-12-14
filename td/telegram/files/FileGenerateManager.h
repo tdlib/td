@@ -59,6 +59,7 @@ class FileGenerateManager final : public Actor {
     ~Query();
 
     ActorOwn<FileGenerateActor> worker_;
+    bool is_external_ = false;
   };
 
   ActorShared<> parent_;

@@ -449,6 +449,7 @@ void FileGenerateManager::generate_file(QueryId query_id, FullGenerateFileLocati
     query.worker_ = create_actor<FileExternalGenerateActor>("FileExternalGenerationActor", query_id, generate_location,
                                                             local_location, std::move(name), std::move(callback),
                                                             std::move(parent));
+    query.is_external_ = true;
   }
 }
 
@@ -463,7 +464,7 @@ void FileGenerateManager::cancel(QueryId query_id) {
 void FileGenerateManager::external_file_generate_write_part(QueryId query_id, int64 offset, string data,
                                                             Promise<> promise) {
   auto it = query_id_to_query_.find(query_id);
-  if (it == query_id_to_query_.end()) {
+  if (it == query_id_to_query_.end() || !it->second.is_external_) {
     return promise.set_error(400, "Unknown generation_id");
   }
   auto safe_promise = SafePromise<>(std::move(promise), Status::Error(400, "Generation has already been finished"));
@@ -474,7 +475,7 @@ void FileGenerateManager::external_file_generate_write_part(QueryId query_id, in
 void FileGenerateManager::external_file_generate_progress(QueryId query_id, int64 expected_size,
                                                           int64 local_prefix_size, Promise<> promise) {
   auto it = query_id_to_query_.find(query_id);
-  if (it == query_id_to_query_.end()) {
+  if (it == query_id_to_query_.end() || !it->second.is_external_) {
     return promise.set_error(400, "Unknown generation_id");
   }
   auto safe_promise = SafePromise<>(std::move(promise), Status::Error(400, "Generation has already been finished"));
@@ -484,7 +485,7 @@ void FileGenerateManager::external_file_generate_progress(QueryId query_id, int6
 
 void FileGenerateManager::external_file_generate_finish(QueryId query_id, Status status, Promise<> promise) {
   auto it = query_id_to_query_.find(query_id);
-  if (it == query_id_to_query_.end()) {
+  if (it == query_id_to_query_.end() || !it->second.is_external_) {
     return promise.set_error(400, "Unknown generation_id");
   }
   auto safe_promise = SafePromise<>(std::move(promise), Status::Error(400, "Generation has already been finished"));
