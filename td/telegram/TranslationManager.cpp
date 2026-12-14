@@ -824,9 +824,10 @@ string TranslationManager::get_ai_compose_tones_key() {
 }
 
 void TranslationManager::reload_ai_compose_tones(Promise<Unit> &&promise) {
-  if (td_->auth_manager_->is_authorized() && !td_->auth_manager_->is_bot()) {
-    td_->create_handler<GetAiComposeTonesQuery>(std::move(promise))->send(ai_compose_tones_.get_hash());
+  if (!td_->auth_manager_->is_authorized() || td_->auth_manager_->is_bot()) {
+    return promise.set_value(Unit());
   }
+  td_->create_handler<GetAiComposeTonesQuery>(std::move(promise))->send(ai_compose_tones_.get_hash());
 }
 
 void TranslationManager::on_get_ai_compose_tones(telegram_api::object_ptr<telegram_api::aicompose_Tones> &&tones_ptr) {
