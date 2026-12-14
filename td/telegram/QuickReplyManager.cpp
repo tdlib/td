@@ -3096,18 +3096,19 @@ void QuickReplyManager::update_shortcut_from(Shortcut *new_shortcut, Shortcut *o
           new_shortcut->messages_.push_back(std::move(old_message));
           new_shortcut->local_total_count_++;
         } else {
-          bool is_deleted = true;
+          unique_ptr<QuickReplyMessage> *new_message_ptr = nullptr;
           for (auto &new_message : new_shortcut->messages_) {
             if (new_message->message_id == old_message->message_id) {
-              update_quick_reply_message(old_message, std::move(new_message));
-              new_message = std::move(old_message);
-              old_message_ids.insert(new_message->message_id);
-              is_deleted = false;
+              new_message_ptr = &new_message;
               break;
             }
           }
-          if (is_deleted) {
+          if (new_message_ptr == nullptr) {
             delete_message_files(old_message.get());
+          } else {
+            update_quick_reply_message(old_message, std::move(*new_message_ptr));
+            *new_message_ptr = std::move(old_message);
+            old_message_ids.insert((*new_message_ptr)->message_id);
           }
         }
       }
