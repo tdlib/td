@@ -2408,7 +2408,11 @@ unique_ptr<LinkManager::InternalLink> LinkManager::parse_tg_link_query(Slice que
     return url_encode(url_query.get_arg(name));
   };
   auto get_arg = [&](Slice name) {
-    return url_query.get_arg(name).str();
+    auto arg = url_query.get_arg(name);
+    if (!check_utf8(arg)) {
+      return string();
+    }
+    return arg.str();
   };
   auto has_arg = [&](Slice name) {
     return !url_query.get_arg(name).empty();
@@ -2868,7 +2872,11 @@ unique_ptr<LinkManager::InternalLink> LinkManager::parse_t_me_link_query(Slice q
   };
 
   auto get_arg = [&](Slice name) {
-    return url_query.get_arg(name).str();
+    auto arg = url_query.get_arg(name);
+    if (!check_utf8(arg)) {
+      return string();
+    }
+    return arg.str();
   };
   auto has_arg = [&](Slice name) {
     return !url_query.get_arg(name).empty();
@@ -3302,7 +3310,11 @@ unique_ptr<LinkManager::InternalLink> LinkManager::get_internal_link_ton_connect
     return nullptr;
   }
   auto get_arg = [&](Slice name) {
-    return url_query.get_arg(name).str();
+    auto arg = url_query.get_arg(name);
+    if (!check_utf8(arg)) {
+      return string();
+    }
+    return arg.str();
   };
   auto r = get_arg("r");
   auto r_connect_request = get_ton_connect_connect_request_object(r);
@@ -3335,7 +3347,7 @@ unique_ptr<LinkManager::InternalLink> LinkManager::get_internal_link_passport(
   auto callback_url = get_arg("callback_url");
 
   if (!bot_user_id.is_valid() || scope.empty() || !check_utf8(scope) || public_key.empty() || !check_utf8(public_key) ||
-      nonce.empty() || !check_utf8(nonce)) {
+      nonce.empty() || !check_utf8(nonce) || !check_utf8(callback_url)) {
     if (!allow_unknown) {
       return nullptr;
     }
