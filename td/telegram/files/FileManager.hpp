@@ -278,7 +278,9 @@ FileId FileManager::parse_file(ParserT &parser) {
     auto encryption_key_type = has_encryption_key ? FileEncryptionKey::Type::Secret : FileEncryptionKey::Type::Secure;
     FileEncryptionKey encryption_key;
     encryption_key.parse(encryption_key_type, parser);
-    set_encryption_key(file_id, std::move(encryption_key));
+    if (parser.get_error() == nullptr) {
+      set_encryption_key(file_id, std::move(encryption_key));
+    }
   }
 
   return file_id;

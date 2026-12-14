@@ -30,6 +30,18 @@ FileEncryptionKey::FileEncryptionKey(const secure_storage::Secret &secret) : typ
   key_iv_ = secret.as_slice().str();
 }
 
+bool FileEncryptionKey::is_valid() const {
+  switch (type_) {
+    case Type::Secret:
+      return key_iv_.size() == 64;
+    case Type::Secure:
+      return (key_iv_.size() == 32 || key_iv_.size() == 64) &&
+             secure_storage::Secret::create(Slice(key_iv_).truncate(32)).is_ok();
+    default:
+      return false;
+  }
+}
+
 FileEncryptionKey FileEncryptionKey::create() {
   FileEncryptionKey res;
   res.key_iv_.resize(64);
