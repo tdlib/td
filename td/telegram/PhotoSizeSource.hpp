@@ -34,13 +34,7 @@ void store(const PhotoSizeSource::Thumbnail &source, StorerT &storer) {
 
 template <class ParserT>
 void parse(PhotoSizeSource::Thumbnail &source, ParserT &parser) {
-  int32 raw_type;
-  parse(raw_type, parser);
-  if (raw_type < 0 || raw_type >= static_cast<int32>(FileType::Size)) {
-    return parser.set_error("Wrong file type in PhotoSizeSource::Thumbnail");
-  }
-  source.file_type = static_cast<FileType>(raw_type);
-
+  parse(source.file_type, parser);
   parse(source.thumbnail_type, parser);
 }
 

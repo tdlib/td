@@ -259,10 +259,26 @@ template <class T, class StorerT>
 std::enable_if_t<std::is_enum<T>::value> store(const T &val, StorerT &storer) {
   store(static_cast<int32>(val), storer);
 }
+namespace detail {
+template <class T, class = void>
+struct HasEnumSize : std::false_type {};
+template <class T>
+struct HasEnumSize<T, decltype(static_cast<void>(T::Size))> : std::true_type {};
+}  // namespace detail
+
 template <class T, class ParserT>
-std::enable_if_t<std::is_enum<T>::value> parse(T &val, ParserT &parser) {
+std::enable_if_t<std::is_enum<T>::value && !detail::HasEnumSize<T>::value> parse(T &val, ParserT &parser) {
   int32 result;
   parse(result, parser);
+  val = static_cast<T>(result);
+}
+template <class T, class ParserT>
+std::enable_if_t<std::is_enum<T>::value && detail::HasEnumSize<T>::value> parse(T &val, ParserT &parser) {
+  int32 result;
+  parse(result, parser);
+  if (result < 0 || result >= static_cast<int32>(T::Size)) {
+    return parser.set_error("Invalid enum value");
+  }
   val = static_cast<T>(result);
 }
 

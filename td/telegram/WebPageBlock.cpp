@@ -4565,8 +4565,7 @@ template <class ParserT>
 unique_ptr<WebPageBlock> WebPageBlock::parse(ParserT &parser) {
   Type type;
   td::parse(type, parser);
-  if (static_cast<int32>(type) < 0 || static_cast<int32>(type) >= static_cast<int32>(Type::Size)) {
-    parser.set_error(PSTRING() << "Can't parse unknown BlockType " << static_cast<int32>(type));
+  if (parser.get_error() != nullptr) {
     return nullptr;
   }
   unique_ptr<WebPageBlock> res;

@@ -332,9 +332,6 @@ template <class ParserT>
 void PartialLocalFileLocation::parse(ParserT &parser) {
   using td::parse;
   parse(file_type_, parser);
-  if (file_type_ < FileType::Thumbnail || file_type_ >= FileType::Size) {
-    return parser.set_error("Invalid type in PartialLocalFileLocation");
-  }
   parse(path_, parser);
   int32 part_size_low;
   parse(part_size_low, parser);
@@ -369,9 +366,6 @@ template <class ParserT>
 void FullLocalFileLocation::parse(ParserT &parser) {
   using td::parse;
   parse(file_type_, parser);
-  if (file_type_ < FileType::Thumbnail || file_type_ >= FileType::Size) {
-    return parser.set_error("Invalid type in FullLocalFileLocation");
-  }
   parse(mtime_nsec_, parser);
   parse(path_, parser);
 }

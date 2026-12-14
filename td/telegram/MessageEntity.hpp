@@ -40,9 +40,6 @@ template <class ParserT>
 void MessageEntity::parse(ParserT &parser) {
   using td::parse;
   parse(type, parser);
-  if (type < Type::Mention || type >= Type::Size) {
-    return parser.set_error("Invalid message entity type");
-  }
   parse(offset, parser);
   parse(length, parser);
   if (type == Type::PreCode || type == Type::TextUrl) {
