@@ -2704,6 +2704,9 @@ void UserManager::SecretChat::parse(ParserT &parser) {
   }
   parse(user_id, parser);
   parse(state, parser);
+  if (state < SecretChatState::Unknown || state > SecretChatState::Closed) {
+    return parser.set_error("Invalid secret chat state");
+  }
   parse(ttl, parser);
   parse(date, parser);
   if (parser.version() >= static_cast<int32>(Version::AddKeyHashToSecretChat)) {
