@@ -129,8 +129,8 @@ void FileLog::do_after_rotation() {
     fd_.get_native_fd().duplicate(Stderr().get_native_fd()).ignore();
   }
   auto r_size = fd_.get_size();
-  if (r_fd.is_error()) {
-    process_fatal_error(PSLICE() << "Failed to get log size: " << r_fd.error() << " in " << __FILE__ << " at "
+  if (r_size.is_error()) {
+    process_fatal_error(PSLICE() << "Failed to get log size: " << r_size.error() << " in " << __FILE__ << " at "
                                  << __LINE__ << '\n');
   }
   size_ = r_size.move_as_ok();
