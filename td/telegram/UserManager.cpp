@@ -1065,7 +1065,7 @@ class ToggleUsernameQuery final : public Td::ResultHandler {
 
   void on_error(Status status) final {
     if (status.message() == "USERNAME_NOT_MODIFIED") {
-      return;
+      return promise_.set_value(Unit());
     }
     td_->user_manager_->reload_user(td_->user_manager_->get_my_id(), Promise<Unit>(), "ToggleUsernameQuery");
     promise_.set_error(std::move(status));
@@ -1103,7 +1103,7 @@ class ReorderUsernamesQuery final : public Td::ResultHandler {
 
   void on_error(Status status) final {
     if (status.message() == "USERNAME_NOT_MODIFIED") {
-      return;
+      return promise_.set_value(Unit());
     }
     td_->user_manager_->reload_user(td_->user_manager_->get_my_id(), Promise<Unit>(), "ReorderUsernamesQuery");
     promise_.set_error(std::move(status));
@@ -1146,7 +1146,7 @@ class ToggleBotUsernameQuery final : public Td::ResultHandler {
 
   void on_error(Status status) final {
     if (status.message() == "USERNAME_NOT_MODIFIED") {
-      return;
+      return promise_.set_value(Unit());
     }
     td_->user_manager_->reload_user(bot_user_id_, Promise<Unit>(), "ToggleBotUsernameQuery");
     promise_.set_error(std::move(status));
@@ -1184,7 +1184,7 @@ class AddBotUsernameQuery final : public Td::ResultHandler {
 
   void on_error(Status status) final {
     if (status.message() == "USERNAME_NOT_MODIFIED") {
-      return;
+      return promise_.set_value(Unit());
     }
     td_->user_manager_->reload_user(bot_user_id_, Promise<Unit>(), "AddBotUsernameQuery");
     promise_.set_error(std::move(status));
@@ -1222,7 +1222,7 @@ class RemoveBotUsernameQuery final : public Td::ResultHandler {
 
   void on_error(Status status) final {
     if (status.message() == "USERNAME_NOT_MODIFIED") {
-      return;
+      return promise_.set_value(Unit());
     }
     td_->user_manager_->reload_user(bot_user_id_, Promise<Unit>(), "RemoveBotUsernameQuery");
     promise_.set_error(std::move(status));
@@ -1266,7 +1266,7 @@ class ReorderBotUsernamesQuery final : public Td::ResultHandler {
 
   void on_error(Status status) final {
     if (status.message() == "USERNAME_NOT_MODIFIED") {
-      return;
+      return promise_.set_value(Unit());
     }
     td_->user_manager_->reload_user(bot_user_id_, Promise<Unit>(), "ReorderUsernamesQuery");
     promise_.set_error(std::move(status));
