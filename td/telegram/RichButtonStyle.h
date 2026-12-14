@@ -15,7 +15,7 @@
 namespace td {
 
 class RichButtonStyle {
-  enum class Type : int32 { Default, Primary, Danger, Success, Link };
+  enum class Type : int32 { Default, Primary, Danger, Success, Link, Size };
   Type type_ = Type::Default;
 
   friend bool operator==(const RichButtonStyle &lhs, const RichButtonStyle &rhs);

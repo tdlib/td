@@ -20,7 +20,7 @@ class Dependencies;
 class Td;
 
 class ChatTheme {
-  enum class Type : int32 { Default, Emoji, Gift };
+  enum class Type : int32 { Default, Emoji, Gift, Size };
   Type type_ = Type::Default;
 
   string emoji_;  // for Emoji

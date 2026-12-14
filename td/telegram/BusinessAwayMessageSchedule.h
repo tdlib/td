@@ -33,7 +33,7 @@ class BusinessAwayMessageSchedule {
   void parse(ParserT &parser);
 
  private:
-  enum class Type : int32 { Always, OutsideOfWorkHours, Custom };
+  enum class Type : int32 { Always, OutsideOfWorkHours, Custom, Size };
   Type type_ = Type::Always;
   int32 start_date_ = 0;
   int32 end_date_ = 0;

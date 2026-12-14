@@ -31,7 +31,7 @@ class RichText;
 class Td;
 
 class RichMessage {
-  enum class InputType : int32 { None, Markdown, Html };
+  enum class InputType : int32 { None, Markdown, Html, Size };
 
   vector<unique_ptr<WebPageBlock>> blocks_;
   bool is_rtl_ = false;

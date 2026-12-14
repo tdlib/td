@@ -16,7 +16,7 @@
 namespace td {
 
 class CurrencyAmount {
-  enum class Type : int32 { None, Star, Ton };
+  enum class Type : int32 { None, Star, Ton, Size };
   Type type_ = Type::None;
   StarAmount star_amount_;
   TonAmount ton_amount_;

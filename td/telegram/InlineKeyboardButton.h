@@ -36,7 +36,8 @@ class InlineKeyboardButton {
     User,
     WebView,
     Copy,
-    Disabled
+    Disabled,
+    Size
   };
 
   Type type_ = Type::Disabled;

@@ -16,7 +16,7 @@
 namespace td {
 
 class KeyboardButtonStyle {
-  enum class Type : int32 { Default, Primary, Danger, Success };
+  enum class Type : int32 { Default, Primary, Danger, Success, Size };
   Type type_ = Type::Default;
   CustomEmojiId icon_custom_emoji_id_;
 

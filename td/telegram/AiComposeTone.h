@@ -21,7 +21,7 @@ class Dependencies;
 class Td;
 
 class AiComposeTone {
-  enum class Type : int32 { Default, Custom };
+  enum class Type : int32 { Default, Custom, Size };
   Type type_ = Type::Default;
   string slug_;
   CustomEmojiId custom_emoji_id_;

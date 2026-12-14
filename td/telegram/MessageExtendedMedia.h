@@ -24,7 +24,7 @@ class MessageContent;
 class Td;
 
 class MessageExtendedMedia {
-  enum class Type : int32 { Empty, Unsupported, Preview, Photo, Video };
+  enum class Type : int32 { Empty, Unsupported, Preview, Photo, Video, Size };
   Type type_ = Type::Empty;
 
   static constexpr int32 CURRENT_VERSION = 1;

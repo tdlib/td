@@ -74,7 +74,7 @@ bool operator==(const BackgroundFill &lhs, const BackgroundFill &rhs);
 StringBuilder &operator<<(StringBuilder &string_builder, const BackgroundFill &fill);
 
 class BackgroundType {
-  enum class Type : int32 { Wallpaper, Pattern, Fill, ChatTheme };
+  enum class Type : int32 { Wallpaper, Pattern, Fill, ChatTheme, Size };
   Type type_ = Type::Fill;
   bool is_blurred_ = false;
   bool is_moving_ = false;

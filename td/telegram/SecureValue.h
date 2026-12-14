@@ -38,7 +38,8 @@ enum class SecureValueType : int32 {
   PassportRegistration,
   TemporaryRegistration,
   PhoneNumber,
-  EmailAddress
+  EmailAddress,
+  Size
 };
 
 StringBuilder &operator<<(StringBuilder &string_builder, const SecureValueType &type);

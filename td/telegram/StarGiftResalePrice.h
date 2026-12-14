@@ -18,7 +18,7 @@ namespace td {
 class Td;
 
 class StarGiftResalePrice {
-  enum class Type : int32 { None, Star, Ton };
+  enum class Type : int32 { None, Star, Ton, Size };
   Type type_ = Type::None;
   int64 amount_ = 0;
 

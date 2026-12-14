@@ -23,7 +23,7 @@ namespace td {
 class Td;
 
 class MessageTopic {
-  enum class Type : int32 { None, Thread, Forum, Monoforum, SavedMessages };
+  enum class Type : int32 { None, Thread, Forum, Monoforum, SavedMessages, Size };
   Type type_ = Type::None;
   DialogId dialog_id_;
   MessageId top_thread_message_id_;

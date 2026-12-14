@@ -14,7 +14,7 @@
 namespace td {
 
 // append-only
-enum class BaseTheme : int32 { Classic, Day, Night, Tinted, Arctic };
+enum class BaseTheme : int32 { Classic, Day, Night, Tinted, Arctic, Size };
 
 bool is_dark_base_theme(BaseTheme base_theme);
 

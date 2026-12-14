@@ -14,7 +14,7 @@
 namespace td {
 
 class AiComposeStyle {
-  enum class ToneType : int32 { None, Default, Id, Slug };
+  enum class ToneType : int32 { None, Default, Id, Slug, Size };
   ToneType tone_type_ = ToneType::None;
   string tone_name_;
   int64 tone_id_ = 0;

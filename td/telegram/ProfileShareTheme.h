@@ -21,7 +21,7 @@ class Td;
 class ProfileShareTheme {
   static constexpr size_t MAX_EMOJI_COUNT = 6;
 
-  enum class Type : int32 { Default, Emoji, Gift };
+  enum class Type : int32 { Default, Emoji, Gift, Size };
   Type type_ = Type::Default;
 
   struct ThemeEmoji {

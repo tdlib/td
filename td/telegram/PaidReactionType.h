@@ -19,7 +19,7 @@ class Dependencies;
 class Td;
 
 class PaidReactionType {
-  enum class Type : int32 { Regular, Anonymous, Dialog };
+  enum class Type : int32 { Regular, Anonymous, Dialog, Size };
   Type type_ = Type::Regular;
   DialogId dialog_id_;
 

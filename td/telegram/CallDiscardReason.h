@@ -14,7 +14,7 @@
 namespace td {
 
 struct CallDiscardReason {
-  enum class Type : int32 { Empty, Missed, Disconnected, HungUp, Declined, UpgradeToGroupCall };
+  enum class Type : int32 { Empty, Missed, Disconnected, HungUp, Declined, UpgradeToGroupCall, Size };
   Type type_ = Type::Empty;
   string slug_;
 };

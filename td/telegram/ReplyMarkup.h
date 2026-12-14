@@ -25,7 +25,7 @@ class UserManager;
 
 struct ReplyMarkup {
   // append only
-  enum class Type : int32 { InlineKeyboard, ShowKeyboard, RemoveKeyboard, ForceReply };
+  enum class Type : int32 { InlineKeyboard, ShowKeyboard, RemoveKeyboard, ForceReply, Size };
   Type type;
 
   bool is_personal = false;  // for ShowKeyboard, RemoveKeyboard, ForceReply

@@ -89,7 +89,8 @@ class UserPrivacySettingRule {
     RestrictChatParticipants,
     AllowPremium,
     AllowBots,
-    RestrictBots
+    RestrictBots,
+    Size
   } type_ = Type::RestrictAll;
 
   friend class UserPrivacySettingRules;

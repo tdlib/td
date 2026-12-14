@@ -62,7 +62,8 @@ class RichText {
     MentionName,
     Diff,
     Button,
-    TonAddress
+    TonAddress,
+    Size
   };
   Type type_ = Type::Plain;
   string content_;

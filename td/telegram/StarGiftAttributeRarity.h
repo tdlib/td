@@ -14,7 +14,7 @@
 namespace td {
 
 class StarGiftAttributeRarity {
-  enum class Type : int32 { Permille, Uncommon, Rare, Epic, Legendary };
+  enum class Type : int32 { Permille, Uncommon, Rare, Epic, Legendary, Size };
   Type type_ = Type::Permille;
   int32 rarity_permille_ = -1;
 

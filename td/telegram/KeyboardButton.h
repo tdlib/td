@@ -27,7 +27,8 @@ class KeyboardButton {
     RequestPollQuiz,
     RequestPollRegular,
     WebView,
-    RequestDialog
+    RequestDialog,
+    Size
   };
   Type type_ = Type::Text;
   KeyboardButtonStyle style_;
