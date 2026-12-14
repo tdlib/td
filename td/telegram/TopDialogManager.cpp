@@ -337,7 +337,12 @@ void TopDialogManager::update_rating_e_decay() {
   if (td_->auth_manager_->is_bot()) {
     return;
   }
-  rating_e_decay_ = narrow_cast<int32>(G()->get_option_integer("rating_e_decay", rating_e_decay_));
+  auto rating_e_decay = G()->get_option_integer("rating_e_decay", rating_e_decay_);
+  if (rating_e_decay <= 0) {
+    LOG(ERROR) << "Receive invalid rating_e_decay = " << rating_e_decay;
+    return;
+  }
+  rating_e_decay_ = narrow_cast<int32>(rating_e_decay);
 }
 
 template <class StorerT>
