@@ -806,6 +806,8 @@ inline Result<JsonValue> json_decode(MutableSlice json) {
   return result;
 }
 
+bool is_valid_utf8_json_value(const JsonValue &json_value);
+
 template <class StrT, class ValT>
 StrT json_encode(const ValT &val, bool pretty = false) {
   auto buf_len = 1 << 18;

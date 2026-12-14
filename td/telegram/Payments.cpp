@@ -40,6 +40,7 @@
 #include "td/utils/logging.h"
 #include "td/utils/misc.h"
 #include "td/utils/Status.h"
+#include "td/utils/utf8.h"
 
 namespace td {
 
@@ -339,14 +340,14 @@ static tl_object_ptr<td_api::PaymentProvider> convert_payment_provider(
 
     const auto &object = value.get_object();
     auto r_public_token = object.get_required_string_field("public_token");
-    if (r_public_token.is_error()) {
+    if (r_public_token.is_error() || !check_utf8(r_public_token.ok())) {
       LOG(ERROR) << "Unsupported JSON data \"" << native_parameters->data_ << '"';
       return nullptr;
     }
     string tokenize_url = is_test ? "https://tgb-playground.smart-glocal.com/cds/v1/tokenize/card"
                                   : "https://tgb.smart-glocal.com/cds/v1/tokenize/card";
     auto r_tokenize_url = object.get_optional_string_field("tokenize_url");
-    if (r_tokenize_url.is_ok() && begins_with(r_tokenize_url.ok(), "https://") &&
+    if (r_tokenize_url.is_ok() && check_utf8(r_tokenize_url.ok()) && begins_with(r_tokenize_url.ok(), "https://") &&
         ends_with(r_tokenize_url.ok(), ".smart-glocal.com/cds/v1/tokenize/card")) {
       tokenize_url = r_tokenize_url.move_as_ok();
     }
@@ -377,7 +378,7 @@ static tl_object_ptr<td_api::PaymentProvider> convert_payment_provider(
     // TODO support "gpay_parameters":{"gateway":"stripe","stripe:publishableKey":"...","stripe:version":"..."}
 
     if (r_need_country.is_error() || r_need_postal_code.is_error() || r_need_cardholder_name.is_error() ||
-        r_publishable_key.is_error()) {
+        r_publishable_key.is_error() || !check_utf8(r_publishable_key.ok())) {
       LOG(ERROR) << "Unsupported JSON data \"" << native_parameters->data_ << '"';
       return nullptr;
     }

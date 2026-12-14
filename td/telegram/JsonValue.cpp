@@ -47,6 +47,9 @@ static td_api::object_ptr<td_api::JsonValue> get_json_value_object(const JsonVal
 
 Result<td_api::object_ptr<td_api::JsonValue>> get_json_value(MutableSlice json) {
   TRY_RESULT(json_value, json_decode(json));
+  if (!is_valid_utf8_json_value(json_value)) {
+    return Status::Error(400, "JSON strings must be encoded in UTF-8");
+  }
   return get_json_value_object(json_value);
 }
 

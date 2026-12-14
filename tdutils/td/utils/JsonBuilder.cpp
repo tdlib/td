@@ -742,4 +742,29 @@ void JsonObject::foreach(const std::function<void(Slice name, const JsonValue &v
   }
 }
 
+bool is_valid_utf8_json_value(const JsonValue &json_value) {
+  switch (json_value.type()) {
+    case JsonValue::Type::String:
+      return check_utf8(json_value.get_string());
+    case JsonValue::Type::Array:
+      for (auto &value : json_value.get_array()) {
+        if (!is_valid_utf8_json_value(value)) {
+          return false;
+        }
+      }
+      return true;
+    case JsonValue::Type::Object: {
+      bool is_valid = true;
+      json_value.get_object().foreach([&is_valid](Slice name, const JsonValue &value) {
+        if (is_valid && (!check_utf8(name) || !is_valid_utf8_json_value(value))) {
+          is_valid = false;
+        }
+      });
+      return is_valid;
+    }
+    default:
+      return true;
+  }
+}
+
 }  // namespace td

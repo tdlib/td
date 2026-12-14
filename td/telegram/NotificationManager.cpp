@@ -3136,6 +3136,9 @@ Status NotificationManager::process_push_notification_payload(string payload, bo
 
   if (loc_key == "OAUTH_REQUEST") {
     TRY_RESULT(data_url, custom.get_required_string_field("data_url"));
+    if (!clean_input_string(data_url)) {
+      return Status::Error("Receive invalid data_url");
+    }
     if (data_url.empty() || loc_args.size() < 2) {
       return Status::Error(200, "Receive invalid OAuth push notification");
     }

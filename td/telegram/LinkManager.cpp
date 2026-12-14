@@ -672,6 +672,9 @@ static Result<td_api::object_ptr<td_api::tonConnectConnectRequest>> get_ton_conn
   }
   auto &request = value.get_object();
   TRY_RESULT(manifest_url, request.get_required_string_field("manifestUrl"));
+  if (!check_utf8(manifest_url)) {
+    return Status::Error(400, "Manifest URL must be encoded in UTF-8");
+  }
   TRY_RESULT(checked_manifest_url, LinkManager::check_link(manifest_url));
   vector<td_api::object_ptr<td_api::TonConnectConnectItem>> connect_items;
   TRY_RESULT(items, request.extract_optional_field("items", JsonValue::Type::Array));
@@ -684,9 +687,15 @@ static Result<td_api::object_ptr<td_api::tonConnectConnectRequest>> get_ton_conn
       TRY_RESULT(item_name, item.get_required_string_field("name"));
       if (item_name == "ton_addr") {
         TRY_RESULT(network, item.get_optional_string_field("network"));
+        if (!check_utf8(network)) {
+          return Status::Error(400, "Network must be encoded in UTF-8");
+        }
         connect_items.push_back(td_api::make_object<td_api::tonConnectConnectItemAddress>(network));
       } else if (item_name == "ton_proof") {
         TRY_RESULT(payload, item.get_required_string_field("payload"));
+        if (!check_utf8(payload)) {
+          return Status::Error(400, "Payload must be encoded in UTF-8");
+        }
         connect_items.push_back(td_api::make_object<td_api::tonConnectConnectItemProof>(payload));
       } else {
         return Status::Error(400, "Invalid connect item");
