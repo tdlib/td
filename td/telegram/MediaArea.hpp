@@ -129,6 +129,9 @@ void MediaArea::parse(ParserT &parser) {
   END_PARSE_FLAGS();
   parse(type_, parser);
   parse(coordinates_, parser);
+  if (!coordinates_.is_valid()) {
+    return parser.set_error("Load invalid area coordinates");
+  }
   switch (type_) {
     case Type::Location:
       parse(location_, parser);

@@ -48,6 +48,9 @@ void StickerPhotoSize::parse(ParserT &parser) {
     return parser.set_error("Invalid sticker photo size");
   }
   td::parse(background_colors_, parser);
+  if (background_colors_.empty() || background_colors_.size() > 4) {
+    parser.set_error("Invalid sticker photo size background colors stored in the database");
+  }
 }
 
 }  // namespace td

@@ -26,6 +26,9 @@ void StickerMaskPosition::parse(ParserT &parser) {
   td::parse(x_shift_, parser);
   td::parse(y_shift_, parser);
   td::parse(scale_, parser);
+  if (point_ < -1 || point_ > 3) {
+    parser.set_error("Invalid mask point stored in the database");
+  }
 }
 
 }  // namespace td
