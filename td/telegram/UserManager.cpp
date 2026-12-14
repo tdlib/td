@@ -2131,7 +2131,9 @@ void UserManager::User::parse(ParserT &parser) {
     parse(emoji_status, parser);
   }
   if (has_usernames) {
-    CHECK(!legacy_has_username);
+    if (legacy_has_username) {
+      return parser.set_error("Invalid username flags");
+    }
     parse(usernames, parser);
   }
   if (has_max_active_story_id) {
