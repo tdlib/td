@@ -44,6 +44,7 @@
 #include "td/utils/misc.h"
 #include "td/utils/port/Clocks.h"
 #include "td/utils/SliceBuilder.h"
+#include "td/utils/utf8.h"
 
 #include <cmath>
 #include <functional>
@@ -916,6 +917,10 @@ void OptionManager::set_option(const string &name, td_api::object_ptr<td_api::Op
       if (str_value.empty()) {
         set_option_empty(name);
       } else {
+        if (!check_utf8(str_value)) {
+          promise.set_error(400, "Option value must be encoded in UTF-8");
+          return false;
+        }
         if (check_value(str_value)) {
           set_option_string(name, str_value);
         } else {
@@ -1127,9 +1132,14 @@ void OptionManager::set_option(const string &name, td_api::object_ptr<td_api::Op
         case td_api::optionValueInteger::ID:
           set_option_integer(name, static_cast<const td_api::optionValueInteger *>(value.get())->value_);
           break;
-        case td_api::optionValueString::ID:
-          set_option_string(name, static_cast<const td_api::optionValueString *>(value.get())->value_);
+        case td_api::optionValueString::ID: {
+          const string &str_value = static_cast<const td_api::optionValueString *>(value.get())->value_;
+          if (!check_utf8(str_value)) {
+            return promise.set_error(400, "Option value must be encoded in UTF-8");
+          }
+          set_option_string(name, str_value);
           break;
+        }
         default:
           UNREACHABLE();
       }
