@@ -476,6 +476,7 @@ void AutosaveManager::set_autosave_settings(td_api::object_ptr<td_api::AutosaveS
   if (*old_settings == new_settings) {
     return promise.set_value(Unit());
   }
+  auto input_settings = new_settings.get_input_auto_save_settings();
   if (new_settings.are_inited_) {
     *old_settings = std::move(new_settings);
     send_update_autosave_settings(std::move(scope), *old_settings);
@@ -488,7 +489,7 @@ void AutosaveManager::set_autosave_settings(td_api::object_ptr<td_api::AutosaveS
   save_autosave_settings();
 
   td_->create_handler<SaveAutoSaveSettingsQuery>(std::move(promise))
-      ->send(users, chats, broadcasts, dialog_id, new_settings.get_input_auto_save_settings());
+      ->send(users, chats, broadcasts, dialog_id, std::move(input_settings));
 }
 
 void AutosaveManager::clear_autosave_settings_exceptions(Promise<Unit> &&promise) {
