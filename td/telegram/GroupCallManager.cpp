@@ -8166,8 +8166,9 @@ void GroupCallManager::on_call_verification_state_updated(GroupCall *group_call)
   }
   group_call->call_verification_state = std::move(state);
   send_closure(G()->td(), &Td::send_update,
-               td_api::make_object<td_api::updateGroupCallVerificationState>(
-                   group_call->group_call_id.get(), state.height, get_emojis_fingerprint(group_call)));
+               td_api::make_object<td_api::updateGroupCallVerificationState>(group_call->group_call_id.get(),
+                                                                             group_call->call_verification_state.height,
+                                                                             get_emojis_fingerprint(group_call)));
 }
 
 void GroupCallManager::send_outbound_group_call_blockchain_messages(GroupCall *group_call) {
