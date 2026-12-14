@@ -13113,6 +13113,9 @@ td_api::object_ptr<td_api::upgradeGiftResult> get_message_content_upgrade_gift_r
   switch (content->get_type()) {
     case MessageContentType::StarGiftUnique: {
       const auto *m = static_cast<const MessageStarGiftUnique *>(content);
+      if (m->was_refunded) {
+        return nullptr;
+      }
       StarGiftId star_gift_id;
       if (m->owner_dialog_id != DialogId()) {
         star_gift_id = StarGiftId(m->owner_dialog_id, m->saved_id);
@@ -13136,6 +13139,9 @@ td_api::object_ptr<td_api::CraftGiftResult> get_message_content_craft_gift_resul
   switch (content->get_type()) {
     case MessageContentType::StarGiftUnique: {
       const auto *m = static_cast<const MessageStarGiftUnique *>(content);
+      if (m->was_refunded) {
+        return nullptr;
+      }
       StarGiftId star_gift_id = StarGiftId(message_id.get_server_message_id());
       return td_api::make_object<td_api::craftGiftResultSuccess>(m->star_gift.get_upgraded_gift_object(td),
                                                                  star_gift_id.get_star_gift_id());

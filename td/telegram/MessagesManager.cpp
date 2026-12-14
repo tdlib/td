@@ -36702,8 +36702,12 @@ void MessagesManager::finish_gift_upgrade(MessageFullId message_full_id,
   if (m == nullptr || m->content->get_type() != MessageContentType::StarGiftUnique) {
     return promise.set_error(500, "Gift not found");
   }
-  promise.set_value(get_message_content_upgrade_gift_result_object(m->content.get(), td_,
-                                                                   message_full_id.get_dialog_id(), m->message_id));
+  auto result = get_message_content_upgrade_gift_result_object(m->content.get(), td_, message_full_id.get_dialog_id(),
+                                                              m->message_id);
+  if (result == nullptr) {
+    return promise.set_error(500, "Gift not found");
+  }
+  promise.set_value(std::move(result));
 }
 
 void MessagesManager::finish_gift_craft(MessageFullId message_full_id,
@@ -36712,7 +36716,11 @@ void MessagesManager::finish_gift_craft(MessageFullId message_full_id,
   if (m == nullptr || m->content->get_type() != MessageContentType::StarGiftUnique) {
     return promise.set_error(500, "Gift not found");
   }
-  promise.set_value(get_message_content_craft_gift_result_object(m->content.get(), td_, m->message_id));
+  auto result = get_message_content_craft_gift_result_object(m->content.get(), td_, m->message_id);
+  if (result == nullptr) {
+    return promise.set_error(500, "Gift not found");
+  }
+  promise.set_value(std::move(result));
 }
 
 Result<MessagesManager::InvoiceMessageInfo> MessagesManager::get_invoice_message_info(MessageFullId message_full_id) {
