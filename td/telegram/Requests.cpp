@@ -10392,10 +10392,18 @@ void Requests::on_request(uint64 id, td_api::testCallVectorIntObject &request) {
 }
 
 void Requests::on_request(uint64 id, td_api::testCallVectorString &request) {
+  for (auto &str : request.x_) {
+    CLEAN_INPUT_STRING(str);
+  }
   send_closure(td_actor_, &Td::send_result, id, td_api::make_object<td_api::testVectorString>(std::move(request.x_)));
 }
 
 void Requests::on_request(uint64 id, td_api::testCallVectorStringObject &request) {
+  for (auto &str : request.x_) {
+    if (str != nullptr) {
+      CLEAN_INPUT_STRING(str->value_);
+    }
+  }
   send_closure(td_actor_, &Td::send_result, id,
                td_api::make_object<td_api::testVectorStringObject>(std::move(request.x_)));
 }
