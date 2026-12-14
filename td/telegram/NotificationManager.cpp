@@ -3141,6 +3141,7 @@ Status NotificationManager::process_push_notification_payload(string payload, bo
     }
     send_closure(G()->td(), &Td::send_update,
                  td_api::make_object<td_api::updateNewOauthRequest>(loc_args[0], loc_args[1], data_url));
+    promise.set_value(Unit());
     return Status::OK();
   }
 
