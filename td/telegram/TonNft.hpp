@@ -172,6 +172,9 @@ void TonNft::parse(ParserT &parser) {
   }
   if (has_gift) {
     td::parse(gift_, parser);
+    if (!gift_.is_valid() || !gift_.is_unique()) {
+      parser.set_error("Invalid NFT gift stored in the database");
+    }
   }
 }
 

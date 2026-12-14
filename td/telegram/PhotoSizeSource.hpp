@@ -36,6 +36,9 @@ template <class ParserT>
 void parse(PhotoSizeSource::Thumbnail &source, ParserT &parser) {
   parse(source.file_type, parser);
   parse(source.thumbnail_type, parser);
+  if (source.thumbnail_type.type < 0 || source.thumbnail_type.type > 127) {
+    parser.set_error("Invalid thumbnail type stored in the database");
+  }
 }
 
 template <class StorerT>

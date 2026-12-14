@@ -83,6 +83,9 @@ void ChatTheme::parse(ParserT &parser) {
   if (has_dark_theme) {
     td::parse(dark_theme_, parser);
   }
+  if (type_ == Type::Gift && (!star_gift_.is_valid() || !star_gift_.is_unique())) {
+    parser.set_error("Invalid chat theme gift stored in the database");
+  }
 }
 
 }  // namespace td

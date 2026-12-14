@@ -98,6 +98,9 @@ void ProfileShareTheme::parse(ParserT &parser) {
   if (has_star_gift) {
     td::parse(star_gift_, parser);
   }
+  if (type_ == Type::Gift && (!star_gift_.is_valid() || !star_gift_.is_unique())) {
+    parser.set_error("Invalid profile share theme gift stored in the database");
+  }
 }
 
 }  // namespace td
