@@ -4776,6 +4776,7 @@ void StoryManager::on_delete_story(StoryFullId story_full_id) {
 
   const Story *story = get_story_force(story_full_id, "on_delete_story");
   auto owner_dialog_id = story_full_id.get_dialog_id();
+  vector<Promise<Unit>> edit_promises;
   if (story != nullptr) {
     LOG(INFO) << "Delete " << story_full_id;
     if (story->is_update_sent_) {
@@ -4794,6 +4795,7 @@ void StoryManager::on_delete_story(StoryFullId story_full_id) {
       if (log_event_id != 0) {
         binlog_erase(G()->td_db()->get_binlog(), log_event_id);
       }
+      edit_promises = std::move(edited_stories_it->second->promises_);
       being_edited_stories_.erase(edited_stories_it);
     }
     edit_generations_.erase(story_full_id);
@@ -4812,6 +4814,8 @@ void StoryManager::on_delete_story(StoryFullId story_full_id) {
   }
 
   delete_story_from_database(story_full_id);
+
+  fail_promises(edit_promises, Status::Error(400, "Story not found"));
 }
 
 void StoryManager::delete_story_from_database(StoryFullId story_full_id) {
