@@ -394,7 +394,7 @@ class GroupCallManager final : public Actor {
   void on_create_group_call(int32 random_id, Result<telegram_api::object_ptr<telegram_api::Updates>> &&r_updates,
                             Promise<td_api::object_ptr<td_api::groupCallInfo>> &&promise);
 
-  void on_get_group_call_join_payload(InputGroupCallId input_group_call_id, string &&payload);
+  void on_get_group_call_join_payload(InputGroupCallId input_group_call_id, Result<string> &&r_payload);
 
   void on_create_group_call_finished(InputGroupCallId input_group_call_id, bool is_join,
                                      Promise<td_api::object_ptr<td_api::groupCallInfo>> &&promise);
@@ -645,7 +645,7 @@ class GroupCallManager final : public Actor {
     int32 audio_source_ = 0;
   };
   FlatHashMap<int32, BeingCreatedCall> being_created_group_calls_;
-  FlatHashMap<InputGroupCallId, string, InputGroupCallIdHash> group_call_join_payloads_;
+  FlatHashMap<InputGroupCallId, Result<string>, InputGroupCallIdHash> group_call_join_payloads_;
 
   struct BeingJoinedCallBlocks {
     bool is_inited_[2];
@@ -669,7 +669,7 @@ class GroupCallManager final : public Actor {
   FlatHashMap<InputGroupCallId, unique_ptr<PendingJoinRequest>, InputGroupCallIdHash> pending_join_requests_;
   FlatHashMap<InputGroupCallId, unique_ptr<PendingJoinPresentationRequest>, InputGroupCallIdHash>
       pending_join_presentation_requests_;
-  uint64 join_group_request_generation_ = 0;
+  uint64 join_group_request_generation_ = 1;
 
   FlatHashMap<InputGroupCallId, vector<Promise<td_api::object_ptr<td_api::liveStoryDonors>>>, InputGroupCallIdHash>
       get_stars_queries_;

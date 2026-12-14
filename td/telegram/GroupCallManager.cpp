@@ -2738,18 +2738,15 @@ void GroupCallManager::on_create_group_call(int32 random_id,
                                    data.public_key_id_, r_updates.move_as_ok(), std::move(promise));
 }
 
-void GroupCallManager::on_get_group_call_join_payload(InputGroupCallId input_group_call_id, string &&payload) {
-  if (payload.empty()) {
+void GroupCallManager::on_get_group_call_join_payload(InputGroupCallId input_group_call_id,
+                                                      Result<string> &&r_payload) {
+  if (r_payload.is_ok() && r_payload.ok().empty()) {
     LOG(ERROR) << "Receive empty join payload";
-    return;
+    r_payload = Status::Error(500, "Receive empty join payload");
   }
-  auto &join_payload = group_call_join_payloads_[input_group_call_id];
-  if (!join_payload.empty()) {
-    LOG(ERROR) << "Receive multiple join payloads";
-    return;
-  }
-  join_payload = std::move(payload);
-  LOG(INFO) << "Save join payload for " << input_group_call_id;
+  // the result of the last join request replaces a result that was not used
+  group_call_join_payloads_[input_group_call_id] = std::move(r_payload);
+  LOG(INFO) << "Save join result for " << input_group_call_id;
 }
 
 void GroupCallManager::on_create_group_call_finished(InputGroupCallId input_group_call_id, bool is_join,
@@ -2760,11 +2757,25 @@ void GroupCallManager::on_create_group_call_finished(InputGroupCallId input_grou
   if (is_join) {
     auto it = group_call_join_payloads_.find(input_group_call_id);
     if (it == group_call_join_payloads_.end()) {
-      promise.set_error(500, "Receive no join payload");
-      return finish_join_group_call(input_group_call_id, 1, Status::Error(500, "Receive no join payload"));
+      auto request_it = pending_join_requests_.find(input_group_call_id);
+      if (request_it == pending_join_requests_.end() ||
+          request_it->second->private_key_id == tde2e_api::PrivateKeyId()) {
+        // there is no pending request or it was sent by joinVideoChat
+        return promise.set_error(500, "Receive no join payload");
+      }
+      // the error of the request is saved by on_get_group_call_join_payload, so it must be received from there
+      finish_join_group_call(input_group_call_id, 0, Status::Error(500, "Receive no join payload"));
+      send_closure(actor_id(this), &GroupCallManager::on_create_group_call_finished, input_group_call_id, is_join,
+                   std::move(promise));
+      return;
     }
-    payload = std::move(it->second);
+    auto r_payload = std::move(it->second);
     group_call_join_payloads_.erase(it);
+    if (r_payload.is_error()) {
+      // the request has already been finished
+      return promise.set_error(r_payload.move_as_error());
+    }
+    payload = r_payload.move_as_ok();
   }
 
   const auto *group_call = get_group_call(input_group_call_id);
@@ -4582,10 +4593,8 @@ void GroupCallManager::process_join_group_call_response(InputGroupCallId input_g
     request->public_key_id = public_key_id;
     request->promise =
         PromiseCreator::lambda([actor_id = actor_id(this), input_group_call_id](Result<string> r_payload) mutable {
-          if (r_payload.is_ok()) {
-            send_closure(actor_id, &GroupCallManager::on_get_group_call_join_payload, input_group_call_id,
-                         r_payload.move_as_ok());
-          }
+          send_closure(actor_id, &GroupCallManager::on_get_group_call_join_payload, input_group_call_id,
+                       std::move(r_payload));
         });
   }
 
@@ -5045,14 +5054,57 @@ bool GroupCallManager::on_join_group_call_response(InputGroupCallId input_group_
   if (it == pending_join_requests_.end()) {
     return false;
   }
+  CHECK(it->second != nullptr);
+
+  auto *group_call = get_group_call(input_group_call_id);
+  CHECK(group_call != nullptr);
+
+  // a conference call can be joined only with a private key and a valid blockchain,
+  // and a call joined with a private key must be a conference call
+  bool has_private_key = it->second->private_key_id != tde2e_api::PrivateKeyId();
+  auto block_it = being_joined_call_blocks_.find(input_group_call_id);
+  tde2e_api::CallId call_id{};
+  Status status;
+  if (!group_call->is_conference) {
+    if (has_private_key) {
+      status = Status::Error(400, "The group call must be joined using joinVideoChat");
+    }
+  } else if (!has_private_key) {
+    status = Status::Error(400, "The group call must be joined using joinGroupCall");
+  } else if (block_it == being_joined_call_blocks_.end() || !block_it->second.is_inited_[0] ||
+             !block_it->second.is_inited_[1]) {
+    status = Status::Error(500, "Receive no blocks");
+  } else {
+    CHECK(!block_it->second.blocks_[0].empty());
+    auto r_call_id = tde2e_api::call_create(td_->user_manager_->get_my_id().get(), it->second->private_key_id,
+                                            block_it->second.blocks_[0][0]);
+    if (r_call_id.is_error()) {
+      status = Status::Error(500, "Receive invalid blocks");
+    } else {
+      call_id = r_call_id.value();
+    }
+  }
+  if (status.is_error()) {
+    if (status.code() == 400) {
+      LOG(INFO) << "Failed to join " << input_group_call_id << ": " << status;
+    } else {
+      LOG(ERROR) << "Failed to join " << input_group_call_id << ": " << status;
+    }
+    if (block_it != being_joined_call_blocks_.end()) {
+      being_joined_call_blocks_.erase(block_it);
+    }
+    // the server has already added the user to the call
+    auto audio_source = it->second->audio_source;
+    finish_join_group_call(input_group_call_id, 0, std::move(status));
+    td_->create_handler<LeaveGroupCallQuery>(Promise<Unit>())->send(input_group_call_id, audio_source);
+    return false;
+  }
+
   auto request = std::move(it->second);
-  CHECK(request != nullptr);
   pending_join_requests_.erase(it);
 
   LOG(INFO) << "Successfully joined " << input_group_call_id;
 
-  auto *group_call = get_group_call(input_group_call_id);
-  CHECK(group_call != nullptr);
   group_call->is_joined = true;
   group_call->need_rejoin = false;
   group_call->is_being_joined = false;
@@ -5061,49 +5113,27 @@ bool GroupCallManager::on_join_group_call_response(InputGroupCallId input_group_
   group_call->audio_source = request->audio_source;
   group_call->as_dialog_id = request->as_dialog_id;
   if (group_call->is_conference) {
-    if (request->private_key_id == tde2e_api::PrivateKeyId()) {
-      LOG(ERROR) << "Have no private key in " << input_group_call_id;
-    } else {
-      group_call->private_key_id = request->private_key_id;
-      group_call->public_key_id = request->public_key_id;
-
-      auto block_it = being_joined_call_blocks_.find(input_group_call_id);
-      if (block_it != being_joined_call_blocks_.end()) {
-        auto &blocks = block_it->second;
-        if (blocks.is_inited_[0] && blocks.is_inited_[1]) {
-          CHECK(!blocks.blocks_[0].empty());
-          auto my_user_id = td_->user_manager_->get_my_id();
-          auto r_call_id = tde2e_api::call_create(my_user_id.get(), group_call->private_key_id, blocks.blocks_[0][0]);
-          if (r_call_id.is_error()) {
-            LOG(ERROR) << "Failed to create call";
-          } else {
-            group_call->call_id = r_call_id.value();
-            for (size_t i = 1; i < blocks.blocks_[0].size(); i++) {
-              tde2e_api::call_apply_block(group_call->call_id, blocks.blocks_[0][i]);
-            }
-            for (const auto &block : blocks.blocks_[1]) {
-              tde2e_api::call_receive_inbound_message(group_call->call_id, block);
-            }
-            group_call->block_next_offset[0] = blocks.next_offset_[0];
-            group_call->block_next_offset[1] = blocks.next_offset_[1];
-
-            poll_group_call_blocks_timeout_.set_timeout_in(group_call->group_call_id.get() * 2,
-                                                           GROUP_CALL_BLOCK_POLL_TIMEOUT);
-            poll_group_call_blocks_timeout_.set_timeout_in(group_call->group_call_id.get() * 2 + 1,
-                                                           GROUP_CALL_BLOCK_POLL_TIMEOUT);
-            on_call_state_updated(group_call, "on_join_group_call_response");
-            on_call_verification_state_updated(group_call);
-          }
-        } else {
-          LOG(ERROR) << "Have no blocks for a subchain in " << input_group_call_id;
-        }
-        being_joined_call_blocks_.erase(block_it);
-      } else {
-        LOG(ERROR) << "Have no blocks in " << input_group_call_id;
-      }
+    auto &blocks = block_it->second;
+    group_call->private_key_id = request->private_key_id;
+    group_call->public_key_id = request->public_key_id;
+    group_call->call_id = call_id;
+    for (size_t i = 1; i < blocks.blocks_[0].size(); i++) {
+      tde2e_api::call_apply_block(group_call->call_id, blocks.blocks_[0][i]);
     }
-  } else if (request->private_key_id != tde2e_api::PrivateKeyId()) {
-    LOG(ERROR) << "Have private key in " << input_group_call_id;
+    for (const auto &block : blocks.blocks_[1]) {
+      tde2e_api::call_receive_inbound_message(group_call->call_id, block);
+    }
+    group_call->block_next_offset[0] = blocks.next_offset_[0];
+    group_call->block_next_offset[1] = blocks.next_offset_[1];
+
+    poll_group_call_blocks_timeout_.set_timeout_in(group_call->group_call_id.get() * 2, GROUP_CALL_BLOCK_POLL_TIMEOUT);
+    poll_group_call_blocks_timeout_.set_timeout_in(group_call->group_call_id.get() * 2 + 1,
+                                                   GROUP_CALL_BLOCK_POLL_TIMEOUT);
+    on_call_state_updated(group_call, "on_join_group_call_response");
+    on_call_verification_state_updated(group_call);
+  }
+  if (block_it != being_joined_call_blocks_.end()) {
+    being_joined_call_blocks_.erase(block_it);
   }
   request->promise.set_value(std::move(json_response));
 
