@@ -6700,7 +6700,7 @@ void StickersManager::on_get_default_custom_emoji_ids(
   are_default_custom_emoji_ids_being_loaded_[index] = false;
 
   if (r_emoji_list.is_error()) {
-    fail_promises(default_custom_emoji_ids_load_queries_[index], r_emoji_list.move_as_error());
+    fail_promises(default_custom_emoji_ids_load_queries_[index], r_emoji_list.error().clone());
     fail_promises(default_emoji_statuses_load_queries_[index], r_emoji_list.move_as_error());
     return;
   }
