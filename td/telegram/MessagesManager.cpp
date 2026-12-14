@@ -31436,7 +31436,15 @@ MessagesManager::Message *MessagesManager::add_message_to_dialog(Dialog *d, uniq
     if (from_database && !td_->auth_manager_->is_bot()) {  // otherwise the entities were found in get_message_text
       auto text = get_message_content_text_mutable(message->content.get());
       if (text != nullptr) {
-        fix_formatted_text(text->text, text->entities, true, false, true, true, false, false).ensure();
+        auto status = fix_formatted_text(text->text, text->entities, true, false, true, true, false, false);
+        if (status.is_error()) {
+          LOG(ERROR) << "Receive invalid text of " << message_id << " in " << dialog_id
+                     << " from database: " << status;
+          text->entities.clear();
+          if (fix_formatted_text(text->text, text->entities, true, false, true, true, false, false).is_error()) {
+            text->text.clear();
+          }
+        }
         // always call to save are_media_timestamp_entities_found flag
         on_message_changed(d, message.get(), false, "save media timestamp entities");
       }
