@@ -27,6 +27,31 @@ static td_api::object_ptr<td_api::Function> get_return_error_function(Slice erro
   return td_api::make_object<td_api::testReturnError>(std::move(error));
 }
 
+static bool is_valid_utf8_json_value(const JsonValue &json_value) {
+  switch (json_value.type()) {
+    case JsonValue::Type::String:
+      return check_utf8(json_value.get_string());
+    case JsonValue::Type::Array:
+      for (auto &value : json_value.get_array()) {
+        if (!is_valid_utf8_json_value(value)) {
+          return false;
+        }
+      }
+      return true;
+    case JsonValue::Type::Object: {
+      bool is_valid = true;
+      json_value.get_object().foreach([&is_valid](Slice name, const JsonValue &value) {
+        if (is_valid && (!check_utf8(name) || !is_valid_utf8_json_value(value))) {
+          is_valid = false;
+        }
+      });
+      return is_valid;
+    }
+    default:
+      return true;
+  }
+}
+
 static std::pair<td_api::object_ptr<td_api::Function>, string> to_request(Slice request) {
   auto request_str = request.str();
   auto r_json_value = json_decode(request_str);
@@ -42,7 +67,11 @@ static std::pair<td_api::object_ptr<td_api::Function>, string> to_request(Slice 
 
   string extra;
   if (json_value.get_object().has_field("@extra")) {
-    extra = json_encode<string>(json_value.get_object().extract_field("@extra"));
+    auto extra_value = json_value.get_object().extract_field("@extra");
+    if (!is_valid_utf8_json_value(extra_value)) {
+      return {get_return_error_function("Strings must be encoded in UTF-8"), string()};
+    }
+    extra = json_encode<string>(extra_value);
   }
 
   td_api::object_ptr<td_api::Function> func;
