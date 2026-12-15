@@ -3750,6 +3750,9 @@ Result<string> LinkManager::get_internal_link_impl(const td_api::InternalLinkTyp
       if (is_internal) {
         return Status::Error("Deep link is unavailable for the link type");
       }
+      if (!check_utf8(link->url_) || !check_utf8(link->fallback_url_)) {
+        return Status::Error(400, "URL must be encoded in UTF-8");
+      }
       auto info = get_link_info(link->url_);
       auto fallback_info = get_link_info(link->fallback_url_);
       switch (info.type_) {
@@ -4465,6 +4468,9 @@ Result<string> LinkManager::get_internal_link_impl(const td_api::InternalLinkTyp
       auto link = static_cast<const td_api::internalLinkTypeUnknownDeepLink *>(type_ptr);
       if (!is_internal) {
         return Status::Error("HTTP link is unavailable for the link type");
+      }
+      if (!check_utf8(link->link_)) {
+        return Status::Error(400, "Deep link URL must be encoded in UTF-8");
       }
       auto parsed_link = parse_internal_link(link->link_);
       if (parsed_link == nullptr) {
