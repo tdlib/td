@@ -18537,7 +18537,8 @@ MessagesManager::FoundDialogMessages MessagesManager::search_dialog_messages(
           filter == MessageSearchFilter::UnreadReaction || filter == MessageSearchFilter::UnreadPollVote) {
         promise.set_value(Unit());
       } else {
-        promise.set_error(500, "Message search is not supported in secret chats");
+        found_dialog_messages_.erase(random_id);
+        promise.set_error(400, "Message search is not supported in secret chats");
       }
       break;
     case DialogType::None:
