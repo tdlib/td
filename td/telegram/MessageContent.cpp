@@ -5836,6 +5836,9 @@ Result<unique_ptr<MessageContent>> get_input_poll_media(DialogId dialog_id,
     if (!for_option) {
       return Status::Error(400, "Invalid poll option media content specified");
     }
+    if (!clean_input_string(content->url_)) {
+      return Status::Error(400, "Poll option link must be encoded in UTF-8");
+    }
     if (content->url_.empty()) {
       return Status::Error(400, "Poll option link must be non-empty");
     }
