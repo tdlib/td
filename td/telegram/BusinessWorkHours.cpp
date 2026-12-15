@@ -43,10 +43,11 @@ BusinessWorkHours::BusinessWorkHours(telegram_api::object_ptr<telegram_api::busi
 
 BusinessWorkHours::BusinessWorkHours(td_api::object_ptr<td_api::businessOpeningHours> &&work_hours) {
   if (work_hours != nullptr) {
-    work_hours_ = transform(work_hours->opening_hours_,
-                            [](const td_api::object_ptr<td_api::businessOpeningHoursInterval> &interval) {
-                              return WorkHoursInterval(interval->start_minute_, interval->end_minute_);
-                            });
+    for (const auto &interval : work_hours->opening_hours_) {
+      if (interval != nullptr) {
+        work_hours_.emplace_back(interval->start_minute_, interval->end_minute_);
+      }
+    }
     sanitize_work_hours();
     time_zone_id_ = std::move(work_hours->time_zone_id_);
   }

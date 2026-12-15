@@ -238,7 +238,7 @@ static Result<unique_ptr<ReplyMarkup>> get_reply_markup(td_api::object_ptr<td_ap
 
         int32 row_button_count = 0;
         for (auto &button : row) {
-          if (button->text_.empty() && button->icon_custom_emoji_id_ == 0) {
+          if (button == nullptr || (button->text_.empty() && button->icon_custom_emoji_id_ == 0)) {
             continue;
           }
 
@@ -275,7 +275,7 @@ static Result<unique_ptr<ReplyMarkup>> get_reply_markup(td_api::object_ptr<td_ap
 
         int32 row_button_count = 0;
         for (auto &button : row) {
-          if (button->text_.empty() && button->icon_custom_emoji_id_ == 0) {
+          if (button == nullptr || (button->text_.empty() && button->icon_custom_emoji_id_ == 0)) {
             continue;
           }
 

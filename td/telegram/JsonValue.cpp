@@ -125,9 +125,12 @@ tl_object_ptr<telegram_api::JSONValue> convert_json_value(td_api::object_ptr<td_
     case td_api::jsonValueArray::ID:
       return telegram_api::make_object<telegram_api::jsonArray>(
           transform(std::move(static_cast<td_api::jsonValueArray *>(json_value.get())->values_), convert_json_value));
-    case td_api::jsonValueObject::ID:
-      return telegram_api::make_object<telegram_api::jsonObject>(transform(
-          std::move(static_cast<td_api::jsonValueObject *>(json_value.get())->members_), convert_json_value_member));
+    case td_api::jsonValueObject::ID: {
+      auto &members = static_cast<td_api::jsonValueObject *>(json_value.get())->members_;
+      td::remove_if(members, [](const auto &member) { return member == nullptr; });
+      return telegram_api::make_object<telegram_api::jsonObject>(
+          transform(std::move(members), convert_json_value_member));
+    }
     default:
       UNREACHABLE();
       return nullptr;
