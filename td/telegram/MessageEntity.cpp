@@ -1381,7 +1381,7 @@ static Slice fix_url(Slice str) {
 }
 
 const FlatHashSet<Slice, SliceHash> &get_valid_short_usernames() {
-  static const FlatHashSet<Slice, SliceHash> valid_usernames{"gif", "nft", "pic", "ufc", "vid"};
+  static const FlatHashSet<Slice, SliceHash> valid_usernames{"ads", "gif", "nft", "pic", "ufc", "vid"};
   return valid_usernames;
 }
 
