@@ -393,7 +393,7 @@ void WelcomeMessageManager::save_welcome_messages(DialogId dialog_id) {
     G()->td_db()->get_sqlite_pmc()->erase(get_welcome_messages_database_key(dialog_id), Auto());
   } else {
     G()->td_db()->get_sqlite_pmc()->set(get_welcome_messages_database_key(dialog_id),
-                                        log_event_store(*messages).as_slice().str(), Auto());
+                                        log_event_store(*messages, false).as_slice().str(), Auto());
   }
 }
 

@@ -981,7 +981,7 @@ void AccountManager::on_update_age_verification_parameters(AgeVerificationParame
   age_verification_parameters_ = std::move(age_verification_parameters);
   if (age_verification_parameters_.need_verification()) {
     G()->td_db()->get_binlog_pmc()->set(get_age_verification_parameters_key(),
-                                        log_event_store(age_verification_parameters_).as_slice().str());
+                                        log_event_store(age_verification_parameters_, false).as_slice().str());
   } else {
     G()->td_db()->get_binlog_pmc()->erase(get_age_verification_parameters_key());
   }
@@ -1524,7 +1524,7 @@ void AccountManager::save_unconfirmed_authorizations() const {
     G()->td_db()->get_binlog_pmc()->erase(get_unconfirmed_authorizations_key());
   } else {
     G()->td_db()->get_binlog_pmc()->set(get_unconfirmed_authorizations_key(),
-                                        log_event_store(unconfirmed_authorizations_).as_slice().str());
+                                        log_event_store(unconfirmed_authorizations_, false).as_slice().str());
   }
 }
 

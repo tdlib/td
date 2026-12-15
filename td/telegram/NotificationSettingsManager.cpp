@@ -894,7 +894,7 @@ string NotificationSettingsManager::get_notification_settings_scope_database_key
 void NotificationSettingsManager::save_scope_notification_settings(NotificationSettingsScope scope,
                                                                    const ScopeNotificationSettings &new_settings) {
   string key = get_notification_settings_scope_database_key(scope);
-  G()->td_db()->get_binlog_pmc()->set(key, log_event_store(new_settings).as_slice().str());
+  G()->td_db()->get_binlog_pmc()->set(key, log_event_store(new_settings, false).as_slice().str());
 }
 
 void NotificationSettingsManager::on_update_scope_notify_settings(
@@ -996,7 +996,7 @@ string NotificationSettingsManager::get_reaction_notification_settings_database_
 
 void NotificationSettingsManager::save_reaction_notification_settings() const {
   string key = get_reaction_notification_settings_database_key();
-  G()->td_db()->get_binlog_pmc()->set(key, log_event_store(reaction_notification_settings_).as_slice().str());
+  G()->td_db()->get_binlog_pmc()->set(key, log_event_store(reaction_notification_settings_, false).as_slice().str());
 }
 
 void NotificationSettingsManager::schedule_scope_unmute(NotificationSettingsScope scope, int32 mute_until,
@@ -1552,7 +1552,7 @@ string NotificationSettingsManager::get_saved_ringtones_database_key() {
 void NotificationSettingsManager::save_saved_ringtones_to_database() const {
   RingtoneListLogEvent ringtone_list_log_event{saved_ringtone_hash_, saved_ringtone_file_ids_};
   G()->td_db()->get_binlog_pmc()->set(get_saved_ringtones_database_key(),
-                                      log_event_store(ringtone_list_log_event).as_slice().str());
+                                      log_event_store(ringtone_list_log_event, false).as_slice().str());
 }
 
 void NotificationSettingsManager::on_saved_ringtones_updated(bool from_database) {

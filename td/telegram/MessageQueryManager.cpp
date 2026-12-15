@@ -3673,7 +3673,8 @@ void MessageQueryManager::save_calls_db_state() {
             << calls_db_state_.message_count_by_index[0] << ") "
             << calls_db_state_.first_calls_database_message_id_by_index[1] << " ("
             << calls_db_state_.message_count_by_index[1] << ")";
-  G()->td_db()->get_sqlite_pmc()->set("calls_db_state", log_event_store(calls_db_state_).as_slice().str(), Auto());
+  G()->td_db()->get_sqlite_pmc()->set("calls_db_state", log_event_store(calls_db_state_, false).as_slice().str(),
+                                      Auto());
 }
 
 void MessageQueryManager::update_call_message_count_by_index(DialogId dialog_id, int diff, int32 index_mask) {

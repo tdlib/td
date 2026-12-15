@@ -7434,7 +7434,8 @@ void GroupCallManager::on_update_group_call_message_limits(telegram_api::object_
   }
   message_limits_ = new_limits;
   send_closure(G()->td(), &Td::send_update, message_limits_.get_update_group_call_message_levels_object());
-  G()->td_db()->get_binlog_pmc()->set("group_call_message_limits", log_event_store(message_limits_).as_slice().str());
+  G()->td_db()->get_binlog_pmc()->set("group_call_message_limits",
+                                      log_event_store(message_limits_, false).as_slice().str());
 }
 
 bool GroupCallManager::try_clear_group_call_participants(InputGroupCallId input_group_call_id) {

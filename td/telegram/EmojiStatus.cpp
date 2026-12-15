@@ -156,11 +156,11 @@ static EmojiStatusCustomEmojis load_emoji_status_custom_emojis(const string &key
 }
 
 static void save_emoji_statuses(const string &key, const EmojiStatuses &emoji_statuses) {
-  G()->td_db()->get_binlog_pmc()->set(key, log_event_store(emoji_statuses).as_slice().str());
+  G()->td_db()->get_binlog_pmc()->set(key, log_event_store(emoji_statuses, false).as_slice().str());
 }
 
 static void save_emoji_status_custom_emojis(const string &key, const EmojiStatusCustomEmojis &emoji_statuses) {
-  G()->td_db()->get_binlog_pmc()->set(key, log_event_store(emoji_statuses).as_slice().str());
+  G()->td_db()->get_binlog_pmc()->set(key, log_event_store(emoji_statuses, false).as_slice().str());
 }
 
 class GetDefaultEmojiStatusesQuery final : public Td::ResultHandler {

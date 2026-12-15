@@ -3135,7 +3135,7 @@ void QuickReplyManager::save_quick_reply_shortcuts() {
   CHECK(shortcuts_.are_inited_);
   LOG(INFO) << "Save quick reply shortcuts";
   G()->td_db()->get_binlog_pmc()->set(get_quick_reply_shortcuts_database_key(),
-                                      log_event_store(shortcuts_).as_slice().str());
+                                      log_event_store(shortcuts_, false).as_slice().str());
 }
 
 void QuickReplyManager::load_quick_reply_shortcuts() {

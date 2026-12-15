@@ -64,7 +64,7 @@ static vector<CallFullId> load_recent_call_full_ids() {
 }
 
 static void save_recent_call_full_ids(const vector<CallFullId> &recent_call_full_ids) {
-  G()->td_db()->get_binlog_pmc()->set("recent_call_ids", log_event_store(recent_call_full_ids).as_slice().str());
+  G()->td_db()->get_binlog_pmc()->set("recent_call_ids", log_event_store(recent_call_full_ids, false).as_slice().str());
 }
 
 CallProtocol::CallProtocol(const telegram_api::phoneCallProtocol &protocol)

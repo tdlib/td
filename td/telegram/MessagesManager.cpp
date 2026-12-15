@@ -18685,7 +18685,7 @@ void MessagesManager::save_active_live_locations() {
   LOG(INFO) << "Save active live locations of size " << active_live_location_message_full_ids_.size() << " to database";
   if (G()->use_message_database()) {
     G()->td_db()->get_sqlite_pmc()->set("di_active_live_location_messages",
-                                        log_event_store(active_live_location_message_full_ids_).as_slice().str(),
+                                        log_event_store(active_live_location_message_full_ids_, false).as_slice().str(),
                                         Auto());
   }
 }
@@ -31438,8 +31438,7 @@ MessagesManager::Message *MessagesManager::add_message_to_dialog(Dialog *d, uniq
       if (text != nullptr) {
         auto status = fix_formatted_text(text->text, text->entities, true, false, true, true, false, false);
         if (status.is_error()) {
-          LOG(ERROR) << "Receive invalid text of " << message_id << " in " << dialog_id
-                     << " from database: " << status;
+          LOG(ERROR) << "Receive invalid text of " << message_id << " in " << dialog_id << " from database: " << status;
           text->entities.clear();
           if (fix_formatted_text(text->text, text->entities, true, false, true, true, false, false).is_error()) {
             text->text.clear();
@@ -31929,7 +31928,7 @@ void MessagesManager::add_message_to_database(const Dialog *d, const Message *m,
     LOG(INFO) << "Add " << MessageFullId(d->dialog_id, message_id) << " to database from " << source;
 
     set_dialog_has_scheduled_database_messages(d->dialog_id, true);
-    G()->td_db()->get_message_db_async()->add_scheduled_message({d->dialog_id, message_id}, log_event_store(*m),
+    G()->td_db()->get_message_db_async()->add_scheduled_message({d->dialog_id, message_id}, log_event_store(*m, false),
                                                                 Auto());  // TODO Promise
     return;
   }
@@ -31975,11 +31974,11 @@ void MessagesManager::add_message_to_database(const Dialog *d, const Message *m,
   if (m->ttl_period != 0 && (ttl_expires_at == 0 || m->date + m->ttl_period < ttl_expires_at)) {
     ttl_expires_at = m->date + m->ttl_period;
   }
-  G()->td_db()->get_message_db_async()->add_message({d->dialog_id, message_id}, unique_message_id,
-                                                    get_message_sender(m), random_id, ttl_expires_at,
-                                                    get_message_index_mask(d->dialog_id, m), search_id, text,
-                                                    m->notification_id, m->top_thread_message_id, log_event_store(*m),
-                                                    Auto());  // TODO Promise
+  G()->td_db()->get_message_db_async()->add_message(
+      {d->dialog_id, message_id}, unique_message_id, get_message_sender(m), random_id, ttl_expires_at,
+      get_message_index_mask(d->dialog_id, m), search_id, text, m->notification_id, m->top_thread_message_id,
+      log_event_store(*m, false),
+      Auto());  // TODO Promise
 }
 
 void MessagesManager::delete_all_dialog_notifications(Dialog *d, MessageId max_message_id, const char *source) {
@@ -36703,7 +36702,7 @@ void MessagesManager::finish_gift_upgrade(MessageFullId message_full_id,
     return promise.set_error(500, "Gift not found");
   }
   auto result = get_message_content_upgrade_gift_result_object(m->content.get(), td_, message_full_id.get_dialog_id(),
-                                                              m->message_id);
+                                                               m->message_id);
   if (result == nullptr) {
     return promise.set_error(500, "Gift not found");
   }

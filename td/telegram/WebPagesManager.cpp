@@ -930,14 +930,14 @@ void WebPagesManager::update_web_page_instant_view(WebPageId web_page_id, WebPag
         for (size_t i = 0; i < blocks.size(); i++) {
           LOG(ERROR) << to_string(blocks[i]->get_page_block_object());
           new_instant_view.page_blocks_.push_back(std::move(blocks[i]));
-          log_event_store(new_instant_view);
+          log_event_store(new_instant_view, false);
         }
         UNREACHABLE();
       }
       */
       new_instant_view.was_loaded_from_database_ = true;
       G()->td_db()->get_sqlite_pmc()->set(get_web_page_instant_view_database_key(web_page_id),
-                                          log_event_store(new_instant_view).as_slice().str(), Auto());
+                                          log_event_store(new_instant_view, false).as_slice().str(), Auto());
     }
   }
 }
@@ -977,7 +977,7 @@ void WebPagesManager::on_get_web_page_instant_view_view_count(WebPageId web_page
   if (G()->use_message_database()) {
     LOG(INFO) << "Save instant view of " << web_page_id << " to database after updating view count to " << view_count;
     G()->td_db()->get_sqlite_pmc()->set(get_web_page_instant_view_database_key(web_page_id),
-                                        log_event_store(*instant_view).as_slice().str(), Auto());
+                                        log_event_store(*instant_view, false).as_slice().str(), Auto());
   }
 }
 
@@ -2594,7 +2594,7 @@ void WebPagesManager::save_web_page(const WebPage *web_page, WebPageId web_page_
 
   LOG(INFO) << "Save " << web_page_id << " to database";
   G()->td_db()->get_sqlite_pmc()->set(
-      get_web_page_database_key(web_page_id), log_event_store(*web_page).as_slice().str(),
+      get_web_page_database_key(web_page_id), log_event_store(*web_page, false).as_slice().str(),
       PromiseCreator::lambda([actor_id = actor_id(this), web_page_id](Result<> result) {
         send_closure(actor_id, &WebPagesManager::on_save_web_page_to_database, web_page_id, result.is_ok());
       }));

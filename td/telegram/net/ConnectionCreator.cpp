@@ -200,7 +200,8 @@ void ConnectionCreator::add_proxy(int32 old_proxy_id, td_api::object_ptr<td_api:
       proxy_id = max_proxy_id_++;
       G()->td_db()->get_binlog_pmc()->set("proxy_max_id", to_string(max_proxy_id_));
     }
-    G()->td_db()->get_binlog_pmc()->set(get_proxy_database_key(proxy_id), log_event_store(new_proxy).as_slice().str());
+    G()->td_db()->get_binlog_pmc()->set(get_proxy_database_key(proxy_id),
+                                        log_event_store(new_proxy, false).as_slice().str());
     bool is_inserted = proxies_.emplace(proxy_id, std::pair<Proxy, string>{std::move(new_proxy), string()}).second;
     CHECK(is_inserted);
     return proxy_id;

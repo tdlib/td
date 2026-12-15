@@ -1114,7 +1114,7 @@ string CommunityManager::get_community_database_key(CommunityId community_id) {
 }
 
 string CommunityManager::get_community_database_value(const Community *c) {
-  return log_event_store(*c).as_slice().str();
+  return log_event_store(*c, false).as_slice().str();
 }
 
 void CommunityManager::save_community_to_database(Community *c, CommunityId community_id) {
@@ -1611,7 +1611,7 @@ void CommunityManager::save_community_full(const CommunityFull *community_full, 
   LOG(INFO) << "Trying to save to database full " << community_id;
   CHECK(community_full != nullptr);
   G()->td_db()->get_sqlite_pmc()->set(get_community_full_database_key(community_id),
-                                      log_event_store(*community_full).as_slice().str(), Auto());
+                                      log_event_store(*community_full, false).as_slice().str(), Auto());
 }
 
 CommunityManager::CommunityFull *CommunityManager::get_community_full_force(CommunityId community_id, bool only_local,

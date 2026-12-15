@@ -4562,7 +4562,7 @@ string ChatManager::get_chat_database_key(ChatId chat_id) {
 }
 
 string ChatManager::get_chat_database_value(const Chat *c) {
-  return log_event_store(*c).as_slice().str();
+  return log_event_store(*c, false).as_slice().str();
 }
 
 void ChatManager::save_chat_to_database(Chat *c, ChatId chat_id) {
@@ -4808,7 +4808,7 @@ string ChatManager::get_channel_database_key(ChannelId channel_id) {
 }
 
 string ChatManager::get_channel_database_value(const Channel *c) {
-  return log_event_store(*c).as_slice().str();
+  return log_event_store(*c, false).as_slice().str();
 }
 
 void ChatManager::save_channel_to_database(Channel *c, ChannelId channel_id) {
@@ -5037,7 +5037,7 @@ string ChatManager::get_chat_full_database_key(ChatId chat_id) {
 }
 
 string ChatManager::get_chat_full_database_value(const ChatFull *chat_full) {
-  return log_event_store(*chat_full).as_slice().str();
+  return log_event_store(*chat_full, false).as_slice().str();
 }
 
 void ChatManager::on_load_chat_full_from_database(ChatId chat_id, string value) {
@@ -5145,7 +5145,7 @@ string ChatManager::get_channel_full_database_key(ChannelId channel_id) {
 }
 
 string ChatManager::get_channel_full_database_value(const ChannelFull *channel_full) {
-  return log_event_store(*channel_full).as_slice().str();
+  return log_event_store(*channel_full, false).as_slice().str();
 }
 
 void ChatManager::on_load_channel_full_from_database(ChannelId channel_id, string value, const char *source,

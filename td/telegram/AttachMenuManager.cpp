@@ -856,7 +856,7 @@ void AttachMenuManager::save_attach_menu_bots() {
   } else {
     AttachMenuBotsLogEvent attach_menu_bots_log_event{hash_, attach_menu_bots_};
     G()->td_db()->get_binlog_pmc()->set(get_attach_menu_bots_database_key(),
-                                        log_event_store(attach_menu_bots_log_event).as_slice().str());
+                                        log_event_store(attach_menu_bots_log_event, false).as_slice().str());
   }
 }
 

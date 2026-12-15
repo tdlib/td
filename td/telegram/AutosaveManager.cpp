@@ -428,7 +428,7 @@ void AutosaveManager::save_autosave_settings() {
   if (G()->use_message_database()) {
     LOG(INFO) << "Save autosave settings to database";
     G()->td_db()->get_sqlite_pmc()->set(get_autosave_settings_database_key(),
-                                        log_event_store(settings_).as_slice().str(), Auto());
+                                        log_event_store(settings_, false).as_slice().str(), Auto());
   }
 }
 

@@ -935,7 +935,7 @@ void BackgroundManager::save_background_id(bool for_dark_theme) {
     const Background *background = get_background(background_id);
     CHECK(background != nullptr);
     BackgroundLogEvent log_event{*background, set_background_type_[for_dark_theme]};
-    G()->td_db()->get_binlog_pmc()->set(key, log_event_store(log_event).as_slice().str());
+    G()->td_db()->get_binlog_pmc()->set(key, log_event_store(log_event, false).as_slice().str());
   } else {
     G()->td_db()->get_binlog_pmc()->erase(key);
   }
@@ -967,7 +967,7 @@ void BackgroundManager::save_local_backgrounds(bool for_dark_theme) {
       CHECK(background != nullptr);
       return *background;
     });
-    G()->td_db()->get_binlog_pmc()->set(key, log_event_store(log_event).as_slice().str());
+    G()->td_db()->get_binlog_pmc()->set(key, log_event_store(log_event, false).as_slice().str());
   } else {
     G()->td_db()->get_binlog_pmc()->erase(key);
   }
@@ -1352,7 +1352,7 @@ std::pair<BackgroundId, BackgroundType> BackgroundManager::on_get_background(
     LOG(INFO) << "Save " << background_id << " to database with name " << background.name;
     CHECK(!BackgroundType::is_background_name_local(background.name));
     G()->td_db()->get_sqlite_pmc()->set(get_background_name_database_key(background.name),
-                                        log_event_store(background).as_slice().str(), Auto());
+                                        log_event_store(background, false).as_slice().str(), Auto());
   }
 
   return {background_id, background.type};

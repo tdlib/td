@@ -5083,7 +5083,7 @@ string UserManager::get_user_database_key(UserId user_id) {
 }
 
 string UserManager::get_user_database_value(const User *u) {
-  return log_event_store(*u).as_slice().str();
+  return log_event_store(*u, false).as_slice().str();
 }
 
 void UserManager::save_user_to_database(User *u, UserId user_id) {
@@ -7911,7 +7911,7 @@ void UserManager::save_my_saved_music_ids() {
     my_saved_music_ids.push_back(saved_music_id);
   }
   G()->td_db()->get_binlog_pmc()->set(get_my_saved_music_ids_database_key(),
-                                      log_event_store(my_saved_music_ids).as_slice().str());
+                                      log_event_store(my_saved_music_ids, false).as_slice().str());
 }
 
 void UserManager::register_message_users(MessageFullId message_full_id, vector<UserId> user_ids) {
@@ -8147,19 +8147,20 @@ void UserManager::save_contacts_to_database() {
   auto user_ids = UserId::get_user_ids(contacts_hints_.search_empty(100000).second);
 
   G()->td_db()->get_binlog_pmc()->set("saved_contact_count", to_string(saved_contact_count_));
-  G()->td_db()->get_binlog()->force_sync(
-      PromiseCreator::lambda([user_ids = std::move(user_ids)](Result<> result) {
-        if (result.is_ok()) {
-          LOG(INFO) << "Saved contacts to database";
-          G()->td_db()->get_sqlite_pmc()->set(
-              "user_contacts", log_event_store(user_ids).as_slice().str(), PromiseCreator::lambda([](Result<> result) {
-                if (result.is_ok()) {
-                  send_closure(G()->user_manager(), &UserManager::save_next_contacts_sync_date);
-                }
-              }));
-        }
-      }),
-      "save_contacts_to_database");
+  G()->td_db()->get_binlog()->force_sync(PromiseCreator::lambda([user_ids = std::move(user_ids)](Result<> result) {
+                                           if (result.is_ok()) {
+                                             LOG(INFO) << "Saved contacts to database";
+                                             G()->td_db()->get_sqlite_pmc()->set(
+                                                 "user_contacts", log_event_store(user_ids, false).as_slice().str(),
+                                                 PromiseCreator::lambda([](Result<> result) {
+                                                   if (result.is_ok()) {
+                                                     send_closure(G()->user_manager(),
+                                                                  &UserManager::save_next_contacts_sync_date);
+                                                   }
+                                                 }));
+                                           }
+                                         }),
+                                         "save_contacts_to_database");
 }
 
 void UserManager::on_get_contacts(telegram_api::object_ptr<telegram_api::contacts_Contacts> &&new_contacts) {
@@ -8461,7 +8462,7 @@ void UserManager::on_import_contacts_finished(int64 random_id, vector<UserId> im
     if (G()->use_chat_info_database()) {
       G()->td_db()->get_binlog()->force_sync(
           PromiseCreator::lambda(
-              [log_event = log_event_store(all_imported_contacts_).as_slice().str()](Result<> result) mutable {
+              [log_event = log_event_store(all_imported_contacts_, false).as_slice().str()](Result<> result) mutable {
                 if (result.is_ok()) {
                   LOG(INFO) << "Save imported contacts to database";
                   G()->td_db()->get_sqlite_pmc()->set("user_imported_contacts", std::move(log_event), Auto());
@@ -9530,7 +9531,7 @@ string UserManager::get_user_full_database_key(UserId user_id) {
 }
 
 string UserManager::get_user_full_database_value(const UserFull *user_full) {
-  return log_event_store(*user_full).as_slice().str();
+  return log_event_store(*user_full, false).as_slice().str();
 }
 
 void UserManager::on_load_user_full_from_database(UserId user_id, string value) {
@@ -9891,7 +9892,7 @@ string UserManager::get_secret_chat_database_key(SecretChatId secret_chat_id) {
 }
 
 string UserManager::get_secret_chat_database_value(const SecretChat *c) {
-  return log_event_store(*c).as_slice().str();
+  return log_event_store(*c, false).as_slice().str();
 }
 
 void UserManager::save_secret_chat_to_database(SecretChat *c, SecretChatId secret_chat_id) {

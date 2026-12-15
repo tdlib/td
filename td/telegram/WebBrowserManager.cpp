@@ -181,7 +181,7 @@ void WebBrowserManager::load_web_browser_settings() {
 
 void WebBrowserManager::save_web_browser_settings() {
   G()->td_db()->get_binlog_pmc()->set(get_web_browser_settings_database_key(),
-                                      log_event_store(settings_).as_slice().str());
+                                      log_event_store(settings_, false).as_slice().str());
 }
 
 void WebBrowserManager::reload_web_browser_settings() {

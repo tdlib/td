@@ -300,7 +300,7 @@ void NetStatsManager::save_stats(NetStatsInfo &info, NetType net_type) {
   auto stats = type_stats.mem_stats + type_stats.db_stats;
   // LOG(ERROR) << "SAVE " << key << ' ' << stats;
 
-  G()->td_db()->get_binlog_pmc()->set(key, log_event_store(stats).as_slice().str());
+  G()->td_db()->get_binlog_pmc()->set(key, log_event_store(stats, false).as_slice().str());
 }
 
 void NetStatsManager::info_loop(NetStatsInfo &info) {

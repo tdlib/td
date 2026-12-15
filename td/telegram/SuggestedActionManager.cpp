@@ -233,7 +233,7 @@ void SuggestedActionManager::save_suggested_actions() {
     G()->td_db()->get_binlog_pmc()->erase(get_suggested_actions_database_key());
   } else {
     G()->td_db()->get_binlog_pmc()->set(get_suggested_actions_database_key(),
-                                        log_event_store(suggested_actions_).as_slice().str());
+                                        log_event_store(suggested_actions_, false).as_slice().str());
   }
 }
 

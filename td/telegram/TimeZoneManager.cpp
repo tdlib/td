@@ -200,7 +200,8 @@ void TimeZoneManager::load_time_zones() {
 }
 
 void TimeZoneManager::save_time_zones() {
-  G()->td_db()->get_binlog_pmc()->set(get_time_zones_database_key(), log_event_store(time_zones_).as_slice().str());
+  G()->td_db()->get_binlog_pmc()->set(get_time_zones_database_key(),
+                                      log_event_store(time_zones_, false).as_slice().str());
 }
 
 }  // namespace td

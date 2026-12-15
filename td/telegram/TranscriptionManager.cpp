@@ -255,7 +255,7 @@ void TranscriptionManager::load_trial_parameters() {
 
 void TranscriptionManager::save_trial_parameters() {
   G()->td_db()->get_binlog_pmc()->set(get_trial_parameters_database_key(),
-                                      log_event_store(trial_parameters_).as_slice().str());
+                                      log_event_store(trial_parameters_, false).as_slice().str());
 }
 
 void TranscriptionManager::on_update_trial_parameters(int32 weekly_number, int32 duration_max, int32 cooldown_until) {

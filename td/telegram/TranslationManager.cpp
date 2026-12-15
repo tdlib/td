@@ -846,7 +846,7 @@ void TranslationManager::on_get_ai_compose_tones(telegram_api::object_ptr<telegr
       }
       ai_compose_tones_ = std::move(ai_compose_tones);
       G()->td_db()->get_binlog_pmc()->set(get_ai_compose_tones_key(),
-                                          log_event_store(ai_compose_tones_).as_slice().str());
+                                          log_event_store(ai_compose_tones_, false).as_slice().str());
       send_update_text_composition_styles();
       break;
     }

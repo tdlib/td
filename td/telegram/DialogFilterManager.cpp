@@ -2005,7 +2005,7 @@ void DialogFilterManager::save_dialog_filters() {
             << " and local chat folders "
             << DialogFilter::get_dialog_filter_ids(dialog_filters_, main_dialog_list_position_);
 
-  G()->td_db()->get_binlog_pmc()->set("dialog_filters", log_event_store(log_event).as_slice().str());
+  G()->td_db()->get_binlog_pmc()->set("dialog_filters", log_event_store(log_event, false).as_slice().str());
 }
 
 void DialogFilterManager::get_dialogs_for_dialog_filter_invite_link(

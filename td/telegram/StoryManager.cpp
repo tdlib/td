@@ -2927,8 +2927,8 @@ void StoryManager::save_story_list(StoryListId story_list_id, string state, int3
   saved_story_list.state_ = std::move(state);
   saved_story_list.total_count_ = total_count;
   saved_story_list.has_more_ = has_more;
-  G()->td_db()->get_story_db_async()->add_active_story_list_state(story_list_id, log_event_store(saved_story_list),
-                                                                  Promise<Unit>());
+  G()->td_db()->get_story_db_async()->add_active_story_list_state(
+      story_list_id, log_event_store(saved_story_list, false), Promise<Unit>());
 }
 
 StoryManager::StoryList &StoryManager::get_story_list(StoryListId story_list_id) {
@@ -4863,7 +4863,7 @@ void StoryManager::on_story_changed(StoryFullId story_full_id, const Story *stor
       }
 
       G()->td_db()->get_story_db_async()->add_story(story_full_id, expires_at, NotificationId(),
-                                                    log_event_store(*story), Promise<Unit>());
+                                                    log_event_store(*story, false), Promise<Unit>());
     }
 
     if (is_changed && story->is_update_sent_) {
@@ -5359,7 +5359,8 @@ void StoryManager::save_active_stories(DialogId owner_dialog_id, const ActiveSto
       G()->td_db()->get_story_db_async()->delete_active_stories(owner_dialog_id, std::move(promise));
     } else {
       G()->td_db()->get_story_db_async()->add_active_stories(owner_dialog_id, active_stories->story_list_id_, order,
-                                                             log_event_store(saved_active_stories), std::move(promise));
+                                                             log_event_store(saved_active_stories, false),
+                                                             std::move(promise));
     }
   }
 }
@@ -5500,7 +5501,8 @@ void StoryManager::set_story_stealth_mode(StoryStealthMode stealth_mode) {
   if (stealth_mode_.is_empty()) {
     G()->td_db()->get_binlog_pmc()->erase(get_story_stealth_mode_key());
   } else {
-    G()->td_db()->get_binlog_pmc()->set(get_story_stealth_mode_key(), log_event_store(stealth_mode_).as_slice().str());
+    G()->td_db()->get_binlog_pmc()->set(get_story_stealth_mode_key(),
+                                        log_event_store(stealth_mode_, false).as_slice().str());
   }
 }
 

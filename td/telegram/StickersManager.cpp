@@ -2921,7 +2921,7 @@ FileId StickersManager::on_get_sticker(unique_ptr<Sticker> new_sticker, bool rep
 
         CustomEmojiLogEvent log_event(file_id);
         G()->td_db()->get_sqlite_pmc()->set(get_custom_emoji_database_key(custom_emoji_id),
-                                            log_event_store(log_event).as_slice().str(), Auto());
+                                            log_event_store(log_event, false).as_slice().str(), Auto());
       }
     }
   }
@@ -4645,7 +4645,7 @@ void StickersManager::on_search_stickers_succeeded(StickerType sticker_type, con
   if (G()->use_sqlite_pmc() && !G()->close_flag() && need_save_to_database) {
     LOG(INFO) << "Save " << sticker_type << " stickers for " << emoji << " to database";
     G()->td_db()->get_sqlite_pmc()->set(get_found_stickers_database_key(sticker_type, emoji),
-                                        log_event_store(found_stickers).as_slice().str(), Auto());
+                                        log_event_store(found_stickers, false).as_slice().str(), Auto());
   }
 
   return on_search_stickers_finished(sticker_type, emoji, found_stickers);
@@ -6732,7 +6732,7 @@ void StickersManager::on_get_default_custom_emoji_ids(
   if (G()->use_sqlite_pmc()) {
     CustomEmojiIdsLogEvent log_event(custom_emoji_ids, hash);
     G()->td_db()->get_sqlite_pmc()->set(get_sticker_list_type_database_key(sticker_list_type),
-                                        log_event_store(log_event).as_slice().str(), Auto());
+                                        log_event_store(log_event, false).as_slice().str(), Auto());
   }
 
   on_get_default_custom_emoji_ids_success(sticker_list_type, std::move(custom_emoji_ids), hash);
@@ -7475,7 +7475,7 @@ void StickersManager::on_get_featured_sticker_sets(
         CHECK(old_featured_sticker_set_ids_[type].size() % OLD_FEATURED_STICKER_SET_SLICE_SIZE == 0);
         StickerSetListLogEvent log_event(featured_sticker_set_ids, false);
         G()->td_db()->get_sqlite_pmc()->set(PSTRING() << "sssoldfeatured" << old_featured_sticker_set_ids_[type].size(),
-                                            log_event_store(log_event).as_slice().str(), Auto());
+                                            log_event_store(log_event, false).as_slice().str(), Auto());
       }
       on_load_old_featured_sticker_sets_finished(sticker_type, generation, std::move(featured_sticker_set_ids));
     }
@@ -7493,7 +7493,7 @@ void StickersManager::on_get_featured_sticker_sets(
     LOG(INFO) << "Save trending sticker sets to database";
     StickerSetListLogEvent log_event(featured_sticker_set_ids_[type], are_featured_sticker_sets_premium_[type]);
     G()->td_db()->get_sqlite_pmc()->set(PSTRING() << "sssfeatured" << get_featured_sticker_suffix(sticker_type),
-                                        log_event_store(log_event).as_slice().str(), Auto());
+                                        log_event_store(log_event, false).as_slice().str(), Auto());
   }
 }
 
@@ -8872,8 +8872,8 @@ void StickersManager::send_update_installed_sticker_sets(bool from_database) {
         if (G()->use_sqlite_pmc() && !from_database && !G()->close_flag()) {
           LOG(INFO) << "Save installed " << sticker_type << " sticker sets to database";
           StickerSetListLogEvent log_event(installed_sticker_set_ids_[type], false);
-          G()->td_db()->get_sqlite_pmc()->set(PSTRING() << "sss" << type, log_event_store(log_event).as_slice().str(),
-                                              Auto());
+          G()->td_db()->get_sqlite_pmc()->set(PSTRING() << "sss" << type,
+                                              log_event_store(log_event, false).as_slice().str(), Auto());
         }
       }
     }
@@ -9300,8 +9300,8 @@ void StickersManager::save_recent_stickers_to_database(bool is_attached) {
   if (G()->use_sqlite_pmc() && !G()->close_flag()) {
     LOG(INFO) << "Save recent " << (is_attached ? "attached " : "") << "stickers to database";
     StickerListLogEvent log_event(recent_sticker_ids_[is_attached]);
-    G()->td_db()->get_sqlite_pmc()->set(is_attached ? "ssr1" : "ssr0", log_event_store(log_event).as_slice().str(),
-                                        Auto());
+    G()->td_db()->get_sqlite_pmc()->set(is_attached ? "ssr1" : "ssr0",
+                                        log_event_store(log_event, false).as_slice().str(), Auto());
   }
 }
 
@@ -9660,7 +9660,7 @@ void StickersManager::save_favorite_stickers_to_database() {
   if (G()->use_sqlite_pmc() && !G()->close_flag()) {
     LOG(INFO) << "Save favorite stickers to database";
     StickerListLogEvent log_event(favorite_sticker_ids_);
-    G()->td_db()->get_sqlite_pmc()->set("ssfav", log_event_store(log_event).as_slice().str(), Auto());
+    G()->td_db()->get_sqlite_pmc()->set("ssfav", log_event_store(log_event, false).as_slice().str(), Auto());
   }
 }
 
@@ -10335,7 +10335,7 @@ void StickersManager::on_get_emoji_groups(
 
       if (!used_language_codes.empty() && G()->use_sqlite_pmc()) {
         G()->td_db()->get_sqlite_pmc()->set(get_emoji_groups_database_key(group_type),
-                                            log_event_store(group_list).as_slice().str(), Auto());
+                                            log_event_store(group_list, false).as_slice().str(), Auto());
       }
 
       auto custom_emoji_ids = group_list.get_icon_custom_emoji_ids();

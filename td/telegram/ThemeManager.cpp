@@ -977,7 +977,8 @@ string ThemeManager::get_profile_accent_colors_database_key() {
 }
 
 void ThemeManager::save_chat_themes() {
-  G()->td_db()->get_binlog_pmc()->set(get_chat_themes_database_key(), log_event_store(chat_themes_).as_slice().str());
+  G()->td_db()->get_binlog_pmc()->set(get_chat_themes_database_key(),
+                                      log_event_store(chat_themes_, false).as_slice().str());
 }
 
 string ThemeManager::get_share_theme_backdrops_database_key() {
@@ -986,17 +987,17 @@ string ThemeManager::get_share_theme_backdrops_database_key() {
 
 void ThemeManager::save_share_theme_backdrops() {
   G()->td_db()->get_binlog_pmc()->set(get_share_theme_backdrops_database_key(),
-                                      log_event_store(share_theme_backdrops_).as_slice().str());
+                                      log_event_store(share_theme_backdrops_, false).as_slice().str());
 }
 
 void ThemeManager::save_accent_colors() {
   G()->td_db()->get_binlog_pmc()->set(get_accent_colors_database_key(),
-                                      log_event_store(accent_colors_).as_slice().str());
+                                      log_event_store(accent_colors_, false).as_slice().str());
 }
 
 void ThemeManager::save_profile_accent_colors() {
   G()->td_db()->get_binlog_pmc()->set(get_profile_accent_colors_database_key(),
-                                      log_event_store(profile_accent_colors_).as_slice().str());
+                                      log_event_store(profile_accent_colors_, false).as_slice().str());
 }
 
 void ThemeManager::send_update_chat_themes() const {

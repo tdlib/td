@@ -1801,7 +1801,7 @@ void AuthManager::save_state() {
       return DbState::wait_registration(api_id_, api_hash_, send_code_helper_, terms_of_service_);
     }
   }();
-  G()->td_db()->get_binlog_pmc()->set("auth_state", log_event_store(db_state).as_slice().str());
+  G()->td_db()->get_binlog_pmc()->set("auth_state", log_event_store(db_state, false).as_slice().str());
 }
 
 }  // namespace td

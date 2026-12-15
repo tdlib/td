@@ -600,7 +600,7 @@ void TopDialogManager::do_save_top_dialogs() {
     if (G()->use_chat_info_database()) {
       auto top_dialog_category = TopDialogCategory(top_dialog_category_i);
       auto key = PSTRING() << "top_dialogs#" << get_top_dialog_category_name(top_dialog_category);
-      G()->td_db()->get_binlog_pmc()->set(key, log_event_store(top_dialogs).as_slice().str());
+      G()->td_db()->get_binlog_pmc()->set(key, log_event_store(top_dialogs, false).as_slice().str());
     }
   }
   db_sync_state_ = SyncState::Ok;

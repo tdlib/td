@@ -330,7 +330,7 @@ void PasswordManager::on_finish_create_temp_password(Result<TempPasswordState> r
     return create_temp_password_promise_.set_error(result.move_as_error());
   }
   temp_password_state_ = result.move_as_ok();
-  G()->td_db()->get_binlog_pmc()->set("temp_password", log_event_store(temp_password_state_).as_slice().str());
+  G()->td_db()->get_binlog_pmc()->set("temp_password", log_event_store(temp_password_state_, false).as_slice().str());
   create_temp_password_promise_.set_value(temp_password_state_.get_temporary_password_state_object());
 }
 

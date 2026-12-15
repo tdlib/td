@@ -1107,7 +1107,7 @@ void ConfigManager::on_result(NetQueryPtr net_query) {
       app_config_.hash_ = app_config->hash_;
       app_config_.config_ = std::move(app_config->config_);
       CHECK(app_config_.config_ != nullptr);
-      G()->td_db()->get_binlog_pmc()->set("app_config", log_event_store(app_config_).as_slice().str());
+      G()->td_db()->get_binlog_pmc()->set("app_config", log_event_store(app_config_, false).as_slice().str());
     }
     G()->get_option_manager()->update_premium_options();
     for (auto &promise : promises) {
@@ -1144,7 +1144,7 @@ void ConfigManager::save_dc_options_update(const DcOptions &dc_options) {
     G()->td_db()->get_binlog_pmc()->erase("dc_options_update");
     return;
   }
-  G()->td_db()->get_binlog_pmc()->set("dc_options_update", log_event_store(dc_options).as_slice().str());
+  G()->td_db()->get_binlog_pmc()->set("dc_options_update", log_event_store(dc_options, false).as_slice().str());
 }
 
 DcOptions ConfigManager::load_dc_options_update() {

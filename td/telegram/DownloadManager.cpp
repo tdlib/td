@@ -406,7 +406,7 @@ class DownloadManagerImpl final : public DownloadManager {
     to_save.created_at = file_info.created_at;
     to_save.completed_at = file_info.completed_at;
     to_save.file_id = file_info.file_id;
-    G()->td_db()->get_binlog_pmc()->set(pmc_key(file_info), log_event_store(to_save).as_slice().str());
+    G()->td_db()->get_binlog_pmc()->set(pmc_key(file_info), log_event_store(to_save, false).as_slice().str());
   }
 
   static void remove_from_database(const FileInfo &file_info) {
@@ -678,7 +678,7 @@ class DownloadManagerImpl final : public DownloadManager {
       G()->td_db()->get_binlog_pmc()->erase("dlds_counter");
     } else {
       cancel_timeout();
-      G()->td_db()->get_binlog_pmc()->set("dlds_counter", log_event_store(counters_).as_slice().str());
+      G()->td_db()->get_binlog_pmc()->set("dlds_counter", log_event_store(counters_, false).as_slice().str());
     }
     sent_counters_ = counters_;
     callback_->update_counters(counters_);

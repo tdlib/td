@@ -232,7 +232,7 @@ void StorageManager::on_gc_finished(int32 dialog_limit, Result<FileGcResult> r_f
 }
 
 void StorageManager::save_fast_stat() {
-  G()->td_db()->get_binlog_pmc()->set("fast_file_stat", log_event_store(fast_stat_).as_slice().str());
+  G()->td_db()->get_binlog_pmc()->set("fast_file_stat", log_event_store(fast_stat_, false).as_slice().str());
 }
 
 void StorageManager::load_fast_stat() {

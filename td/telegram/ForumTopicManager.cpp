@@ -1490,7 +1490,7 @@ void ForumTopicManager::save_topic_to_database(DialogId dialog_id, const Topic *
 
   auto forum_topic_id = topic->info_->get_forum_topic_id();
   LOG(INFO) << "Save topic of " << forum_topic_id << " in " << dialog_id << " to database";
-  message_thread_db->add_message_thread(dialog_id, forum_topic_id, 0, log_event_store(*topic), Auto());
+  message_thread_db->add_message_thread(dialog_id, forum_topic_id, 0, log_event_store(*topic, false), Auto());
 }
 
 void ForumTopicManager::delete_topic_from_database(DialogId dialog_id, ForumTopicId forum_topic_id,

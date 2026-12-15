@@ -733,13 +733,14 @@ ReactionManager::ReactionList &ReactionManager::get_reaction_list(ReactionListTy
 
 void ReactionManager::save_active_reactions() {
   LOG(INFO) << "Save " << active_reaction_types_.size() << " active reactions";
-  G()->td_db()->get_binlog_pmc()->set("active_reactions", log_event_store(active_reaction_types_).as_slice().str());
+  G()->td_db()->get_binlog_pmc()->set("active_reactions",
+                                      log_event_store(active_reaction_types_, false).as_slice().str());
 }
 
 void ReactionManager::save_reactions() {
   LOG(INFO) << "Save " << reactions_.reactions_.size() << " available reactions";
   are_reactions_loaded_from_database_ = true;
-  G()->td_db()->get_binlog_pmc()->set("reactions", log_event_store(reactions_).as_slice().str());
+  G()->td_db()->get_binlog_pmc()->set("reactions", log_event_store(reactions_, false).as_slice().str());
 }
 
 void ReactionManager::save_reaction_list(ReactionListType reaction_list_type) {
@@ -747,7 +748,7 @@ void ReactionManager::save_reaction_list(ReactionListType reaction_list_type) {
   LOG(INFO) << "Save " << reaction_list.reaction_types_.size() << ' ' << reaction_list_type;
   reaction_list.is_loaded_from_database_ = true;
   G()->td_db()->get_binlog_pmc()->set(get_reaction_list_type_database_key(reaction_list_type),
-                                      log_event_store(reaction_list).as_slice().str());
+                                      log_event_store(reaction_list, false).as_slice().str());
 }
 
 void ReactionManager::load_active_reactions() {
@@ -1160,7 +1161,7 @@ void ReactionManager::send_update_saved_messages_tags(SavedMessagesTopicId saved
   send_closure(G()->td(), &Td::send_update, get_update_saved_messages_tags_object(saved_messages_topic_id, tags));
   if (!from_database && G()->use_message_database()) {
     G()->td_db()->get_sqlite_pmc()->set(get_saved_messages_tags_database_key(saved_messages_topic_id),
-                                        log_event_store(*tags).as_slice().str(), Promise<Unit>());
+                                        log_event_store(*tags, false).as_slice().str(), Promise<Unit>());
   }
 }
 
@@ -1300,7 +1301,7 @@ void ReactionManager::load_message_effects() {
 void ReactionManager::save_message_effects() {
   LOG(INFO) << "Save " << message_effects_.effects_.size() << " message effects";
   are_message_effects_loaded_from_database_ = true;
-  G()->td_db()->get_binlog_pmc()->set("message_effects", log_event_store(message_effects_).as_slice().str());
+  G()->td_db()->get_binlog_pmc()->set("message_effects", log_event_store(message_effects_, false).as_slice().str());
 }
 
 void ReactionManager::on_get_message_effects(
@@ -1416,7 +1417,7 @@ void ReactionManager::save_active_message_effects() {
   LOG(INFO) << "Save " << active_message_effects_.reaction_effects_.size() << " + "
             << active_message_effects_.sticker_effects_.size() << " available message effects";
   G()->td_db()->get_binlog_pmc()->set("active_message_effects",
-                                      log_event_store(active_message_effects_).as_slice().str());
+                                      log_event_store(active_message_effects_, false).as_slice().str());
 }
 
 void ReactionManager::load_active_message_effects() {
@@ -1510,7 +1511,7 @@ void ReactionManager::load_default_paid_reaction_type() {
 void ReactionManager::save_default_paid_reaction_type() const {
   LOG(INFO) << "Save " << default_paid_reaction_type_;
   G()->td_db()->get_binlog_pmc()->set("default_paid_reaction_type",
-                                      log_event_store(default_paid_reaction_type_).as_slice().str());
+                                      log_event_store(default_paid_reaction_type_, false).as_slice().str());
 }
 
 PaidReactionType ReactionManager::get_default_paid_reaction_type() const {
