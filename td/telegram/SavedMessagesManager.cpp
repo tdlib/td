@@ -2100,8 +2100,11 @@ void SavedMessagesManager::do_get_topic_history(const TopicList *topic_list, con
     LOG(INFO) << "Have local last " << topic->last_message_id_ << " and " << total_count
               << " messages. Get history from " << from_message_id << " with offset " << offset << " and limit "
               << limit;
-    message_ids = topic->ordered_messages_.get_history(topic->last_message_id_, from_message_id, offset, limit,
-                                                       left_tries == 0 /* && !only_local*/);
+    if (limit > 0) {
+      // limit can become 0 if offset == -limit and the history is requested from the end
+      message_ids = topic->ordered_messages_.get_history(topic->last_message_id_, from_message_id, offset, limit,
+                                                         left_tries == 0 /* && !only_local*/);
+    }
   }
   if (!message_ids.empty() || limit <= 0 || left_tries == 0) {
     return promise.set_value(
