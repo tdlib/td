@@ -79,7 +79,14 @@ Status Logging::set_current_stream(td_api::object_ptr<td_api::LogStream> stream)
       }
       auto redirect_stderr = file_stream->redirect_stderr_;
 
-      TRY_STATUS(file_log.init(file_stream->path_, max_log_file_size, redirect_stderr));
+      auto status = file_log.init(file_stream->path_, max_log_file_size, redirect_stderr);
+      if (status.is_error()) {
+        if (!check_utf8(status.message())) {
+          // the error can contain the log file path, which isn't required to be encoded in UTF-8
+          return Status::Error("Failed to open the log file");
+        }
+        return status;
+      }
       std::atomic_thread_fence(std::memory_order_release);  // better than nothing
       log_interface = &ts_log;
       return Status::OK();
