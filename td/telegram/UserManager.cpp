@@ -8057,7 +8057,10 @@ void UserManager::share_phone_number(UserId user_id, Promise<Unit> &&promise) {
 
   if (!are_contacts_loaded_) {
     load_contacts(PromiseCreator::lambda(
-        [actor_id = actor_id(this), user_id, promise = std::move(promise)](Result<Unit> &&) mutable {
+        [actor_id = actor_id(this), user_id, promise = std::move(promise)](Result<Unit> &&result) mutable {
+          if (result.is_error()) {
+            return promise.set_error(result.move_as_error());
+          }
           send_closure(actor_id, &UserManager::share_phone_number, user_id, std::move(promise));
         }));
     return;
@@ -8293,7 +8296,11 @@ void UserManager::add_contact(UserId user_id, Contact contact, bool share_phone_
 
   if (!are_contacts_loaded_) {
     load_contacts(PromiseCreator::lambda([actor_id = actor_id(this), user_id, contact = std::move(contact),
-                                          share_phone_number, promise = std::move(promise)](Result<Unit> &&) mutable {
+                                          share_phone_number,
+                                          promise = std::move(promise)](Result<Unit> &&result) mutable {
+      if (result.is_error()) {
+        return promise.set_error(result.move_as_error());
+      }
       send_closure(actor_id, &UserManager::add_contact, user_id, std::move(contact), share_phone_number,
                    std::move(promise));
     }));
