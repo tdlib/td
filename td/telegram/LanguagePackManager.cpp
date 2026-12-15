@@ -23,6 +23,7 @@
 #include "td/utils/misc.h"
 #include "td/utils/SliceBuilder.h"
 #include "td/utils/Status.h"
+#include "td/utils/utf8.h"
 
 #include <atomic>
 #include <limits>
@@ -171,7 +172,12 @@ static string load_database_language_base_language_code(SqliteKeyValue *kv) {
   if (kv->empty()) {
     return string();
   }
-  return kv->get("!base_language_code");
+  auto base_language_code = kv->get("!base_language_code");
+  if (!check_utf8(base_language_code)) {
+    LOG(ERROR) << "Have invalid base language code in the database";
+    return string();
+  }
+  return base_language_code;
 }
 
 LanguagePackManager::LanguageDatabase *LanguagePackManager::add_language_database(string path) {
@@ -594,6 +600,10 @@ LanguagePackManager::Language *LanguagePackManager::add_language(LanguageDatabas
           need_drop_server = true;
           continue;
         }
+        if (!check_utf8(lang.first) || !check_utf8(lang.second)) {
+          LOG(ERROR) << "Have invalid language pack info in the database";
+          continue;
+        }
         if (lang.first == "!server2") {
           auto all_infos = full_split(lang.second, '\x00');
           if (all_infos.size() % 11 == 0) {
@@ -624,7 +634,7 @@ LanguagePackManager::Language *LanguagePackManager::add_language(LanguageDatabas
         }
 
         auto all_infos = full_split(lang.second, '\x00');
-        if (all_infos.size() < 2) {
+        if (all_infos.size() != 2 && all_infos.size() != 10) {
           LOG(ERROR) << "Have wrong custom language pack info \"" << lang.second << '"';
           continue;
         }
@@ -632,7 +642,6 @@ LanguagePackManager::Language *LanguagePackManager::add_language(LanguageDatabas
         info.name_ = std::move(all_infos[0]);
         info.native_name_ = std::move(all_infos[1]);
         if (all_infos.size() > 2) {
-          CHECK(all_infos.size() == 10);
           info.base_language_code_ = std::move(all_infos[2]);
           info.plural_code_ = std::move(all_infos[3]);
           info.is_official_ = as_bool(all_infos[4]);
@@ -700,18 +709,20 @@ bool LanguagePackManager::language_has_strings(Language *language, const vector<
 
 void LanguagePackManager::load_language_string_unsafe(Language *language, const string &key, const string &value) {
   CHECK(is_valid_key(key));
-  if (value[0] == '1') {
-    language->ordinary_strings_.emplace(key, value.substr(1));
-    return;
-  }
-
-  if (value[0] == '2') {
-    auto all = full_split(Slice(value).substr(1), '\x00');
-    if (all.size() == 6) {
-      language->pluralized_strings_.emplace(
-          key, td::make_unique<PluralizedString>(all[0].str(), all[1].str(), all[2].str(), all[3].str(), all[4].str(),
-                                                 all[5].str()));
+  if (check_utf8(value)) {
+    if (value[0] == '1') {
+      language->ordinary_strings_.emplace(key, value.substr(1));
       return;
+    }
+
+    if (value[0] == '2') {
+      auto all = full_split(Slice(value).substr(1), '\x00');
+      if (all.size() == 6) {
+        language->pluralized_strings_.emplace(
+            key, td::make_unique<PluralizedString>(all[0].str(), all[1].str(), all[2].str(), all[3].str(), all[4].str(),
+                                                   all[5].str()));
+        return;
+      }
     }
   }
 
@@ -747,6 +758,10 @@ bool LanguagePackManager::load_language_strings(LanguageDatabase *database, Lang
     auto all_strings = language->kv_.get_all();
     for (auto &str : all_strings) {
       if (str.first[0] == '!') {
+        continue;
+      }
+      if (!is_valid_key(str.first)) {
+        LOG(ERROR) << "Have invalid key \"" << format::escaped(str.first) << "\" in the database";
         continue;
       }
 

@@ -254,8 +254,9 @@ class FileDb final : public FileDbInterface {
     int attempt_count = 0;
     while (true) {
       if (attempt_count > 100) {
-        LOG(FATAL) << "Cycle in file database? max_file_db_id=" << max_file_db_id << " key=" << key
+        LOG(ERROR) << "Cycle in file database? max_file_db_id=" << max_file_db_id << " key=" << key
                    << " links=" << file_db_ids;
+        return Status::Error("Cycle in file database");
       }
       attempt_count++;
 
@@ -266,6 +267,9 @@ class FileDb final : public FileDbInterface {
         file_db_ids.push_back(file_db_id);
 
         file_db_id = FileDbId(to_integer<uint64>(data_slice.substr(2)));
+        if (!file_db_id.is_valid()) {
+          return Status::Error("Invalid file reference in the database");
+        }
       } else {
         break;
       }
@@ -287,7 +291,11 @@ class FileDb final : public FileDbInterface {
     if (file_db_id_str.empty()) {
       return Status::Error("There is no such key in the database");
     }
-    return FileDbId(to_integer<uint64>(file_db_id_str));
+    FileDbId file_db_id(to_integer<uint64>(file_db_id_str));
+    if (!file_db_id.is_valid()) {
+      return Status::Error("Invalid file identifier in the database");
+    }
+    return file_db_id;
   }
 };
 

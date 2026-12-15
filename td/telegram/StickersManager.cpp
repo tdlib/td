@@ -9770,8 +9770,14 @@ vector<std::pair<string, string>> StickersManager::search_language_emojis(const 
   auto key = get_language_emojis_database_key(language_code, text);
   vector<std::pair<string, string>> result;
   G()->td_db()->get_sqlite_sync_pmc()->get_by_prefix(key, [&text, &result](Slice key, Slice value) {
+    if (!check_utf8(key) || !check_utf8(value)) {
+      LOG(ERROR) << "Have invalid emoji keyword in the database";
+      return true;
+    }
     for (const auto &emoji : full_split(value, '$')) {
-      result.emplace_back(emoji.str(), PSTRING() << text << key);
+      if (!emoji.empty()) {
+        result.emplace_back(emoji.str(), PSTRING() << text << key);
+      }
     }
     return true;
   });
@@ -9782,7 +9788,13 @@ vector<string> StickersManager::get_keyword_language_emojis(const string &langua
   LOG(INFO) << "Get emoji for \"" << text << "\" in language " << language_code;
   auto key = get_language_emojis_database_key(language_code, text);
   string emojis = G()->td_db()->get_sqlite_sync_pmc()->get(key);
-  return full_split(emojis, '$');
+  if (!check_utf8(emojis)) {
+    LOG(ERROR) << "Have invalid emojis for keyword \"" << text << "\" in language " << language_code;
+    return {};
+  }
+  auto result = full_split(emojis, '$');
+  td::remove_if(result, [](const string &emoji) { return emoji.empty(); });
+  return result;
 }
 
 string StickersManager::get_emoji_language_codes_database_key(const vector<string> &language_codes) {
@@ -9899,7 +9911,7 @@ vector<string> StickersManager::get_emoji_language_codes(const vector<string> &i
   if (it == emoji_language_codes_.end()) {
     it = emoji_language_codes_.emplace(key, full_split(G()->td_db()->get_sqlite_sync_pmc()->get(key), '$')).first;
     td::remove_if(it->second, [](const string &language_code) {
-      if (language_code.empty() || language_code.find('$') != string::npos) {
+      if (language_code.empty() || language_code.find('$') != string::npos || !check_utf8(language_code)) {
         LOG(ERROR) << "Loaded language_code \"" << language_code << '"';
         return true;
       }
