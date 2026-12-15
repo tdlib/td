@@ -8606,7 +8606,8 @@ speechRecognitionModel document:document language_codes:vector<string> version:i
 //@models The list of models for speech recognition
 //@language_detection_model The file with the model for speech language detection; may be null if none
 //@voice_activity_detection_model The file with the model for voice activity detection; may be null if none
-speechRecognitionModels models:vector<speechRecognitionModel> language_detection_model:document voice_activity_detection_model:document = SpeechRecognitionModels;
+//@paragraph_splitting_model The file with the model for splitting of recognized text into paragraphs; may be null if none
+speechRecognitionModels models:vector<speechRecognitionModel> language_detection_model:document voice_activity_detection_model:document paragraph_splitting_model:document = SpeechRecognitionModels;
 
 
 //@description Describes a connection of the bot with a business account
@@ -14145,8 +14146,9 @@ recognizeSpeechInFile audio_file:InputFile recognition_id:int64 = Text;
 getSpeechRecognitionLanguages chat_id:int53 = SpeechRecognitionLanguages;
 
 //@description Returns the newest models for on-device speech recognition supported by the given version of the speech recognition library,
-//-including models for speech language and voice activity detection. If the request fails or no models are returned, then built-in models or recognizeSpeech
-//-must be used instead. The method is supposed to be called after an application update, before the first on-device speech recognition, and from application settings.
+//-including models for speech language and voice activity detection and for splitting of recognized text into paragraphs.
+//-If the request fails or no models are returned, then built-in models or recognizeSpeech must be used instead.
+//-The method is supposed to be called after an application update, before the first on-device speech recognition, and from application settings.
 //-On-device speech recognition can be used only if getOption("can_recognize_speech") is true
 //@version Version of the speech recognition library built into the application; must be positive
 getSpeechRecognitionModels version:int32 = SpeechRecognitionModels;
