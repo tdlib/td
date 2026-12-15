@@ -345,7 +345,7 @@ void BotRecommendationManager::on_get_bot_recommendations(
 
   if (G()->use_message_database()) {
     G()->td_db()->get_sqlite_pmc()->set(get_bot_recommendations_database_key(bot_user_id),
-                                        log_event_store(recommended_bots, false).as_slice().str(), Promise<Unit>());
+                                        log_event_store(recommended_bots, true).as_slice().str(), Promise<Unit>());
   }
 
   finish_load_bot_recommendations_queries(bot_user_id, total_count, std::move(bot_user_ids));

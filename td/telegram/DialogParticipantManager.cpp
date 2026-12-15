@@ -1575,7 +1575,7 @@ void DialogParticipantManager::on_update_dialog_administrators(DialogId dialog_i
     if (G()->use_chat_info_database() && !from_database) {
       LOG(INFO) << "Save administrators of " << dialog_id << " to database";
       G()->td_db()->get_sqlite_pmc()->set(get_dialog_administrators_database_key(dialog_id),
-                                          log_event_store(it->second, false).as_slice().str(), Auto());
+                                          log_event_store(it->second, true).as_slice().str(), Auto());
     }
   } else {
     dialog_administrators_.erase(dialog_id);

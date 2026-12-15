@@ -1352,7 +1352,7 @@ std::pair<BackgroundId, BackgroundType> BackgroundManager::on_get_background(
     LOG(INFO) << "Save " << background_id << " to database with name " << background.name;
     CHECK(!BackgroundType::is_background_name_local(background.name));
     G()->td_db()->get_sqlite_pmc()->set(get_background_name_database_key(background.name),
-                                        log_event_store(background, false).as_slice().str(), Auto());
+                                        log_event_store(background, true).as_slice().str(), Auto());
   }
 
   return {background_id, background.type};

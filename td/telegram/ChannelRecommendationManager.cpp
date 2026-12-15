@@ -285,8 +285,7 @@ void ChannelRecommendationManager::on_get_recommended_channels(
 
   if (G()->use_message_database()) {
     G()->td_db()->get_sqlite_pmc()->set(get_recommended_channels_database_key(),
-                                        log_event_store(recommended_channels_, false).as_slice().str(),
-                                        Promise<Unit>());
+                                        log_event_store(recommended_channels_, true).as_slice().str(), Promise<Unit>());
   }
 
   finish_load_recommended_channels_queries(total_count, std::move(dialog_ids));
@@ -512,7 +511,7 @@ void ChannelRecommendationManager::on_get_channel_recommendations(
 
   if (G()->use_message_database()) {
     G()->td_db()->get_sqlite_pmc()->set(get_channel_recommendations_database_key(channel_id),
-                                        log_event_store(recommended_dialogs, false).as_slice().str(), Promise<Unit>());
+                                        log_event_store(recommended_dialogs, true).as_slice().str(), Promise<Unit>());
   }
 
   finish_load_channel_recommendations_queries(channel_id, total_count, std::move(dialog_ids));

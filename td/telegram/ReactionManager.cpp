@@ -1161,7 +1161,7 @@ void ReactionManager::send_update_saved_messages_tags(SavedMessagesTopicId saved
   send_closure(G()->td(), &Td::send_update, get_update_saved_messages_tags_object(saved_messages_topic_id, tags));
   if (!from_database && G()->use_message_database()) {
     G()->td_db()->get_sqlite_pmc()->set(get_saved_messages_tags_database_key(saved_messages_topic_id),
-                                        log_event_store(*tags, false).as_slice().str(), Promise<Unit>());
+                                        log_event_store(*tags, true).as_slice().str(), Promise<Unit>());
   }
 }
 

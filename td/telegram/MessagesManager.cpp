@@ -3779,11 +3779,12 @@ BufferSlice MessagesManager::get_dialog_database_value(const Dialog *d) {
   LogEventStorerCalcLength storer_calc_length;
   store(*d, storer_calc_length);
 
-  BufferSlice value_buffer{storer_calc_length.get_length()};
+  BufferSlice value_buffer{storer_calc_length.get_length() + sizeof(uint32)};
   auto value = value_buffer.as_mutable_slice();
 
   LogEventStorerUnsafe storer_unsafe(value.ubegin());
   store(*d, storer_unsafe);
+  add_log_event_checksum(value);
   return value_buffer;
 }
 
@@ -18685,7 +18686,7 @@ void MessagesManager::save_active_live_locations() {
   LOG(INFO) << "Save active live locations of size " << active_live_location_message_full_ids_.size() << " to database";
   if (G()->use_message_database()) {
     G()->td_db()->get_sqlite_pmc()->set("di_active_live_location_messages",
-                                        log_event_store(active_live_location_message_full_ids_, false).as_slice().str(),
+                                        log_event_store(active_live_location_message_full_ids_, true).as_slice().str(),
                                         Auto());
   }
 }
@@ -31928,7 +31929,7 @@ void MessagesManager::add_message_to_database(const Dialog *d, const Message *m,
     LOG(INFO) << "Add " << MessageFullId(d->dialog_id, message_id) << " to database from " << source;
 
     set_dialog_has_scheduled_database_messages(d->dialog_id, true);
-    G()->td_db()->get_message_db_async()->add_scheduled_message({d->dialog_id, message_id}, log_event_store(*m, false),
+    G()->td_db()->get_message_db_async()->add_scheduled_message({d->dialog_id, message_id}, log_event_store(*m, true),
                                                                 Auto());  // TODO Promise
     return;
   }
@@ -31977,7 +31978,7 @@ void MessagesManager::add_message_to_database(const Dialog *d, const Message *m,
   G()->td_db()->get_message_db_async()->add_message(
       {d->dialog_id, message_id}, unique_message_id, get_message_sender(m), random_id, ttl_expires_at,
       get_message_index_mask(d->dialog_id, m), search_id, text, m->notification_id, m->top_thread_message_id,
-      log_event_store(*m, false),
+      log_event_store(*m, true),
       Auto());  // TODO Promise
 }
 

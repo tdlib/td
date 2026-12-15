@@ -526,7 +526,7 @@ void PollManager::save_poll(const Poll *poll, PollId poll_id) {
 
   LOG(INFO) << "Save " << poll_id << " to database";
   CHECK(poll != nullptr);
-  G()->td_db()->get_sqlite_pmc()->set(get_poll_database_key(poll_id), log_event_store(*poll, false).as_slice().str(),
+  G()->td_db()->get_sqlite_pmc()->set(get_poll_database_key(poll_id), log_event_store(*poll, true).as_slice().str(),
                                       Auto());
 }
 

@@ -814,7 +814,7 @@ void AnimationsManager::save_saved_animations_to_database() {
   if (G()->use_sqlite_pmc()) {
     LOG(INFO) << "Save saved animations to database";
     AnimationListLogEvent log_event(saved_animation_ids_);
-    G()->td_db()->get_sqlite_pmc()->set("ans", log_event_store(log_event, false).as_slice().str(), Auto());
+    G()->td_db()->get_sqlite_pmc()->set("ans", log_event_store(log_event, true).as_slice().str(), Auto());
   }
 }
 
