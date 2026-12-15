@@ -1178,6 +1178,10 @@ class UserManager final : public Actor {
   void on_clear_imported_contacts(vector<Contact> &&contacts, vector<size_t> contacts_unique_id,
                                   std::pair<vector<size_t>, vector<Contact>> &&to_add, Promise<Unit> &&promise);
 
+  void on_change_imported_contacts_failed(Status error, Promise<Unit> &&promise);
+
+  void finish_pending_imported_contacts_clear();
+
   void update_contacts_hints(const User *u, UserId user_id, bool from_database);
 
   const UserFull *get_user_full(UserId user_id) const;

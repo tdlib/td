@@ -8380,6 +8380,12 @@ void UserManager::on_imported_contacts(
   if (result.is_error()) {
     auto promise = std::move(task->promise_);
     import_contact_tasks_.erase(it);
+    if (random_id == 1) {
+      // import from change_imported_contacts
+      return on_change_imported_contacts_failed(result.move_as_error(), std::move(promise));
+    }
+    // the reserved place for the result will never be used
+    imported_contacts_.erase(random_id);
     return promise.set_error(result.move_as_error());
   }
 
@@ -8666,14 +8672,7 @@ std::pair<vector<UserId>, vector<int32>> UserManager::change_imported_contacts(v
             << " contacts with random_id = " << random_id;
   if (random_id != 0) {
     // request has already been sent before
-    if (need_clear_imported_contacts_) {
-      need_clear_imported_contacts_ = false;
-      all_imported_contacts_.clear();
-      if (G()->use_chat_info_database()) {
-        G()->td_db()->get_sqlite_pmc()->erase("user_imported_contacts", Auto());
-      }
-      reload_contacts(true);
-    }
+    finish_pending_imported_contacts_clear();
 
     CHECK(are_imported_contacts_changing_);
     are_imported_contacts_changing_ = false;
@@ -8756,10 +8755,36 @@ std::pair<vector<UserId>, vector<int32>> UserManager::change_imported_contacts(v
           send_closure_later(G()->user_manager(), &UserManager::on_clear_imported_contacts, std::move(new_contacts),
                              std::move(new_contacts_unique_id), std::move(to_add), std::move(promise));
         } else {
-          promise.set_error(result.move_as_error());
+          send_closure_later(G()->user_manager(), &UserManager::on_change_imported_contacts_failed,
+                             result.move_as_error(), std::move(promise));
         }
       }));
   return {};
+}
+
+void UserManager::on_change_imported_contacts_failed(Status error, Promise<Unit> &&promise) {
+  LOG(INFO) << "Failed to change imported contacts: " << error;
+  CHECK(are_imported_contacts_changing_);
+  are_imported_contacts_changing_ = false;
+  next_all_imported_contacts_.clear();
+  imported_contacts_unique_id_.clear();
+  imported_contacts_pos_.clear();
+  imported_contact_user_ids_.clear();
+  unimported_contact_invites_.clear();
+  finish_pending_imported_contacts_clear();
+  promise.set_error(std::move(error));
+}
+
+void UserManager::finish_pending_imported_contacts_clear() {
+  if (!need_clear_imported_contacts_) {
+    return;
+  }
+  need_clear_imported_contacts_ = false;
+  all_imported_contacts_.clear();
+  if (G()->use_chat_info_database()) {
+    G()->td_db()->get_sqlite_pmc()->erase("user_imported_contacts", Auto());
+  }
+  reload_contacts(true);
 }
 
 void UserManager::clear_imported_contacts(Promise<Unit> &&promise) {
