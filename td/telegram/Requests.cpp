@@ -3784,7 +3784,8 @@ void Requests::on_request(uint64 id, const td_api::getInternalLink &request) {
   }
 }
 
-void Requests::on_request(uint64 id, const td_api::getInternalLinkType &request) {
+void Requests::on_request(uint64 id, td_api::getInternalLinkType &request) {
+  CLEAN_INPUT_STRING(request.link_);
   auto type = LinkManager::parse_internal_link(request.link_);
   send_closure(td_actor_, &Td::send_result, id, type == nullptr ? nullptr : type->get_internal_link_type_object());
 }
