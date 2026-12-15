@@ -9,6 +9,7 @@
 #include "td/telegram/AuthManager.h"
 #include "td/telegram/Global.h"
 #include "td/telegram/logevent/LogEvent.h"
+#include "td/telegram/misc.h"
 #include "td/telegram/StickersManager.h"
 #include "td/telegram/Td.h"
 #include "td/telegram/TdDb.h"
@@ -382,6 +383,12 @@ EmojiStatus::EmojiStatus(const td_api::object_ptr<td_api::emojiStatus> &emoji_st
       collectible_id_ = type->upgraded_gift_id_;
       title_ = type->gift_title_;
       slug_ = type->gift_name_;
+      if (!clean_input_string(title_)) {
+        title_.clear();
+      }
+      if (!clean_input_string(slug_)) {
+        slug_.clear();
+      }
       model_custom_emoji_id_ = CustomEmojiId(type->model_custom_emoji_id_);
       pattern_custom_emoji_id_ = CustomEmojiId(type->symbol_custom_emoji_id_);
       if (type->backdrop_colors_ != nullptr) {
