@@ -149,10 +149,6 @@ class LogEvent {
 constexpr int32 LOG_EVENT_CHECKSUM_FLAG = 1 << 30;
 
 class LogEventParser final : public WithVersion<WithContext<TlParser, Global *>> {
-  static bool has_checksum(Slice data);
-
-  static bool is_checksum_valid(Slice data);
-
   LogEventParser(Slice data, bool has_checksum);
 
  public:
@@ -215,6 +211,10 @@ Status log_event_parse(T &data, Slice slice) {
 int32 log_event_get_version(Slice slice);
 
 void add_log_event_checksum(MutableSlice data);
+
+bool has_log_event_checksum(Slice data);
+
+bool is_log_event_checksum_valid(Slice data);
 
 template <class T>
 BufferSlice log_event_store_impl(const T &data, bool need_checksum, const char *file, int line) {

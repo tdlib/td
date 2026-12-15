@@ -13,7 +13,6 @@
 #include "td/telegram/files/FileLocation.h"
 #include "td/telegram/files/FileType.h"
 #include "td/telegram/Global.h"
-#include "td/telegram/logevent/LogEvent.h"
 #include "td/telegram/TdDb.h"
 
 #include "td/db/SqliteKeyValue.h"
@@ -29,7 +28,6 @@
 #include "td/utils/Slice.h"
 #include "td/utils/SliceBuilder.h"
 #include "td/utils/Time.h"
-#include "td/utils/tl_parsers.h"
 
 #include <unordered_map>
 #include <unordered_set>
@@ -59,11 +57,10 @@ void scan_db(CancellationToken &token, CallbackT &&callback) {
     if (value.substr(0, 2) == "@@") {
       return true;
     }
-    log_event::WithVersion<TlParser> parser(value);
     FileData data;
-    data.parse(parser, false);
-    if (parser.get_status().is_error()) {
-      LOG(ERROR) << "Invalid FileData in the database " << tag("value", format::escaped(value));
+    auto status = parse_file_data(data, value, false);
+    if (status.is_error()) {
+      LOG(ERROR) << "Invalid FileData in the database: " << status << ' ' << tag("value", format::escaped(value));
       return true;
     }
     DbFileInfo info;

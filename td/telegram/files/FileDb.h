@@ -31,6 +31,8 @@ class FileDbInterface;
 std::shared_ptr<FileDbInterface> create_file_db(std::shared_ptr<SqliteConnectionSafe> connection,
                                                 int32 scheduler_id = -1) TD_WARN_UNUSED_RESULT;
 
+Status parse_file_data(FileData &file_data, Slice value, bool register_file_sources) TD_WARN_UNUSED_RESULT;
+
 class FileDbInterface {
  public:
   FileDbInterface() = default;

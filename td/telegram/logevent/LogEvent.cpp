@@ -13,25 +13,13 @@
 namespace td {
 namespace log_event {
 
-bool LogEventParser::has_checksum(Slice data) {
-  return data.size() >= sizeof(int32) && (as<int32>(data.begin()) & LOG_EVENT_CHECKSUM_FLAG) != 0;
-}
-
-bool LogEventParser::is_checksum_valid(Slice data) {
-  if (data.size() < 2 * sizeof(int32)) {
-    return false;
-  }
-  auto size = data.size() - sizeof(uint32);
-  return crc32(data.substr(0, size)) == as<uint32>(data.begin() + size);
-}
-
 LogEventParser::LogEventParser(Slice data, bool has_checksum)
     : WithVersion<WithContext<TlParser, Global *>>(
           has_checksum && data.size() >= sizeof(uint32) ? data.substr(0, data.size() - sizeof(uint32)) : data) {
   set_context(G());
   auto stored_version = fetch_int();
   if (has_checksum) {
-    if (!is_checksum_valid(data)) {
+    if (!is_log_event_checksum_valid(data)) {
       set_version(static_cast<int32>(Version::Next) - 1);
       set_error("Database value checksum mismatch");
       return;
@@ -42,7 +30,7 @@ LogEventParser::LogEventParser(Slice data, bool has_checksum)
   LOG_CHECK(stored_version < static_cast<int32>(Version::Next)) << "Wrong version " << stored_version;
 }
 
-LogEventParser::LogEventParser(Slice data) : LogEventParser(data, has_checksum(data)) {
+LogEventParser::LogEventParser(Slice data) : LogEventParser(data, has_log_event_checksum(data)) {
 }
 
 LogEventStorerCalcLength::LogEventStorerCalcLength() : WithContext<TlStorerCalcLength, Global *>() {
@@ -69,6 +57,18 @@ void add_log_event_checksum(MutableSlice data) {
   as<int32>(data.begin()) = version | log_event::LOG_EVENT_CHECKSUM_FLAG;
   auto size = data.size() - sizeof(uint32);
   as<uint32>(data.begin() + size) = crc32(data.substr(0, size));
+}
+
+bool has_log_event_checksum(Slice data) {
+  return data.size() >= sizeof(int32) && (as<int32>(data.begin()) & log_event::LOG_EVENT_CHECKSUM_FLAG) != 0;
+}
+
+bool is_log_event_checksum_valid(Slice data) {
+  if (data.size() < 2 * sizeof(int32)) {
+    return false;
+  }
+  auto size = data.size() - sizeof(uint32);
+  return crc32(data.substr(0, size)) == as<uint32>(data.begin() + size);
 }
 
 }  // namespace td
