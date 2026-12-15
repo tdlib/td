@@ -3858,6 +3858,9 @@ Result<string> LinkManager::get_internal_link_impl(const td_api::InternalLinkTyp
       if (link->text_ != nullptr) {
         text = link->text_->text_;
       }
+      if (!check_utf8(text)) {
+        return Status::Error(400, "Text must be encoded in UTF-8");
+      }
       string url;
       if (link->contains_link_) {
         std::tie(url, text) = split(text, '\n');
