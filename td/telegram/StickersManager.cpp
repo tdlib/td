@@ -5467,6 +5467,14 @@ void StickersManager::on_load_sticker_set_from_database(StickerSetId sticker_set
     LOG_IF(ERROR, sticker_set->is_changed_) << sticker_set_id << " with" << (with_stickers ? "" : "out")
                                             << " stickers was changed before it is loaded from database";
     LogEventParser parser(value);
+    if (parser.get_error() != nullptr) {
+      LOG(ERROR) << "Failed to load " << sticker_set_id << " from database: " << parser.get_status();
+      G()->td_db()->get_sqlite_pmc()->erase(with_stickers ? get_full_sticker_set_database_key(sticker_set_id)
+                                                          : get_sticker_set_database_key(sticker_set_id),
+                                            Auto());
+      return do_reload_sticker_set(sticker_set_id, get_input_sticker_set(sticker_set), 0, Auto(),
+                                   "on_load_sticker_set_from_database");
+    }
     parse_sticker_set(sticker_set, parser);
     parser.fetch_end();
     if (sticker_set->is_changed_) {
