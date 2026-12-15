@@ -509,6 +509,7 @@ set(TDLIB_SOURCE_PART1
   td/telegram/LanguagePackManager.cpp
   td/telegram/LinkManager.cpp
   td/telegram/Location.cpp
+  td/telegram/logevent/LogEvent.cpp
   td/telegram/logevent/LogEventHelper.cpp
   td/telegram/Logging.cpp
   td/telegram/MediaArea.cpp

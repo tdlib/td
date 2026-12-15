@@ -9,10 +9,8 @@
 #include "td/telegram/Global.h"
 #include "td/telegram/Version.h"
 
-#include "td/utils/as.h"
 #include "td/utils/buffer.h"
 #include "td/utils/common.h"
-#include "td/utils/crypto.h"
 #include "td/utils/format.h"
 #include "td/utils/logging.h"
 #include "td/utils/Slice.h"
@@ -143,70 +141,36 @@ class LogEvent {
     log_event_id_ = log_event_id;
   }
 
-  virtual StringBuilder &print(StringBuilder &sb) const {
-    return sb << "[Logevent " << tag("id", log_event_id()) << "]";
-  }
+  virtual StringBuilder &print(StringBuilder &sb) const;
 
  private:
   Id log_event_id_{};
 };
 
-inline StringBuilder &operator<<(StringBuilder &sb, const LogEvent &log_event) {
-  return log_event.print(sb);
-}
+StringBuilder &operator<<(StringBuilder &sb, const LogEvent &log_event);
 
 // the flag is set in the version of data with checksum, which is stored after the data
 constexpr int32 LOG_EVENT_CHECKSUM_FLAG = 1 << 30;
 
 class LogEventParser final : public WithVersion<WithContext<TlParser, Global *>> {
-  static bool has_checksum(Slice data) {
-    return data.size() >= sizeof(int32) && (as<int32>(data.begin()) & LOG_EVENT_CHECKSUM_FLAG) != 0;
-  }
+  static bool has_checksum(Slice data);
 
-  static bool is_checksum_valid(Slice data) {
-    if (data.size() < 2 * sizeof(int32)) {
-      return false;
-    }
-    auto size = data.size() - sizeof(uint32);
-    return crc32(data.substr(0, size)) == as<uint32>(data.begin() + size);
-  }
+  static bool is_checksum_valid(Slice data);
 
-  LogEventParser(Slice data, bool has_checksum)
-      : WithVersion<WithContext<TlParser, Global *>>(
-            has_checksum && data.size() >= sizeof(uint32) ? data.substr(0, data.size() - sizeof(uint32)) : data) {
-    set_context(G());
-    auto stored_version = fetch_int();
-    if (has_checksum) {
-      if (!is_checksum_valid(data)) {
-        set_version(static_cast<int32>(Version::Next) - 1);
-        set_error("Database value checksum mismatch");
-        return;
-      }
-      stored_version &= ~LOG_EVENT_CHECKSUM_FLAG;
-    }
-    set_version(stored_version);
-    LOG_CHECK(stored_version < static_cast<int32>(Version::Next)) << "Wrong version " << stored_version;
-  }
+  LogEventParser(Slice data, bool has_checksum);
 
  public:
-  explicit LogEventParser(Slice data) : LogEventParser(data, has_checksum(data)) {
-  }
+  explicit LogEventParser(Slice data);
 };
 
 class LogEventStorerCalcLength final : public WithContext<TlStorerCalcLength, Global *> {
  public:
-  LogEventStorerCalcLength() : WithContext<TlStorerCalcLength, Global *>() {
-    store_int(static_cast<int32>(Version::Next) - 1);
-    set_context(G());
-  }
+  LogEventStorerCalcLength();
 };
 
 class LogEventStorerUnsafe final : public WithContext<TlStorerUnsafe, Global *> {
  public:
-  explicit LogEventStorerUnsafe(unsigned char *buf) : WithContext<TlStorerUnsafe, Global *>(buf) {
-    store_int(static_cast<int32>(Version::Next) - 1);
-    set_context(G());
-  }
+  explicit LogEventStorerUnsafe(unsigned char *buf);
 };
 
 template <class T>
@@ -252,19 +216,9 @@ Status log_event_parse(T &data, Slice slice) {
   return parser.get_status();
 }
 
-inline int32 log_event_get_version(Slice slice) {
-  LogEventParser parser(slice);
-  return parser.version();
-}
+int32 log_event_get_version(Slice slice);
 
-inline void add_log_event_checksum(MutableSlice data) {
-  CHECK(data.size() >= 2 * sizeof(int32));
-  int32 version = as<int32>(data.begin());
-  CHECK((version & log_event::LOG_EVENT_CHECKSUM_FLAG) == 0);
-  as<int32>(data.begin()) = version | log_event::LOG_EVENT_CHECKSUM_FLAG;
-  auto size = data.size() - sizeof(uint32);
-  as<uint32>(data.begin() + size) = crc32(data.substr(0, size));
-}
+void add_log_event_checksum(MutableSlice data);
 
 template <class T>
 BufferSlice log_event_store_impl(const T &data, bool need_checksum, const char *file, int line) {
