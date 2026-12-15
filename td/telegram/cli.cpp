@@ -4198,19 +4198,18 @@ class CliClient final : public Actor {
       get_args(args, user_id, offset_chat_id, limit);
       send_request(td_api::make_object<td_api::getGroupsInCommon>(user_id, offset_chat_id, as_limit(limit, 100)));
     } else if (op == "gnf" || op == "gnfr") {
-      int32 chat_folder_id;
       string limit;
       int32 offset;
       int32 date;
       ChatId chat_id;
       MessageId message_id;
-      get_args(args, chat_folder_id, limit, offset, date, chat_id, message_id);
+      get_args(args, limit, offset, date, chat_id, message_id);
       td_api::object_ptr<td_api::newsfeedPosition> from_position;
       if (date != 0) {
         from_position = td_api::make_object<td_api::newsfeedPosition>(date, chat_id, message_id);
       }
-      send_request(td_api::make_object<td_api::getNewsfeed>(chat_folder_id, std::move(from_position), op == "gnfr",
-                                                            offset, as_limit(limit)));
+      send_request(
+          td_api::make_object<td_api::getNewsfeed>(std::move(from_position), op == "gnfr", offset, as_limit(limit)));
     } else if (op == "grnf") {
       string limit;
       bool refresh;
@@ -4309,13 +4308,12 @@ class CliClient final : public Actor {
       get_args(args, limit, query);
       send_request(td_api::make_object<td_api::searchRecommendedNewsfeed>(query, as_limit(limit, 200)));
     } else if (op == "rnf") {
-      int32 chat_folder_id;
       int32 date;
       ChatId chat_id;
       MessageId message_id;
-      get_args(args, chat_folder_id, date, chat_id, message_id);
+      get_args(args, date, chat_id, message_id);
       send_request(td_api::make_object<td_api::readNewsfeed>(
-          chat_folder_id, td_api::make_object<td_api::newsfeedPosition>(date, chat_id, message_id)));
+          td_api::make_object<td_api::newsfeedPosition>(date, chat_id, message_id)));
     } else if (op == "gh" || op == "ghl" || op == "gmth" || op == "gfth") {
       ChatId chat_id;
       MessageId thread_message_id;

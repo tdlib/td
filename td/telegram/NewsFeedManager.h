@@ -6,7 +6,6 @@
 //
 #pragma once
 
-#include "td/telegram/DialogFilterId.h"
 #include "td/telegram/DialogId.h"
 #include "td/telegram/MessageFullId.h"
 #include "td/telegram/MessageId.h"
@@ -23,8 +22,6 @@
 #include "td/utils/Slice.h"
 #include "td/utils/Status.h"
 
-#include <unordered_map>
-
 namespace td {
 
 struct BinlogEvent;
@@ -37,16 +34,13 @@ class NewsFeedManager final : public Actor {
 
   void on_authorization_success();
 
-  void get_news_feed(int32 chat_folder_id, td_api::object_ptr<td_api::newsfeedPosition> &&from_position,
-                     bool from_read_position, int32 offset, int32 limit,
-                     Promise<td_api::object_ptr<td_api::messages>> &&promise);
+  void get_news_feed(td_api::object_ptr<td_api::newsfeedPosition> &&from_position, bool from_read_position,
+                     int32 offset, int32 limit, Promise<td_api::object_ptr<td_api::messages>> &&promise);
 
-  void get_channel_differences_if_needed(DialogFilterId dialog_filter_id,
-                                         telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,
+  void get_channel_differences_if_needed(telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,
                                          Promise<td_api::object_ptr<td_api::messages>> &&promise);
 
-  void read_news_feed(int32 chat_folder_id, td_api::object_ptr<td_api::newsfeedPosition> &&position,
-                      Promise<Unit> &&promise);
+  void read_news_feed(td_api::object_ptr<td_api::newsfeedPosition> &&position, Promise<Unit> &&promise);
 
   void get_recommended_news_feed(int32 limit, bool refresh,
                                  Promise<td_api::object_ptr<td_api::newsfeedRecommendations>> &&promise);
@@ -155,19 +149,15 @@ class NewsFeedManager final : public Actor {
 
   void send_pending_feed_events();
 
-  static Status check_chat_folder_id(int32 chat_folder_id);
-
   class ReadNewsfeedOnServerLogEvent;
 
-  static uint64 save_read_news_feed_on_server_log_event(DialogFilterId dialog_filter_id, const ReadState &read_state);
+  static uint64 save_read_news_feed_on_server_log_event(const ReadState &read_state);
 
-  void read_news_feed_on_server(DialogFilterId dialog_filter_id, const ReadState &read_state, uint64 log_event_id,
-                                Promise<Unit> &&promise);
+  void read_news_feed_on_server(const ReadState &read_state, uint64 log_event_id, Promise<Unit> &&promise);
 
-  void on_update_read_state(DialogFilterId dialog_filter_id, const ReadState &new_read_state);
+  void on_update_read_state(const ReadState &new_read_state);
 
-  void on_get_feed_messages(DialogFilterId dialog_filter_id,
-                            telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,
+  void on_get_feed_messages(telegram_api::object_ptr<telegram_api::feed_feedMessages> &&feed_messages,
                             Promise<td_api::object_ptr<td_api::messages>> &&promise);
 
   td_api::object_ptr<td_api::message> get_feed_message_object(telegram_api::object_ptr<telegram_api::Message> &&message,
@@ -183,8 +173,7 @@ class NewsFeedManager final : public Actor {
   td_api::object_ptr<td_api::newsfeedPosition> get_news_feed_position_object(
       const telegram_api::object_ptr<telegram_api::feedPosition> &position) const;
 
-  td_api::object_ptr<td_api::updateNewsfeedReadPosition> get_update_news_feed_read_position_object(
-      DialogFilterId dialog_filter_id, const ReadState &read_state) const;
+  td_api::object_ptr<td_api::updateNewsfeedReadPosition> get_update_news_feed_read_position_object() const;
 
   static string get_news_feed_settings_database_key();
 
@@ -220,7 +209,7 @@ class NewsFeedManager final : public Actor {
   Td *td_;
   ActorShared<> parent_;
 
-  std::unordered_map<DialogFilterId, ReadState, DialogFilterIdHash> read_states_;
+  ReadState read_state_;
 
   NewsFeedSettings news_feed_settings_;
 

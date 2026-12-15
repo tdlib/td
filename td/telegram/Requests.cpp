@@ -3871,15 +3871,14 @@ void Requests::on_request(uint64 id, const td_api::getChatHistory &request) {
 void Requests::on_request(uint64 id, td_api::getNewsfeed &request) {
   CHECK_IS_USER();
   CREATE_REQUEST_PROMISE();
-  td_->news_feed_manager_->get_news_feed(request.chat_folder_id_, std::move(request.from_position_),
-                                         request.from_read_position_, request.offset_, request.limit_,
-                                         std::move(promise));
+  td_->news_feed_manager_->get_news_feed(std::move(request.from_position_), request.from_read_position_,
+                                         request.offset_, request.limit_, std::move(promise));
 }
 
 void Requests::on_request(uint64 id, td_api::readNewsfeed &request) {
   CHECK_IS_USER();
   CREATE_OK_REQUEST_PROMISE();
-  td_->news_feed_manager_->read_news_feed(request.chat_folder_id_, std::move(request.position_), std::move(promise));
+  td_->news_feed_manager_->read_news_feed(std::move(request.position_), std::move(promise));
 }
 
 void Requests::on_request(uint64 id, const td_api::getRecommendedNewsfeed &request) {

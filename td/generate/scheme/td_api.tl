@@ -4128,8 +4128,8 @@ newsfeedInterestCategory id:int32 title:string emoji:string custom_emoji_id:int6
 newsfeedInterestCategories categories:vector<newsfeedInterestCategory> selected_category_ids:vector<int32> = NewsfeedInterestCategories;
 
 //@description Contains settings of the newsfeed
-//@exclude_archived_chats True, if messages from archived channels aren't included in the newsfeed returned by getNewsfeed for chat_folder_id == 0
-//@chat_folder_ids Identifiers of chat folders, messages from channels of which are included in the newsfeed returned by getNewsfeed for chat_folder_id == 0;
+//@exclude_archived_chats True, if messages from archived channels aren't included in the newsfeed returned by getNewsfeed
+//@chat_folder_ids Identifiers of chat folders, messages from channels of which are included in the newsfeed returned by getNewsfeed;
 //-if empty, then messages from all joined channels are included. Messages from channels hidden from chat lists are always included
 //@is_recommended_newsfeed_selected True, if the recommended newsfeed was selected by the user last time; otherwise, the newsfeed returned by getNewsfeed was selected
 //@use_expanded_view True, if messages in the newsfeed must be shown in an expanded view with larger media
@@ -12137,10 +12137,8 @@ updateChatHasWelcomeMessages chat_id:int53 has_welcome_messages:Bool = Update;
 //@are_tags_enabled True, if folder tags are enabled
 updateChatFolders chat_folders:vector<chatFolderInfo> main_chat_list_position:int32 are_tags_enabled:Bool = Update;
 
-//@description The position of the last read message in the newsfeed has changed
-//@chat_folder_id Identifier of the chat folder to which the newsfeed belongs; 0 for the newsfeed of the channels chosen in newsfeedSettings
-//@read_position The new position of the last read message
-updateNewsfeedReadPosition chat_folder_id:int32 read_position:newsfeedPosition = Update;
+//@description The position of the last read message in the newsfeed has changed @read_position The new position of the last read message
+updateNewsfeedReadPosition read_position:newsfeedPosition = Update;
 
 //@description Settings of the newsfeed have changed @settings The new settings
 updateNewsfeedSettings settings:newsfeedSettings = Update;
@@ -13636,20 +13634,17 @@ getGroupsInCommon user_id:int53 offset_chat_id:int53 limit:int32 = Chats;
 getChatHistory chat_id:int53 from_message_id:int53 offset:int32 limit:int32 only_local:Bool = Messages;
 
 //@description Returns messages from the newsfeed in reverse chronological order. The newsfeed contains messages from the channels chosen in newsfeedSettings,
-//-including the channels hidden from chat lists, or only from the channels in a chat folder.
+//-including the channels hidden from chat lists.
 //-Can be used only if getOption("is_newsfeed_available"). If getOption("need_premium_for_newsfeed"), then the method can be used only by Telegram Premium users
-//@chat_folder_id Identifier of the chat folder from whose channels messages must be returned; pass 0 to get messages from the channels chosen in newsfeedSettings
 //@from_position Position of the message starting from which messages must be returned; pass null to get results from the newest message. Ignored if from_read_position is true
 //@from_read_position Pass true to get results starting from the position of the last read message
 //@offset Specify 0 to get results from exactly the specified position or a negative number from -99 to -1 to get additionally -offset newer messages
 //@limit The maximum number of messages to be returned; must be positive and can't be greater than 100. If the offset is negative, then the limit must be
 //-greater than or equal to -offset. For optimal performance, the number of returned messages is chosen by the server and can be smaller than the specified limit
-getNewsfeed chat_folder_id:int32 from_position:newsfeedPosition from_read_position:Bool offset:int32 limit:int32 = Messages;
+getNewsfeed from_position:newsfeedPosition from_read_position:Bool offset:int32 limit:int32 = Messages;
 
-//@description Marks messages in the newsfeed as read up to the specified position
-//@chat_folder_id Identifier of the chat folder whose newsfeed is read; pass 0 to read the newsfeed of the channels chosen in newsfeedSettings
-//@position Position of the last read message in the newsfeed
-readNewsfeed chat_folder_id:int32 position:newsfeedPosition = Ok;
+//@description Marks messages in the newsfeed as read up to the specified position @position Position of the last read message in the newsfeed
+readNewsfeed position:newsfeedPosition = Ok;
 
 //@description Returns recommended messages from channels for the newsfeed. Can be used only if getOption("is_newsfeed_available").
 //-If getOption("need_premium_for_newsfeed"), then the method can be used only by Telegram Premium users
@@ -13670,7 +13665,7 @@ getNewsfeedInterestCategories = NewsfeedInterestCategories;
 //@category_ids Identifiers of the chosen interest categories; replaces the previously chosen categories
 setNewsfeedInterestCategories category_ids:vector<int32> = Ok;
 
-//@description Changes the channels, messages from which are returned by getNewsfeed for chat_folder_id == 0
+//@description Changes the channels, messages from which are returned by getNewsfeed
 //@exclude_archived_chats Pass true to exclude messages from archived channels
 //@chat_folder_ids Identifiers of chat folders, messages from channels of which must be returned; pass an empty list to return messages from all joined channels
 setNewsfeedSources exclude_archived_chats:Bool chat_folder_ids:vector<int32> = Ok;
