@@ -37,6 +37,7 @@
 #include "td/utils/NullLog.h"
 #include "td/utils/port/detail/NativeFd.h"
 #include "td/utils/TsLog.h"
+#include "td/utils/utf8.h"
 
 #include <atomic>
 #include <map>
@@ -101,7 +102,9 @@ Result<td_api::object_ptr<td_api::LogStream>> Logging::get_current_stream() {
     return td_api::make_object<td_api::logStreamEmpty>();
   }
   if (log_interface == &ts_log) {
-    return td_api::make_object<td_api::logStreamFile>(file_log.get_path().str(), file_log.get_rotate_threshold(),
+    auto path = file_log.get_path();
+    return td_api::make_object<td_api::logStreamFile>(check_utf8(path) ? path.str() : string(),
+                                                      file_log.get_rotate_threshold(),
                                                       file_log.get_redirect_stderr());
   }
   return Status::Error("Log stream is unrecognized");

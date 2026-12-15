@@ -40,6 +40,7 @@
 #include "td/utils/Time.h"
 #include "td/utils/tl_helpers.h"
 #include "td/utils/tl_parsers.h"
+#include "td/utils/utf8.h"
 
 #include <algorithm>
 #include <cmath>
@@ -905,22 +906,34 @@ void FileNode::on_info_flushed() {
   info_changed_flag_ = false;
 }
 
+// local paths can be in any encoding, but the suggested path can be sent to the server or returned to the app
+static string get_utf8_file_path(string path) {
+  if (check_utf8(path)) {
+    return path;
+  }
+  auto extension = PathView(path).extension();
+  if (!extension.empty() && check_utf8(extension)) {
+    return PSTRING() << "file." << extension;
+  }
+  return "file";
+}
+
 string FileNode::suggested_path() const {
   if (!remote_name_.empty()) {
-    return remote_name_;
+    return get_utf8_file_path(remote_name_);
   }
   if (!url_.empty()) {
     auto file_name = get_url_file_name(url_);
     if (!file_name.empty()) {
-      return file_name;
+      return get_utf8_file_path(std::move(file_name));
     }
   }
   if (generate_ != nullptr) {
     if (!generate_->original_path_.empty()) {
-      return generate_->original_path_;
+      return get_utf8_file_path(PathView(generate_->original_path_).file_name().str());
     }
   }
-  return local_.file_name().str();
+  return get_utf8_file_path(local_.file_name().str());
 }
 
 /*** FileView ***/
@@ -4144,6 +4157,10 @@ td_api::object_ptr<td_api::file> FileManager::get_file_object(FileId file_id) {
   auto local_total_size = file_node->local_total_size();
   auto remote_size = file_node->remote_size();
   string path = file_node->path();
+  if (!check_utf8(path)) {
+    // the path can't be returned to the app
+    path.clear();
+  }
   bool can_be_deleted = file_node->can_delete();
 
   auto file_view = FileView(file_node_ptr);
@@ -4223,6 +4240,12 @@ Result<FileId> FileManager::get_input_thumbnail_file_id(const tl_object_ptr<td_a
       return Status::Error(400, "InputFileRemote is not supported for thumbnails");
     case td_api::inputFileGenerated::ID: {
       auto *generated_thumbnail = static_cast<const td_api::inputFileGenerated *>(thumbnail_input_file.get());
+      if (!check_utf8(generated_thumbnail->original_path_)) {
+        return Status::Error(400, "File original path must be encoded in UTF-8");
+      }
+      if (!check_utf8(generated_thumbnail->conversion_)) {
+        return Status::Error(400, "File conversion must be encoded in UTF-8");
+      }
       return register_generate(is_encrypted ? FileType::EncryptedThumbnail : FileType::Thumbnail,
                                generated_thumbnail->original_path_, generated_thumbnail->conversion_, owner_dialog_id,
                                generated_thumbnail->expected_size_);
@@ -4321,6 +4344,12 @@ Result<FileId> FileManager::get_input_file_id(FileType type, const tl_object_ptr
       }
       case td_api::inputFileGenerated::ID: {
         auto *generated_file = static_cast<const td_api::inputFileGenerated *>(file.get());
+        if (!check_utf8(generated_file->original_path_)) {
+          return Status::Error(400, "File original path must be encoded in UTF-8");
+        }
+        if (!check_utf8(generated_file->conversion_)) {
+          return Status::Error(400, "File conversion must be encoded in UTF-8");
+        }
         return register_generate(new_type, generated_file->original_path_, generated_file->conversion_, owner_dialog_id,
                                  generated_file->expected_size_);
       }

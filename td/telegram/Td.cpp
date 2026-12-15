@@ -122,6 +122,7 @@
 #include "td/utils/misc.h"
 #include "td/utils/port/uname.h"
 #include "td/utils/Timer.h"
+#include "td/utils/utf8.h"
 
 namespace td {
 
@@ -1483,6 +1484,9 @@ Result<std::pair<Td::Parameters, TdDb::Parameters>> Td::get_parameters(
       !clean_input_string(parameters->application_version_)) {
     VLOG(td_init) << "Wrong string encoding";
     return Status::Error(400, "Strings must be encoded in UTF-8");
+  }
+  if (!check_utf8(parameters->database_directory_) || !check_utf8(parameters->files_directory_)) {
+    return Status::Error(400, "Database and files directories must be encoded in UTF-8");
   }
 
   if (parameters->api_id_ <= 0) {
