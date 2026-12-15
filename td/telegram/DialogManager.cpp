@@ -1916,6 +1916,10 @@ std::pair<int32, vector<DialogId>> DialogManager::search_dialogs(
 std::pair<int32, vector<DialogId>> DialogManager::search_recently_found_dialogs(
     const string &query, const td_api::object_ptr<td_api::SearchChatTypeFilter> &chat_type_filter, int32 limit,
     Promise<Unit> &&promise) {
+  if (limit < 0) {
+    promise.set_error(400, "Limit must be non-negative");
+    return {};
+  }
   auto type_filter = get_dialog_type_filter(chat_type_filter);
   auto result = recently_found_dialogs_.get_dialogs(query.empty() && type_filter == DialogTypeFilter::None ? limit : 50,
                                                     std::move(promise));
@@ -1965,6 +1969,10 @@ void DialogManager::clear_recently_found_dialogs() {
 
 std::pair<int32, vector<DialogId>> DialogManager::get_recently_opened_dialogs(int32 limit, Promise<Unit> &&promise) {
   CHECK(!td_->auth_manager_->is_bot());
+  if (limit < 0) {
+    promise.set_error(400, "Limit must be non-negative");
+    return {};
+  }
   return recently_opened_dialogs_.get_dialogs(limit, std::move(promise));
 }
 
