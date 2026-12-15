@@ -76,6 +76,8 @@ class SecretChatEvent : public LogEvent {
 
   virtual Type get_type() const = 0;
 
+  virtual StringBuilder &print(StringBuilder &sb) const = 0;
+
   static constexpr int32 version() {
     return 4;
   }
@@ -110,6 +112,10 @@ class SecretChatEvent : public LogEvent {
     return Status::Error(PSLICE() << "Unknown SecretChatEvent type: " << format::as_hex(magic));
   }
 };
+
+inline StringBuilder &operator<<(StringBuilder &sb, const SecretChatEvent &event) {
+  return event.print(sb);
+}
 
 template <class ChildT>
 class SecretChatLogEventBase : public SecretChatEvent {

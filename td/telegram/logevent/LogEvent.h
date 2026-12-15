@@ -141,13 +141,9 @@ class LogEvent {
     log_event_id_ = log_event_id;
   }
 
-  virtual StringBuilder &print(StringBuilder &sb) const;
-
  private:
   Id log_event_id_{};
 };
-
-StringBuilder &operator<<(StringBuilder &sb, const LogEvent &log_event);
 
 // the flag is set in the version of data with checksum, which is stored after the data
 constexpr int32 LOG_EVENT_CHECKSUM_FLAG = 1 << 30;

@@ -8,19 +8,10 @@
 
 #include "td/utils/as.h"
 #include "td/utils/crypto.h"
-#include "td/utils/format.h"
 #include "td/utils/logging.h"
 
 namespace td {
 namespace log_event {
-
-StringBuilder &LogEvent::print(StringBuilder &sb) const {
-  return sb << "[Logevent " << tag("id", log_event_id()) << "]";
-}
-
-StringBuilder &operator<<(StringBuilder &sb, const LogEvent &log_event) {
-  return log_event.print(sb);
-}
 
 bool LogEventParser::has_checksum(Slice data) {
   return data.size() >= sizeof(int32) && (as<int32>(data.begin()) & LOG_EVENT_CHECKSUM_FLAG) != 0;
