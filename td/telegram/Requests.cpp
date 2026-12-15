@@ -7464,6 +7464,9 @@ void Requests::on_request(uint64 id, td_api::setBusinessLocation &request) {
 
 void Requests::on_request(uint64 id, td_api::setBusinessOpeningHours &request) {
   CHECK_IS_USER();
+  if (request.opening_hours_ != nullptr) {
+    CLEAN_INPUT_STRING(request.opening_hours_->time_zone_id_);
+  }
   CREATE_OK_REQUEST_PROMISE();
   td_->business_manager_->set_business_work_hours(BusinessWorkHours(std::move(request.opening_hours_)),
                                                   std::move(promise));
@@ -7485,6 +7488,10 @@ void Requests::on_request(uint64 id, td_api::setBusinessAwayMessageSettings &req
 
 void Requests::on_request(uint64 id, td_api::setBusinessStartPage &request) {
   CHECK_IS_USER();
+  if (request.start_page_ != nullptr) {
+    CLEAN_INPUT_STRING(request.start_page_->title_);
+    CLEAN_INPUT_STRING(request.start_page_->message_);
+  }
   CREATE_OK_REQUEST_PROMISE();
   td_->business_manager_->set_business_intro(BusinessIntro(td_, std::move(request.start_page_)), std::move(promise));
 }
