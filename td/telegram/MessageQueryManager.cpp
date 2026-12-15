@@ -3712,6 +3712,9 @@ void MessageQueryManager::search_call_messages(const string &offset, int32 limit
     }
 
     offset_message_id = MessageId(ServerMessageId(r_offset_server_message_id.ok()));
+    if (offset_message_id != MessageId() && !offset_message_id.is_server()) {
+      return promise.set_error(400, "Invalid offset specified");
+    }
   }
 
   auto filter = only_missed ? MessageSearchFilter::MissedCall : MessageSearchFilter::Call;
