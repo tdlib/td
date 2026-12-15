@@ -5340,6 +5340,11 @@ void FileManager::on_upload_error_impl(FileNodePtr node, UploadQuery::Type type,
 }
 
 void FileManager::on_file_load_error(FileNodePtr node, Status status) {
+  if (!check_utf8(status.message())) {
+    // the error can contain a local file path, which isn't required to be encoded in UTF-8
+    status = Status::Error(status.code(), "Failed to access the file");
+  }
+
   // Stop everything on error
   do_cancel_generate(node);
   do_cancel_download(node);
