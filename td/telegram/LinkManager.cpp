@@ -3944,7 +3944,8 @@ Result<string> LinkManager::get_internal_link_impl(const td_api::InternalLinkTyp
         return Status::Error("Invalid bot user identifier specified");
       }
       if (link->scope_.empty() || !check_utf8(link->scope_) || link->public_key_.empty() ||
-          !check_utf8(link->public_key_) || link->nonce_.empty() || !check_utf8(link->nonce_)) {
+          !check_utf8(link->public_key_) || link->nonce_.empty() || !check_utf8(link->nonce_) ||
+          !check_utf8(link->callback_url_)) {
         return Status::Error("Invalid parameters specified");
       }
       return PSTRING() << "tg://resolve?domain=telegrampassport&bot_id=" << link->bot_user_id_
@@ -4313,6 +4314,10 @@ Result<string> LinkManager::get_internal_link_impl(const td_api::InternalLinkTyp
       }
       if (!check_utf8(link->connect_request_->manifest_url_)) {
         return Status::Error(400, "Manifest URL must be encoded in UTF-8");
+      }
+      if (!check_utf8(link->dapp_client_id_) || !check_utf8(link->return_strategy_) ||
+          !check_utf8(link->rpc_request_) || !check_utf8(link->trace_id_)) {
+        return Status::Error(400, "Strings must be encoded in UTF-8");
       }
       for (auto &item : link->connect_request_->items_) {
         if (item == nullptr) {

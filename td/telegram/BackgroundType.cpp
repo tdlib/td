@@ -14,6 +14,7 @@
 #include "td/utils/misc.h"
 #include "td/utils/Slice.h"
 #include "td/utils/SliceBuilder.h"
+#include "td/utils/utf8.h"
 
 namespace td {
 
@@ -381,6 +382,9 @@ Result<BackgroundType> BackgroundType::get_background_type(const td_api::Backgro
     }
     case td_api::backgroundTypeChatTheme::ID: {
       auto chat_theme_type = static_cast<const td_api::backgroundTypeChatTheme *>(background_type);
+      if (!check_utf8(chat_theme_type->theme_name_)) {
+        return Status::Error(400, "Theme name must be encoded in UTF-8");
+      }
       return BackgroundType(chat_theme_type->theme_name_);
     }
     default:

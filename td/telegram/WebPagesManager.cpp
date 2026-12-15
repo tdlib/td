@@ -1223,6 +1223,9 @@ void WebPagesManager::get_web_page_preview(td_api::object_ptr<td_api::formattedT
   if (link_preview_options->is_disabled_) {
     return promise.set_value(nullptr);
   }
+  if (!check_utf8(link_preview_options->url_)) {
+    return promise.set_error(400, "Link preview URL must be encoded in UTF-8");
+  }
   auto url = link_preview_options->url_.empty() ? get_first_url(formatted_text).str() : link_preview_options->url_;
   if (url.empty()) {
     return promise.set_value(nullptr);

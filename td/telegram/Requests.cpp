@@ -195,6 +195,7 @@
 #include "td/utils/algorithm.h"
 #include "td/utils/Slice.h"
 #include "td/utils/Status.h"
+#include "td/utils/utf8.h"
 
 #include <tuple>
 #include <type_traits>
@@ -5422,6 +5423,11 @@ void Requests::on_request(uint64 id, const td_api::createCall &request) {
   if (request.protocol_ == nullptr) {
     return send_error_raw(id, 400, "Call protocol must be non-empty");
   }
+  for (const auto &library_version : request.protocol_->library_versions_) {
+    if (!check_utf8(library_version)) {
+      return send_error_raw(id, 400, "Strings must be encoded in UTF-8");
+    }
+  }
 
   CREATE_REQUEST_PROMISE();
   auto query_promise = PromiseCreator::lambda([promise = std::move(promise)](Result<CallId> result) mutable {
@@ -5439,6 +5445,11 @@ void Requests::on_request(uint64 id, const td_api::acceptCall &request) {
   CHECK_IS_USER();
   if (request.protocol_ == nullptr) {
     return send_error_raw(id, 400, "Call protocol must be non-empty");
+  }
+  for (const auto &library_version : request.protocol_->library_versions_) {
+    if (!check_utf8(library_version)) {
+      return send_error_raw(id, 400, "Strings must be encoded in UTF-8");
+    }
   }
   CREATE_OK_REQUEST_PROMISE();
   send_closure(G()->call_manager(), &CallManager::accept_call, CallId(request.call_id_),
@@ -7786,9 +7797,12 @@ void Requests::on_request(uint64 id, const td_api::getSupergroupMembers &request
         }
       });
   ChannelId channel_id(request.supergroup_id_);
-  td_->dialog_participant_manager_->get_channel_participants(
-      channel_id, ChannelParticipantFilter(td_, DialogId(channel_id), request.filter_), string(), request.offset_,
-      request.limit_, -1, std::move(query_promise));
+  ChannelParticipantFilter filter(td_, DialogId(channel_id), request.filter_);
+  if (!filter.is_query_valid()) {
+    return query_promise.set_error(400, "Strings must be encoded in UTF-8");
+  }
+  td_->dialog_participant_manager_->get_channel_participants(channel_id, std::move(filter), string(), request.offset_,
+                                                             request.limit_, -1, std::move(query_promise));
 }
 
 void Requests::on_request(uint64 id, const td_api::closeSecretChat &request) {

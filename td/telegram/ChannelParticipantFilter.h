@@ -48,6 +48,8 @@ class ChannelParticipantFilter {
     return type_ == Type::Recent;
   }
 
+  bool is_query_valid() const;
+
   bool is_contacts() const {
     return type_ == Type::Contacts;
   }

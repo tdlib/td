@@ -1019,6 +1019,9 @@ Result<tl_object_ptr<telegram_api::InputBotInlineResult>> InlineQueriesManager::
     }
     case td_api::inputInlineQueryResultGame::ID: {
       auto game = move_tl_object_as<td_api::inputInlineQueryResultGame>(result);
+      if (!clean_input_string(game->id_) || !clean_input_string(game->game_short_name_)) {
+        return Status::Error(400, "Strings must be encoded in UTF-8");
+      }
       auto r_reply_markup = get_inline_reply_markup(std::move(game->reply_markup_), true, true);
       if (r_reply_markup.is_error()) {
         return r_reply_markup.move_as_error();
@@ -1158,6 +1161,9 @@ Result<tl_object_ptr<telegram_api::InputBotInlineResult>> InlineQueriesManager::
       UNREACHABLE();
       break;
   }
+  if (!clean_input_string(id)) {
+    return Status::Error(400, "Strings must be encoded in UTF-8");
+  }
   if (r_inline_message.is_error()) {
     return r_inline_message.move_as_error();
   }
@@ -1204,7 +1210,7 @@ Result<tl_object_ptr<telegram_api::InputBotInlineResult>> InlineQueriesManager::
   }
   tl_object_ptr<telegram_api::inputWebDocument> thumbnail;
   if (!thumbnail_url.empty()) {
-    if (!clean_input_string(thumbnail_url)) {
+    if (!clean_input_string(thumbnail_url) || !clean_input_string(thumbnail_type)) {
       return Status::Error(400, "Strings must be encoded in UTF-8");
     }
     vector<telegram_api::object_ptr<telegram_api::DocumentAttribute>> attributes;

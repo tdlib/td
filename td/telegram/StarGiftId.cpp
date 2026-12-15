@@ -16,6 +16,7 @@
 #include "td/utils/misc.h"
 #include "td/utils/Slice.h"
 #include "td/utils/SliceBuilder.h"
+#include "td/utils/utf8.h"
 
 namespace td {
 
@@ -53,6 +54,9 @@ StarGiftId::StarGiftId(const string &star_gift_id) {
     return;
   }
   if (star_gift_id[0] == '@') {
+    if (!check_utf8(star_gift_id)) {
+      return;
+    }
     type_ = Type::Slug;
     slug_ = star_gift_id.substr(1);
   } else {

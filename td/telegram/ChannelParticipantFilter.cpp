@@ -6,6 +6,8 @@
 //
 #include "td/telegram/ChannelParticipantFilter.h"
 
+#include "td/utils/utf8.h"
+
 namespace td {
 
 telegram_api::object_ptr<telegram_api::ChannelParticipantsFilter>
@@ -37,6 +39,10 @@ ChannelParticipantFilter::get_input_channel_participants_filter() const {
       UNREACHABLE();
       return nullptr;
   }
+}
+
+bool ChannelParticipantFilter::is_query_valid() const {
+  return check_utf8(query_);
 }
 
 ChannelParticipantFilter::ChannelParticipantFilter(Td *td, DialogId dialog_id,

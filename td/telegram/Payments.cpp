@@ -78,6 +78,9 @@ Result<InputInvoiceInfo> get_input_invoice_info(Td *td, td_api::object_ptr<td_ap
     }
     case td_api::inputInvoiceName::ID: {
       auto invoice = td_api::move_object_as<td_api::inputInvoiceName>(input_invoice);
+      if (!clean_input_string(invoice->name_)) {
+        return Status::Error(400, "Invoice name must be encoded in UTF-8");
+      }
       result.input_invoice_ = make_tl_object<telegram_api::inputInvoiceSlug>(invoice->name_);
       break;
     }
@@ -1087,18 +1090,27 @@ void send_payment_form(Td *td, td_api::object_ptr<td_api::InputInvoice> &&input_
     }
     case td_api::inputCredentialsNew::ID: {
       auto credentials_new = static_cast<const td_api::inputCredentialsNew *>(credentials.get());
+      if (!check_utf8(credentials_new->data_)) {
+        return promise.set_error(400, "Credentials must be encoded in UTF-8");
+      }
       input_credentials = make_tl_object<telegram_api::inputPaymentCredentials>(
           0, credentials_new->allow_save_, make_tl_object<telegram_api::dataJSON>(credentials_new->data_));
       break;
     }
     case td_api::inputCredentialsGooglePay::ID: {
       auto credentials_google_pay = static_cast<const td_api::inputCredentialsGooglePay *>(credentials.get());
+      if (!check_utf8(credentials_google_pay->data_)) {
+        return promise.set_error(400, "Credentials must be encoded in UTF-8");
+      }
       input_credentials = make_tl_object<telegram_api::inputPaymentCredentialsGooglePay>(
           make_tl_object<telegram_api::dataJSON>(credentials_google_pay->data_));
       break;
     }
     case td_api::inputCredentialsApplePay::ID: {
       auto credentials_apple_pay = static_cast<const td_api::inputCredentialsApplePay *>(credentials.get());
+      if (!check_utf8(credentials_apple_pay->data_)) {
+        return promise.set_error(400, "Credentials must be encoded in UTF-8");
+      }
       input_credentials = make_tl_object<telegram_api::inputPaymentCredentialsApplePay>(
           make_tl_object<telegram_api::dataJSON>(credentials_apple_pay->data_));
       break;

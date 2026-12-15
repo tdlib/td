@@ -84,6 +84,9 @@ telegram_api::object_ptr<telegram_api::codeSettings> SendCodeHelper::get_input_c
         auto ios_settings = static_cast<const td_api::firebaseAuthenticationSettingsIos *>(
             settings->firebase_authentication_settings_.get());
         device_token = ios_settings->device_token_;
+        if (!clean_input_string(device_token)) {
+          device_token.clear();
+        }
         is_app_sandbox = ios_settings->is_app_sandbox_;
       }
     }

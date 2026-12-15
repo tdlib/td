@@ -5379,6 +5379,9 @@ static Result<InputMessageContent> create_input_message_content(
         return Status::Error(400, "Invalid number of paid media specified");
       }
 
+      if (!clean_input_string(input_paid_media->payload_)) {
+        return Status::Error(400, "Paid media payload must be encoded in UTF-8");
+      }
       content = td::make_unique<MessagePaidMedia>(std::move(extended_media), std::move(caption),
                                                   input_paid_media->star_count_, std::move(input_paid_media->payload_));
       break;
@@ -5426,6 +5429,9 @@ static Result<InputMessageContent> create_input_message_content(
     case td_api::inputMessageSticker::ID: {
       auto input_sticker = static_cast<td_api::inputMessageSticker *>(input_message_content.get());
 
+      if (!clean_input_string(input_sticker->emoji_)) {
+        return Status::Error(400, "Sticker emoji must be encoded in UTF-8");
+      }
       emoji = std::move(input_sticker->emoji_);
 
       td->stickers_manager_->create_sticker(

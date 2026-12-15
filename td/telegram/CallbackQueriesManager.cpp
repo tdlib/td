@@ -13,6 +13,7 @@
 #include "td/telegram/Global.h"
 #include "td/telegram/InlineQueriesManager.h"
 #include "td/telegram/MessagesManager.h"
+#include "td/telegram/misc.h"
 #include "td/telegram/net/NetQuery.h"
 #include "td/telegram/PasswordManager.h"
 #include "td/telegram/Td.h"
@@ -357,6 +358,9 @@ void CallbackQueriesManager::send_callback_query(MessageFullId message_full_id,
 
   if (payload->get_id() == td_api::callbackQueryPayloadDataWithPassword::ID) {
     auto password = static_cast<const td_api::callbackQueryPayloadDataWithPassword *>(payload.get())->password_;
+    if (!clean_input_string(password)) {
+      return promise.set_error(400, "Password must be encoded in UTF-8");
+    }
     send_closure(
         td_->password_manager_, &PasswordManager::get_input_check_password_srp, std::move(password),
         PromiseCreator::lambda([this, message_full_id, payload = std::move(payload), promise = std::move(promise)](

@@ -42,6 +42,7 @@
 #include "td/utils/misc.h"
 #include "td/utils/SliceBuilder.h"
 #include "td/utils/Status.h"
+#include "td/utils/utf8.h"
 
 #include <algorithm>
 
@@ -1154,7 +1155,7 @@ static string get_premium_source(const td_api::object_ptr<td_api::PremiumSource>
     }
     case td_api::premiumSourceLink::ID: {
       auto &referrer = static_cast<const td_api::premiumSourceLink *>(source.get())->referrer_;
-      if (referrer.empty()) {
+      if (referrer.empty() || !check_utf8(referrer)) {
         return "deeplink";
       }
       return PSTRING() << "deeplink_" << referrer;
