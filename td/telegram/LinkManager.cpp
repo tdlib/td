@@ -126,6 +126,16 @@ static bool is_valid_upgraded_gift_name(Slice name) {
   return true;
 }
 
+static bool is_valid_gift_auction_id(Slice auction_id) {
+  if (auction_id.empty()) {
+    return false;
+  }
+  if (!check_utf8(auction_id)) {
+    return false;
+  }
+  return true;
+}
+
 static bool is_valid_user_token(Slice token) {
   return !token.empty() && check_utf8(token);
 }
@@ -2838,7 +2848,7 @@ unique_ptr<LinkManager::InternalLink> LinkManager::parse_tg_link_query(Slice que
     }
   } else if (path.size() == 1 && path[0] == "stargift_auction") {
     auto slug = get_url_query_slug(true, url_query, "stargift_auction");
-    if (!slug.empty()) {
+    if (is_valid_gift_auction_id(slug)) {
       // stargift_auction?slug=<slug>
       return td::make_unique<InternalLinkGiftAuction>(slug);
     }
@@ -2936,7 +2946,7 @@ unique_ptr<LinkManager::InternalLink> LinkManager::parse_t_me_link_query(Slice q
     }
   } else if (path[0] == "auction") {
     auto slug = get_url_query_slug(false, url_query, "auction");
-    if (!slug.empty()) {
+    if (is_valid_gift_auction_id(slug)) {
       // /auction/<slug>
       return td::make_unique<InternalLinkGiftAuction>(slug);
     }
@@ -3703,7 +3713,7 @@ Result<string> LinkManager::get_internal_link_impl(const td_api::InternalLinkTyp
     }
     case td_api::internalLinkTypeGiftAuction::ID: {
       auto link = static_cast<const td_api::internalLinkTypeGiftAuction *>(type_ptr);
-      if (link->auction_id_.empty()) {
+      if (!is_valid_gift_auction_id(link->auction_id_)) {
         return Status::Error(400, "Invalid gift auction identifier specified");
       }
       if (is_internal) {
