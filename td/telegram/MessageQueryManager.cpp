@@ -4873,6 +4873,19 @@ void MessageQueryManager::edit_callback_query_message(
   start_upload_message_content(upload_id);
 }
 
+void MessageQueryManager::delete_ephemeral_message(DialogId dialog_id, UserId receiver_user_id,
+                                                   EphemeralMessageId ephemeral_message_id, Promise<Unit> &&promise) {
+  CHECK(td_->auth_manager_->is_bot());
+  if (!receiver_user_id.is_valid()) {
+    return promise.set_error(400, "Invalid receiver user identifier specified");
+  }
+  if (!ephemeral_message_id.is_valid()) {
+    return promise.set_error(400, "Invalid ephemeral message identifier specified");
+  }
+  delete_ephemeral_message_on_server(dialog_id, DialogId(receiver_user_id), ephemeral_message_id, 0,
+                                     std::move(promise));
+}
+
 void MessageQueryManager::cancel_edit_ephemeral_message(MessageContentUploadId upload_id, Status status) {
   auto it = edit_ephemeral_message_queries_.find(upload_id);
   if (it == edit_ephemeral_message_queries_.end()) {
