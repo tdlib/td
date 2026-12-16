@@ -5692,6 +5692,7 @@ void MessagesManager::process_pts_update(tl_object_ptr<telegram_api::Update> &&u
     case telegram_api::updateMessageWidgetData::ID: {
       auto update = move_tl_object_as<telegram_api::updateMessageWidgetData>(update_ptr);
       LOG(INFO) << "Process updateMessageWidgetData";
+      // public_data and chat_data are skipped only if they are empty, so the update always contains the full state
       on_update_message_widget_data({DialogId(update->peer_), MessageId(ServerMessageId(update->msg_id_))},
                                     std::move(update->public_data_), update->public_data_hash_,
                                     std::move(update->chat_data_), true);
