@@ -1794,35 +1794,6 @@ td_api::object_ptr<td_api::thumbnail> InlineQueriesManager::register_thumbnail(
                               thumbnail.type == 'g' ? PhotoFormat::Gif : PhotoFormat::Jpeg);
 }
 
-string InlineQueriesManager::get_web_document_url(const tl_object_ptr<telegram_api::WebDocument> &web_document_ptr) {
-  if (web_document_ptr == nullptr) {
-    return {};
-  }
-
-  Slice url;
-  switch (web_document_ptr->get_id()) {
-    case telegram_api::webDocument::ID: {
-      auto web_document = static_cast<const telegram_api::webDocument *>(web_document_ptr.get());
-      url = web_document->url_;
-      break;
-    }
-    case telegram_api::webDocumentNoProxy::ID: {
-      auto web_document = static_cast<const telegram_api::webDocumentNoProxy *>(web_document_ptr.get());
-      url = web_document->url_;
-      break;
-    }
-    default:
-      UNREACHABLE();
-  }
-
-  auto r_http_url = parse_url(url);
-  if (r_http_url.is_error()) {
-    LOG(ERROR) << "Can't parse URL " << url;
-    return {};
-  }
-  return r_http_url.ok().get_url();
-}
-
 string InlineQueriesManager::get_web_document_content_type(
     const tl_object_ptr<telegram_api::WebDocument> &web_document_ptr) {
   if (web_document_ptr == nullptr) {

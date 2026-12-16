@@ -135,8 +135,6 @@ class InlineQueriesManager final : public Actor {
   tl_object_ptr<td_api::thumbnail> register_thumbnail(
       tl_object_ptr<telegram_api::WebDocument> &&web_document_ptr) const;
 
-  static string get_web_document_url(const tl_object_ptr<telegram_api::WebDocument> &web_document_ptr);
-
   static string get_web_document_content_type(const tl_object_ptr<telegram_api::WebDocument> &web_document_ptr);
 
   td_api::object_ptr<td_api::InlineQueryResult> get_inline_query_result_object(
