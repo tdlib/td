@@ -7451,6 +7451,7 @@ bool GroupCallManager::try_clear_group_call_participants(InputGroupCallId input_
     on_group_call_messages_deleted(group_call, group_call->messages.delete_all_messages());
 
     td_->star_manager_->add_pending_owned_star_count(group_call->pending_reaction_star_count, false);
+    group_call->pending_reaction_star_count = 0;
   }
 
   auto participants_it = group_call_participants_.find(input_group_call_id);
