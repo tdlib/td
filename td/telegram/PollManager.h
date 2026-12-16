@@ -220,8 +220,6 @@ class PollManager final : public Actor {
 
   bool have_poll(PollId poll_id) const;
 
-  bool have_poll_force(PollId poll_id);
-
   const Poll *get_poll(PollId poll_id) const;
 
   const Poll *get_poll(PollId poll_id);

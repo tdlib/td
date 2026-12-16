@@ -587,10 +587,6 @@ void PollManager::on_load_poll_from_database(PollId poll_id, string value) {
   }
 }
 
-bool PollManager::have_poll_force(PollId poll_id) {
-  return get_poll_force(poll_id) != nullptr;
-}
-
 PollManager::Poll *PollManager::get_poll_force(PollId poll_id) {
   auto poll = get_poll_editable(poll_id);
   if (poll != nullptr) {
