@@ -105,8 +105,6 @@ class UpdatesManager final : public Actor {
 
   size_t get_pending_pts_update_count();
 
-  static bool are_empty_updates(const telegram_api::Updates *updates_ptr);
-
   static FlatHashSet<int64> get_sent_messages_random_ids(const telegram_api::Updates *updates_ptr);
 
   static const telegram_api::Message *get_message_by_random_id(const telegram_api::Updates *updates_ptr,
