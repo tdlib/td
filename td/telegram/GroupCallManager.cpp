@@ -1110,8 +1110,6 @@ class SendGroupCallMessageQuery final : public Td::ResultHandler {
       return on_error(result_ptr.move_as_error());
     }
 
-    td_->star_manager_->add_pending_owned_star_count(paid_message_star_count_, true);
-
     auto ptr = result_ptr.move_as_ok();
     LOG(INFO) << "Receive result for SendGroupCallMessageQuery: " << to_string(ptr);
     td_->updates_manager_->process_updates_users_and_chats(ptr.get());
@@ -1121,6 +1119,8 @@ class SendGroupCallMessageQuery final : public Td::ResultHandler {
                  << " messages";
       return on_error(Status::Error(500, "Receive invalid response"));
     }
+
+    td_->star_manager_->add_pending_owned_star_count(paid_message_star_count_, true);
     td_->group_call_manager_->on_group_call_message_sent(input_group_call_id_, message_id_,
                                                          std::move(group_call_messages[0]->message_));
     promise_.set_value(Unit());
