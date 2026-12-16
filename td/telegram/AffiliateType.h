@@ -34,8 +34,6 @@ class AffiliateType {
   }
 
   telegram_api::object_ptr<telegram_api::InputPeer> get_input_peer(Td *td) const;
-
-  td_api::object_ptr<td_api::AffiliateType> get_affiliate_type_object(Td *td) const;
 };
 
 StringBuilder &operator<<(StringBuilder &string_builder, const AffiliateType &affiliate_type);
