@@ -1551,7 +1551,6 @@ class UploadMediaQuery final : public Td::ResultHandler {
   FileUploadId file_upload_id_;
   FileUploadId thumbnail_file_upload_id_;
   FileId cover_file_id_;
-  string file_reference_;
   string cover_file_reference_;
   bool was_uploaded_ = false;
   bool was_thumbnail_uploaded_ = false;
@@ -1568,7 +1567,7 @@ class UploadMediaQuery final : public Td::ResultHandler {
     file_upload_id_ = file_upload_id;
     thumbnail_file_upload_id_ = thumbnail_file_upload_id;
     cover_file_id_ = cover_file_id;
-    file_reference_ = FileManager::extract_file_reference(input_media);
+    CHECK(FileManager::extract_file_reference(input_media).empty());
     cover_file_reference_ = FileManager::extract_cover_file_reference(input_media);
     was_uploaded_ = FileManager::extract_was_uploaded(input_media);
     was_thumbnail_uploaded_ = FileManager::extract_was_thumbnail_uploaded(input_media);
