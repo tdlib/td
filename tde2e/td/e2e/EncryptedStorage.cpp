@@ -201,8 +201,8 @@ td::Result<EncryptedStorage::UpdateId> EncryptedStorage::update(Key key, Update 
     }
 
     // create pending update (original value is unknown)
-    updates_.emplace(key, UpdateInfo{{update_id}, std::move(update), {}});
     LOG(INFO) << "Update [delay] " << key << " " << update;
+    updates_.emplace(key, UpdateInfo{{update_id}, std::move(update), {}});
     return update_id;
   }
 
