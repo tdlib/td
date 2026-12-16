@@ -1622,6 +1622,9 @@ void UpdatesManager::process_updates_users_and_chats(telegram_api::Updates *upda
 
 string UpdatesManager::extract_join_group_call_presentation_params(telegram_api::Updates *updates_ptr) {
   auto updates = get_updates(updates_ptr);
+  if (updates == nullptr) {
+    return string();
+  }
   for (auto it = updates->begin(); it != updates->end(); ++it) {
     auto *update = it->get();
     if (update->get_id() == telegram_api::updateGroupCallConnection::ID &&
@@ -1636,6 +1639,9 @@ string UpdatesManager::extract_join_group_call_presentation_params(telegram_api:
 
 bool UpdatesManager::extract_star_gift_craft_fail(telegram_api::Updates *updates_ptr) {
   auto updates = get_updates(updates_ptr);
+  if (updates == nullptr) {
+    return false;
+  }
   for (auto it = updates->begin(); it != updates->end(); ++it) {
     auto *update = it->get();
     if (update->get_id() == telegram_api::updateStarGiftCraftFail::ID) {
@@ -1650,6 +1656,9 @@ vector<telegram_api::object_ptr<telegram_api::updateGroupCallMessage>> UpdatesMa
     telegram_api::Updates *updates_ptr) {
   vector<telegram_api::object_ptr<telegram_api::updateGroupCallMessage>> result;
   auto updates = get_updates(updates_ptr);
+  if (updates == nullptr) {
+    return result;
+  }
   for (auto it = updates->begin(); it != updates->end(); ++it) {
     if ((*it)->get_id() == telegram_api::updateGroupCallMessage::ID) {
       result.push_back(telegram_api::move_object_as<telegram_api::updateGroupCallMessage>(*it));
@@ -1662,7 +1671,7 @@ telegram_api::object_ptr<telegram_api::StoryItem> UpdatesManager::extract_story(
                                                                                 DialogId owner_dialog_id,
                                                                                 bool is_business) {
   auto updates = get_updates(updates_ptr);
-  if (is_business && updates->size() != 1u && updates->size() != 2u) {
+  if (updates == nullptr || (is_business && updates->size() != 1u && updates->size() != 2u)) {
     return nullptr;
   }
   for (auto it = updates->begin(); it != updates->end(); ++it) {
@@ -1681,6 +1690,9 @@ telegram_api::object_ptr<telegram_api::StoryItem> UpdatesManager::extract_story(
 telegram_api::object_ptr<telegram_api::updateSentWalletTransaction> UpdatesManager::extract_sent_wallet_transaction(
     telegram_api::Updates *updates_ptr) {
   auto updates = get_updates(updates_ptr);
+  if (updates == nullptr) {
+    return nullptr;
+  }
   for (auto it = updates->begin(); it != updates->end(); ++it) {
     if ((*it)->get_id() == telegram_api::updateSentWalletTransaction::ID) {
       return telegram_api::move_object_as<telegram_api::updateSentWalletTransaction>(*it);
