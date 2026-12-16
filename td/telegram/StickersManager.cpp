@@ -2637,27 +2637,9 @@ void StickersManager::load_premium_gift_sticker(int32 month_count, int64 star_co
   pending_get_premium_gift_option_sticker_queries_.push_back(std::move(query_promise));
 }
 
-void StickersManager::load_ton_gift_sticker(int64 ton_count, Promise<td_api::object_ptr<td_api::sticker>> &&promise) {
-  if (get_ton_gift_sticker_set() != nullptr) {
-    return return_ton_gift_sticker(ton_count, std::move(promise));
-  }
-  auto query_promise = PromiseCreator::lambda(
-      [actor_id = actor_id(this), ton_count, promise = std::move(promise)](Result<Unit> &&result) mutable {
-        if (result.is_error()) {
-          return promise.set_error(result.move_as_error());
-        }
-        send_closure(actor_id, &StickersManager::return_ton_gift_sticker, ton_count, std::move(promise));
-      });
-  pending_get_ton_gift_sticker_queries_.push_back(std::move(query_promise));
-}
-
 void StickersManager::return_premium_gift_sticker(int32 month_count, int64 star_count,
                                                   Promise<td_api::object_ptr<td_api::sticker>> &&promise) {
   promise.set_value(get_premium_gift_sticker_object(month_count, star_count));
-}
-
-void StickersManager::return_ton_gift_sticker(int64 ton_count, Promise<td_api::object_ptr<td_api::sticker>> &&promise) {
-  promise.set_value(get_ton_gift_sticker_object(ton_count));
 }
 
 const StickersManager::StickerSet *StickersManager::get_animated_emoji_sticker_set() {
