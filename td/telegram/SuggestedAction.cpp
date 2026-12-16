@@ -279,15 +279,19 @@ td_api::object_ptr<td_api::updateSuggestedActions> get_update_suggested_actions_
                                                              transform(removed_actions, get_object));
 }
 
+// operator== compares only the fields, which identify an action
+static bool is_suggested_action_changed(const SuggestedAction &old_action, const SuggestedAction &new_action) {
+  return old_action.otherwise_relogin_days_ != new_action.otherwise_relogin_days_ ||
+         old_action.title_ != new_action.title_ || old_action.description_ != new_action.description_;
+}
+
 bool update_suggested_actions(const UserManager *user_manager, vector<SuggestedAction> &suggested_actions,
                               vector<SuggestedAction> &&new_suggested_actions) {
   td::unique(new_suggested_actions);
-  if (new_suggested_actions == suggested_actions) {
-    return false;
-  }
 
   vector<SuggestedAction> added_actions;
   vector<SuggestedAction> removed_actions;
+  vector<SuggestedAction> changed_actions;
   auto old_it = suggested_actions.begin();
   auto new_it = new_suggested_actions.begin();
   while (old_it != suggested_actions.end() || new_it != new_suggested_actions.end()) {
@@ -296,15 +300,26 @@ bool update_suggested_actions(const UserManager *user_manager, vector<SuggestedA
     } else if (old_it == suggested_actions.end() || *new_it < *old_it) {
       added_actions.push_back(*new_it++);
     } else {
+      if (is_suggested_action_changed(*old_it, *new_it)) {
+        // remove the old version of the action and add the new version in a separate update
+        removed_actions.push_back(*old_it);
+        changed_actions.push_back(*new_it);
+      }
       ++old_it;
       ++new_it;
     }
   }
-  CHECK(!added_actions.empty() || !removed_actions.empty());
+  if (added_actions.empty() && removed_actions.empty()) {
+    return false;
+  }
   suggested_actions = std::move(new_suggested_actions);
   send_closure(
       G()->td(), &Td::send_update,
       get_update_suggested_actions_object(user_manager, added_actions, removed_actions, "update_suggested_actions"));
+  if (!changed_actions.empty()) {
+    send_closure(G()->td(), &Td::send_update,
+                 get_update_suggested_actions_object(user_manager, changed_actions, {}, "update_suggested_actions 2"));
+  }
   return true;
 }
 
