@@ -9475,40 +9475,8 @@ void StickersManager::add_favorite_sticker(const tl_object_ptr<td_api::InputFile
     return;
   }
 
-  TRY_RESULT_PROMISE(promise, file_id,
+  TRY_RESULT_PROMISE(promise, sticker_id,
                      td_->file_manager_->get_input_file_id(FileType::Sticker, input_file, DialogId(), false, false));
-
-  add_favorite_sticker_impl(file_id, true, std::move(promise));
-}
-
-void StickersManager::send_fave_sticker_query(FileId sticker_id, bool unsave, Promise<Unit> &&promise) {
-  TRY_STATUS_PROMISE(promise, G()->close_status());
-
-  // TODO invokeAfter and log event
-  auto file_view = td_->file_manager_->get_file_view(sticker_id);
-  const auto *full_remote_location = file_view.get_full_remote_location();
-  CHECK(full_remote_location != nullptr);
-  CHECK(full_remote_location->is_document());
-  CHECK(!full_remote_location->is_web());
-  td_->create_handler<FaveStickerQuery>(std::move(promise))
-      ->send(sticker_id, full_remote_location->as_input_document(), unsave);
-}
-
-void StickersManager::add_favorite_sticker_impl(FileId sticker_id, bool add_on_server, Promise<Unit> &&promise) {
-  CHECK(!td_->auth_manager_->is_bot());
-
-  if (!are_favorite_stickers_loaded_) {
-    load_favorite_stickers(
-        PromiseCreator::lambda([sticker_id, add_on_server, promise = std::move(promise)](Result<> result) mutable {
-          if (result.is_ok()) {
-            send_closure(G()->stickers_manager(), &StickersManager::add_favorite_sticker_impl, sticker_id,
-                         add_on_server, std::move(promise));
-          } else {
-            promise.set_error(result.move_as_error());
-          }
-        }));
-    return;
-  }
 
   auto is_equal = [sticker_id](FileId file_id) {
     return file_id == sticker_id || (file_id.get_remote() == sticker_id.get_remote() && sticker_id.get_remote() != 0);
@@ -9527,8 +9495,8 @@ void StickersManager::add_favorite_sticker_impl(FileId sticker_id, bool add_on_s
   if (sticker == nullptr) {
     return promise.set_error(400, "Sticker not found");
   }
-  if (!sticker->set_id_.is_valid() &&
-      (!add_on_server || (sticker->format_ != StickerFormat::Webp && sticker->format_ != StickerFormat::Webm))) {
+  if (!sticker->set_id_.is_valid() && sticker->format_ != StickerFormat::Webp &&
+      sticker->format_ != StickerFormat::Webm) {
     return promise.set_error(400, "The sticker must be from a sticker set");
   }
   if (sticker->type_ == StickerType::CustomEmoji) {
@@ -9554,9 +9522,20 @@ void StickersManager::add_favorite_sticker_impl(FileId sticker_id, bool add_on_s
   }
 
   send_update_favorite_stickers();
-  if (add_on_server) {
-    send_fave_sticker_query(sticker_id, false, std::move(promise));
-  }
+  send_fave_sticker_query(sticker_id, false, std::move(promise));
+}
+
+void StickersManager::send_fave_sticker_query(FileId sticker_id, bool unsave, Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
+
+  // TODO invokeAfter and log event
+  auto file_view = td_->file_manager_->get_file_view(sticker_id);
+  const auto *full_remote_location = file_view.get_full_remote_location();
+  CHECK(full_remote_location != nullptr);
+  CHECK(full_remote_location->is_document());
+  CHECK(!full_remote_location->is_web());
+  td_->create_handler<FaveStickerQuery>(std::move(promise))
+      ->send(sticker_id, full_remote_location->as_input_document(), unsave);
 }
 
 void StickersManager::remove_favorite_sticker(const tl_object_ptr<td_api::InputFile> &input_file,

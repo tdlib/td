@@ -798,8 +798,6 @@ class StickersManager final : public Actor {
 
   int64 get_favorite_stickers_hash() const;
 
-  void add_favorite_sticker_impl(FileId sticker_id, bool add_on_server, Promise<Unit> &&promise);
-
   void load_favorite_stickers(Promise<Unit> &&promise);
 
   void on_load_favorite_stickers_from_database(const string &value);
