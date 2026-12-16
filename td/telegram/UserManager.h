@@ -184,8 +184,6 @@ class UserManager final : public Actor {
 
   void on_update_user_referral_program_info(UserId user_id, ReferralProgramInfo &&referral_program_info);
 
-  void on_update_user_verifier_settings(UserId user_id, unique_ptr<BotVerifierSettings> &&verifier_settings);
-
   void on_update_user_need_phone_number_privacy_exception(UserId user_id, bool need_phone_number_privacy_exception);
 
   void on_update_user_charge_paid_message_stars(UserId user_id, int64 charge_paid_message_stars);

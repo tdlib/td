@@ -4464,15 +4464,6 @@ void UserManager::on_update_user_full_referral_program_info(UserFull *user_full,
   }
 }
 
-void UserManager::on_update_user_verifier_settings(UserId user_id,
-                                                   unique_ptr<BotVerifierSettings> &&verifier_settings) {
-  UserFull *user_full = get_user_full_force(user_id, "on_update_user_verifier_settings");
-  if (user_full != nullptr) {
-    on_update_user_full_verifier_settings(user_full, std::move(verifier_settings));
-    update_user_full(user_full, user_id, "on_update_user_verifier_settings");
-  }
-}
-
 void UserManager::on_update_user_full_verifier_settings(UserFull *user_full,
                                                         unique_ptr<BotVerifierSettings> &&verifier_settings) {
   CHECK(user_full != nullptr);
