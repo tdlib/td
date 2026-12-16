@@ -4128,7 +4128,7 @@ void MessagesManager::on_delete_ephemeral_messages(DialogId dialog_id,
 
 void MessagesManager::add_anchored_ephemeral_message(MessageInfo &&message_info) {
   auto *d = get_dialog_force(message_info.dialog_id, "add_anchored_ephemeral_message");
-  if (d == nullptr) {
+  if (d == nullptr || d->deleted_ephemeral_message_ids.count(message_info.ephemeral_message_id) != 0) {
     return;
   }
   auto *m = get_message_force(d, message_info.anchor_message_id, "add_anchored_ephemeral_message");
