@@ -1162,26 +1162,6 @@ bool ForumTopicManager::on_get_forum_topic_error(DialogId dialog_id, ForumTopicI
   return td_->dialog_manager_->on_get_dialog_error(dialog_id, status, source);
 }
 
-void ForumTopicManager::on_get_forum_topic_info(DialogId dialog_id, const ForumTopicInfo &topic_info,
-                                                const char *source) {
-  if (!can_be_forum(dialog_id)) {
-    LOG(ERROR) << "Receive forum topics in " << dialog_id << " from " << source;
-    return;
-  }
-
-  auto *dialog_topics = add_dialog_topics(dialog_id);
-  CHECK(dialog_topics != nullptr);
-  auto forum_topic_info = td::make_unique<ForumTopicInfo>(topic_info);
-  ForumTopicId forum_topic_id = forum_topic_info->get_forum_topic_id();
-  CHECK(can_be_forum_topic_id(forum_topic_id).is_ok());
-  auto topic = add_topic(dialog_topics, forum_topic_id);
-  if (topic == nullptr) {
-    return;
-  }
-  set_topic_info(dialog_id, topic, std::move(forum_topic_info));
-  save_topic_to_database(dialog_id, topic);
-}
-
 void ForumTopicManager::on_get_forum_topic_infos(DialogId dialog_id,
                                                  vector<tl_object_ptr<telegram_api::ForumTopic>> &&forum_topics,
                                                  const char *source) {
