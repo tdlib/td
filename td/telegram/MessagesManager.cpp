@@ -4921,6 +4921,10 @@ bool MessagesManager::update_message_interaction_info(Dialog *d, Message *m, int
       has_reactions = false;
     }
   }
+  if (has_reactions && reactions == nullptr && m->reactions != nullptr && m->reactions->has_pending_paid_reactions()) {
+    // keep pending paid reactions
+    reactions = make_unique<MessageReactions>();
+  }
   if (has_reactions && reactions != nullptr) {
     if (m->reactions != nullptr) {
       reactions->update_from(*m->reactions, td_->dialog_manager_->get_my_dialog_id());
@@ -6247,6 +6251,9 @@ void MessagesManager::hide_dialog_message_reactions(Dialog *d) {
     CHECK(m != nullptr);
     CHECK(m->reactions != nullptr);
     bool need_update_unread_reactions = !m->reactions->unread_reactions_.empty();
+    if (m->reactions->has_pending_paid_reactions()) {
+      m->reactions->drop_pending_paid_reactions(td_);
+    }
     m->reactions = nullptr;
     // don't resave all messages to the database
     if (need_update_unread_reactions) {
@@ -13226,7 +13233,8 @@ bool MessagesManager::can_unload_message(const Dialog *d, const Message *m) cons
          replied_by_yet_unsent_messages_.count(message_full_id) == 0 &&
          get_edited_message_content(message_full_id) == nullptr && m->message_id != d->reply_markup_message_id &&
          m->message_id != d->last_pinned_message_id && m->message_id != d->last_edited_message_id &&
-         (m->media_album_id != d->last_media_album_id || m->media_album_id == 0);
+         (m->media_album_id != d->last_media_album_id || m->media_album_id == 0) &&
+         (m->reactions == nullptr || !m->reactions->has_pending_paid_reactions());
 }
 
 unique_ptr<MessagesManager::Message> MessagesManager::unload_message(Dialog *d, MessageId message_id) {
@@ -13722,6 +13730,10 @@ void MessagesManager::on_message_deleted_from_database(Dialog *d, const Message 
 void MessagesManager::on_message_deleted(Dialog *d, Message *m, bool is_permanently_deleted, const char *source) {
   // also called for unloaded messages, but not for scheduled messages
   CHECK(m->message_id.is_valid());
+
+  if (m->reactions != nullptr && m->reactions->has_pending_paid_reactions()) {
+    m->reactions->drop_pending_paid_reactions(td_);
+  }
 
   if (m->message_id.is_yet_unsent() && !m->message_id.is_scheduled() && m->top_thread_message_id.is_valid() &&
       !td_->auth_manager_->is_bot()) {
