@@ -2123,7 +2123,11 @@ void CommunityManager::create_community(const string &name, DialogId dialog_id, 
                                         Promise<td_api::object_ptr<td_api::communityId>> &&promise) {
   TRY_STATUS_PROMISE(
       promise, td_->dialog_manager_->check_dialog_access(dialog_id, false, AccessRights::Read, "create_community"));
-  td_->create_handler<CreateCommunityQuery>(std::move(promise))->send(name, dialog_id, is_hidden);
+  auto title = clean_name(name, MAX_TITLE_LENGTH);
+  if (title.empty()) {
+    return promise.set_error(400, "Name must be non-empty");
+  }
+  td_->create_handler<CreateCommunityQuery>(std::move(promise))->send(title, dialog_id, is_hidden);
 }
 
 void CommunityManager::finish_create_community(CommunityId community_id,
