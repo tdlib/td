@@ -753,10 +753,6 @@ size_t NotificationManager::get_max_notification_group_size() const {
   return max_notification_group_size_;
 }
 
-NotificationId NotificationManager::get_max_notification_id() const {
-  return current_notification_id_;
-}
-
 NotificationId NotificationManager::get_next_notification_id() {
   if (is_disabled()) {
     return NotificationId();
