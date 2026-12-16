@@ -119,8 +119,7 @@ class GetFullCommunityQuery final : public Td::ResultHandler {
       return on_error(Status::Error(500, "Receive invalid response"));
     }
     td_->community_manager_->on_get_community_full(
-        telegram_api::move_object_as<telegram_api::communityFull>(ptr->full_chat_));
-    promise_.set_value(Unit());
+        community_id_, telegram_api::move_object_as<telegram_api::communityFull>(ptr->full_chat_), std::move(promise_));
   }
 
   void on_error(Status status) final {
@@ -1733,12 +1732,17 @@ void CommunityManager::reload_community_full(CommunityId community_id, Promise<U
   get_community_full_queries_.add_query(community_id.get(), std::move(send_query), std::move(promise));
 }
 
-void CommunityManager::on_get_community_full(telegram_api::object_ptr<telegram_api::communityFull> &&community) {
-  CommunityId community_id(community->id_);
+void CommunityManager::on_get_community_full(CommunityId community_id,
+                                             telegram_api::object_ptr<telegram_api::communityFull> &&community,
+                                             Promise<Unit> &&promise) {
+  if (CommunityId(community->id_) != community_id) {
+    LOG(ERROR) << "Receive full " << CommunityId(community->id_) << " instead of " << community_id;
+    return promise.set_error(500, "Receive invalid response");
+  }
   auto c = get_community(community_id);
   if (c == nullptr) {
     LOG(ERROR) << "Can't find " << community_id;
-    return;
+    return promise.set_error(500, "Receive invalid response");
   }
 
   CommunityFull *community_full = add_community_full(community_id);
@@ -1781,6 +1785,7 @@ void CommunityManager::on_get_community_full(telegram_api::object_ptr<telegram_a
   update_community_full(community_full, community_id, "on_get_community_full");
 
   on_update_community_notify_settings(community_id, std::move(community->notify_settings_), "on_get_community_full");
+  promise.set_value(Unit());
 }
 
 void CommunityManager::on_update_community_notify_settings(

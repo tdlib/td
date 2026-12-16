@@ -61,7 +61,9 @@ class CommunityManager final : public Actor {
 
   void reload_community_full(CommunityId community_id, Promise<Unit> &&promise, const char *source);
 
-  void on_get_community_full(telegram_api::object_ptr<telegram_api::communityFull> &&community);
+  void on_get_community_full(CommunityId community_id,
+                             telegram_api::object_ptr<telegram_api::communityFull> &&community,
+                             Promise<Unit> &&promise);
 
   void on_update_community_notify_settings(
       CommunityId community_id, telegram_api::object_ptr<telegram_api::peerNotifySettings> &&peer_notify_settings,
