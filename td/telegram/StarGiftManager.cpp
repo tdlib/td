@@ -3477,6 +3477,9 @@ void StarGiftManager::send_gift_offer(DialogId owner_dialog_id, const string &gi
   if (!td_->dialog_manager_->have_input_peer(owner_dialog_id, false, AccessRights::Read)) {
     return promise.set_error(400, "Can't access the chat");
   }
+  if (price.is_empty()) {
+    return promise.set_error(400, "Gift price must be non-empty");
+  }
   if (paid_message_star_count < 0) {
     return promise.set_error(400, "Invalid amount of Telegram Stars specified");
   }
