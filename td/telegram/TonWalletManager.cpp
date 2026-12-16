@@ -694,6 +694,7 @@ class SendWalletTransferQuery final : public Td::ResultHandler {
 
     auto result = result_ptr.move_as_ok();
     LOG(INFO) << "Receive result for SendWalletTransferQuery: " << to_string(result);
+    td_->updates_manager_->process_updates_users_and_chats(result.get());
     auto sent_wallet_transaction = UpdatesManager::extract_sent_wallet_transaction(result.get());
     if (sent_wallet_transaction == nullptr) {
       LOG(ERROR) << "Receive " << to_string(result);
