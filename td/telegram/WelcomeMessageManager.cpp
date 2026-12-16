@@ -203,6 +203,7 @@ class DeleteWelcomeMessageQuery final : public Td::ResultHandler {
 
   void on_error(Status status) final {
     td_->dialog_manager_->on_get_dialog_error(dialog_id_, status, "DeleteWelcomeMessageQuery");
+    td_->welcome_message_manager_->reload_welcome_messages(dialog_id_, Promise<Unit>());
     promise_.set_error(std::move(status));
   }
 };
@@ -237,6 +238,7 @@ class DeleteAllWelcomeMessagesQuery final : public Td::ResultHandler {
 
   void on_error(Status status) final {
     td_->dialog_manager_->on_get_dialog_error(dialog_id_, status, "DeleteAllWelcomeMessagesQuery");
+    td_->welcome_message_manager_->reload_welcome_messages(dialog_id_, Promise<Unit>());
     promise_.set_error(std::move(status));
   }
 };
@@ -835,11 +837,15 @@ void WelcomeMessageManager::edit_welcome_message(
 
 void WelcomeMessageManager::delete_welcome_message(DialogId dialog_id, EphemeralMessageId ephemeral_message_id,
                                                    Promise<Unit> &&promise) {
-  const auto *m = get_welcome_message(dialog_id, ephemeral_message_id);
-  if (m == nullptr) {
+  TRY_STATUS_PROMISE(promise, can_access_welcome_messages(dialog_id));
+  if (!ephemeral_message_id.is_valid()) {
+    return promise.set_error(400, "Invalid welcome message identifier specified");
+  }
+  if (get_welcome_message(dialog_id, ephemeral_message_id) != nullptr) {
+    do_delete_welcome_messages(dialog_id, {ephemeral_message_id});
+  } else if (loaded_welcome_messages_.count(dialog_id) != 0) {
     return promise.set_error(400, "Message not found");
   }
-  do_delete_welcome_messages(dialog_id, {ephemeral_message_id});
   td_->create_handler<DeleteWelcomeMessageQuery>(std::move(promise))->send(dialog_id, ephemeral_message_id);
 }
 
