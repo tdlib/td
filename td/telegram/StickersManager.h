@@ -396,8 +396,6 @@ class StickersManager final : public Actor {
 
   void add_favorite_sticker(const tl_object_ptr<td_api::InputFile> &input_file, Promise<Unit> &&promise);
 
-  void add_favorite_sticker_by_id(FileId sticker_id);
-
   void remove_favorite_sticker(const tl_object_ptr<td_api::InputFile> &input_file, Promise<Unit> &&promise);
 
   void send_fave_sticker_query(FileId sticker_id, bool unsave, Promise<Unit> &&promise);

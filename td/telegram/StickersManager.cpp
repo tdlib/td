@@ -9494,11 +9494,6 @@ void StickersManager::send_fave_sticker_query(FileId sticker_id, bool unsave, Pr
       ->send(sticker_id, full_remote_location->as_input_document(), unsave);
 }
 
-void StickersManager::add_favorite_sticker_by_id(FileId sticker_id) {
-  // TODO log event
-  add_favorite_sticker_impl(sticker_id, false, Auto());
-}
-
 void StickersManager::add_favorite_sticker_impl(FileId sticker_id, bool add_on_server, Promise<Unit> &&promise) {
   CHECK(!td_->auth_manager_->is_bot());
 
