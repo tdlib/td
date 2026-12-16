@@ -294,6 +294,7 @@ Usernames Usernames::deactivate_all() const {
   if (is_editable_username_disabled_) {
     CHECK(has_editable_username());
     result.editable_username_pos_ = editable_username_pos_ + static_cast<int32>(result.disabled_usernames_.size());
+    result.is_editable_username_disabled_ = true;
   }
   append(result.disabled_usernames_, disabled_usernames_);
   CHECK(result.has_editable_username() == has_editable_username());
@@ -331,6 +332,7 @@ Usernames Usernames::reorder_to(vector<string> &&new_username_order) const {
   if (has_editable_username()) {
     if (is_editable_username_disabled_) {
       result.editable_username_pos_ = editable_username_pos_;
+      result.is_editable_username_disabled_ = true;
     } else {
       const string &editable_username = active_usernames_[editable_username_pos_];
       for (size_t i = 0; i < result.active_usernames_.size(); i++) {
