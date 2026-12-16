@@ -1781,7 +1781,6 @@ class GroupCallManager::GroupCallMessages {
       auto real_server_id = delete_message(message_id).first;
       CHECK(real_server_id == server_id);
       deleted_message_ids.push_back(message_id);
-      return deleted_message_ids;
     }
     return deleted_message_ids;
   }
