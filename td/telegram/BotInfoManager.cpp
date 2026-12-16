@@ -221,7 +221,6 @@ class SetBotSettingsQuery final : public Td::ResultHandler {
 
 class GetAdminedBotsQuery final : public Td::ResultHandler {
   Promise<td_api::object_ptr<td_api::users>> promise_;
-  UserId bot_user_id_;
 
  public:
   explicit GetAdminedBotsQuery(Promise<td_api::object_ptr<td_api::users>> &&promise) : promise_(std::move(promise)) {

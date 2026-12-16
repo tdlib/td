@@ -108,7 +108,6 @@ static td_api::object_ptr<td_api::chatBoostSlots> get_chat_boost_slots_object(
 
 class GetMyBoostsQuery final : public Td::ResultHandler {
   Promise<td_api::object_ptr<td_api::chatBoostSlots>> promise_;
-  DialogId dialog_id_;
 
  public:
   explicit GetMyBoostsQuery(Promise<td_api::object_ptr<td_api::chatBoostSlots>> &&promise)

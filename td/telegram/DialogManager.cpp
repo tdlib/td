@@ -88,7 +88,6 @@ class CheckUsernameQuery final : public Td::ResultHandler {
 class CheckChannelUsernameQuery final : public Td::ResultHandler {
   Promise<bool> promise_;
   ChannelId channel_id_;
-  string username_;
 
  public:
   explicit CheckChannelUsernameQuery(Promise<bool> &&promise) : promise_(std::move(promise)) {
