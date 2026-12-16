@@ -502,17 +502,13 @@ class RequestChatJoinWebViewQuery final : public Td::ResultHandler {
 
 class AddChatUserQuery final : public Td::ResultHandler {
   Promise<td_api::object_ptr<td_api::failedToAddMembers>> promise_;
-  ChatId chat_id_;
-  UserId user_id_;
 
  public:
   explicit AddChatUserQuery(Promise<td_api::object_ptr<td_api::failedToAddMembers>> &&promise)
       : promise_(std::move(promise)) {
   }
 
-  void send(ChatId chat_id, UserId user_id, tl_object_ptr<telegram_api::InputUser> &&input_user, int32 forward_limit) {
-    chat_id_ = chat_id;
-    user_id_ = user_id;
+  void send(ChatId chat_id, tl_object_ptr<telegram_api::InputUser> &&input_user, int32 forward_limit) {
     send_query(G()->net_query_creator().create(
         telegram_api::messages_addChatUser(chat_id.get(), std::move(input_user), forward_limit)));
   }
@@ -540,17 +536,12 @@ class AddChatUserQuery final : public Td::ResultHandler {
 
 class EditChatAdminQuery final : public Td::ResultHandler {
   Promise<Unit> promise_;
-  ChatId chat_id_;
-  UserId user_id_;
 
  public:
   explicit EditChatAdminQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
   }
 
-  void send(ChatId chat_id, UserId user_id, tl_object_ptr<telegram_api::InputUser> &&input_user,
-            bool is_administrator) {
-    chat_id_ = chat_id;
-    user_id_ = user_id;
+  void send(ChatId chat_id, tl_object_ptr<telegram_api::InputUser> &&input_user, bool is_administrator) {
     send_query(G()->net_query_creator().create(
         telegram_api::messages_editChatAdmin(chat_id.get(), std::move(input_user), is_administrator)));
   }
@@ -656,17 +647,14 @@ class JoinChannelQuery final : public Td::ResultHandler {
 class InviteToChannelQuery final : public Td::ResultHandler {
   Promise<td_api::object_ptr<td_api::failedToAddMembers>> promise_;
   ChannelId channel_id_;
-  vector<UserId> user_ids_;
 
  public:
   explicit InviteToChannelQuery(Promise<td_api::object_ptr<td_api::failedToAddMembers>> &&promise)
       : promise_(std::move(promise)) {
   }
 
-  void send(ChannelId channel_id, vector<UserId> user_ids,
-            vector<tl_object_ptr<telegram_api::InputUser>> &&input_users) {
+  void send(ChannelId channel_id, vector<tl_object_ptr<telegram_api::InputUser>> &&input_users) {
     channel_id_ = channel_id;
-    user_ids_ = std::move(user_ids);
     auto input_channel = td_->chat_manager_->get_input_channel(channel_id);
     CHECK(input_channel != nullptr);
     send_query(G()->net_query_creator().create(
@@ -920,7 +908,6 @@ class CanEditChatCreatorQuery final : public Td::ResultHandler {
 class EditChatCreatorQuery final : public Td::ResultHandler {
   Promise<Unit> promise_;
   DialogId dialog_id_;
-  UserId user_id_;
 
  public:
   explicit EditChatCreatorQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
@@ -929,7 +916,6 @@ class EditChatCreatorQuery final : public Td::ResultHandler {
   void send(DialogId dialog_id, UserId user_id,
             tl_object_ptr<telegram_api::InputCheckPasswordSRP> input_check_password) {
     dialog_id_ = dialog_id;
-    user_id_ = user_id;
     auto input_peer = td_->dialog_manager_->get_input_peer(dialog_id, AccessRights::Read);
     if (input_peer == nullptr) {
       return on_error(Status::Error(400, "Have no access to the chat"));
@@ -2514,7 +2500,7 @@ void DialogParticipantManager::add_chat_participant(ChatId chat_id, UserId user_
 
   // TODO invoke after
   td_->create_handler<AddChatUserQuery>(std::move(promise))
-      ->send(chat_id, user_id, std::move(input_user), forward_limit);
+      ->send(chat_id, std::move(input_user), forward_limit);
 }
 
 void DialogParticipantManager::set_chat_participant_status(ChatId chat_id, UserId user_id,
@@ -2596,7 +2582,7 @@ void DialogParticipantManager::send_edit_chat_admin_query(ChatId chat_id, UserId
   TRY_RESULT_PROMISE(promise, input_user, td_->user_manager_->get_input_user(user_id));
 
   td_->create_handler<EditChatAdminQuery>(std::move(promise))
-      ->send(chat_id, user_id, std::move(input_user), is_administrator);
+      ->send(chat_id, std::move(input_user), is_administrator);
 }
 
 void DialogParticipantManager::delete_chat_participant(ChatId chat_id, UserId user_id, bool revoke_messages,
@@ -2775,7 +2761,7 @@ void DialogParticipantManager::add_channel_participant(
   speculative_add_channel_user(channel_id, user_id, DialogParticipantStatus::Member(0, string()), old_status);
   vector<tl_object_ptr<telegram_api::InputUser>> input_users;
   input_users.push_back(std::move(input_user));
-  td_->create_handler<InviteToChannelQuery>(std::move(promise))->send(channel_id, {user_id}, std::move(input_users));
+  td_->create_handler<InviteToChannelQuery>(std::move(promise))->send(channel_id, std::move(input_users));
 }
 
 td_api::object_ptr<td_api::ChatJoinResult> DialogParticipantManager::get_chat_join_result_object(const Status &error) {
@@ -2868,7 +2854,7 @@ void DialogParticipantManager::add_channel_participants(
     return promise.set_value(MissingInvitees().get_failed_to_add_members_object(td_->user_manager_.get()));
   }
 
-  td_->create_handler<InviteToChannelQuery>(std::move(promise))->send(channel_id, user_ids, std::move(input_users));
+  td_->create_handler<InviteToChannelQuery>(std::move(promise))->send(channel_id, std::move(input_users));
 }
 
 void DialogParticipantManager::set_channel_participant_status(

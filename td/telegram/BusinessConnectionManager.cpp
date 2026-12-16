@@ -642,14 +642,12 @@ class UpdateBusinessProfileQuery final : public Td::ResultHandler {
 
 class UpdateBusinessUsernameQuery final : public Td::ResultHandler {
   Promise<Unit> promise_;
-  UserId user_id_;
 
  public:
   explicit UpdateBusinessUsernameQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
   }
 
-  void send(const BusinessConnectionId &business_connection_id, UserId user_id, const string &username) {
-    user_id_ = user_id;
+  void send(const BusinessConnectionId &business_connection_id, const string &username) {
     send_query(G()->net_query_creator().create_with_prefix(
         business_connection_id.get_invoke_prefix(), telegram_api::account_updateUsername(username),
         td_->business_connection_manager_->get_business_connection_dc_id(business_connection_id)));
@@ -1929,9 +1927,7 @@ void BusinessConnectionManager::set_business_username(BusinessConnectionId busin
   if (!username.empty() && !is_allowed_username(username)) {
     return promise.set_error(400, "Username is invalid");
   }
-  auto user_id = get_business_connection_user_id(business_connection_id);
-
-  td_->create_handler<UpdateBusinessUsernameQuery>(std::move(promise))->send(business_connection_id, user_id, username);
+  td_->create_handler<UpdateBusinessUsernameQuery>(std::move(promise))->send(business_connection_id, username);
 }
 
 void BusinessConnectionManager::set_business_gift_settings(BusinessConnectionId business_connection_id,

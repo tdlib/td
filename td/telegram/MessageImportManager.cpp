@@ -151,7 +151,6 @@ class InitHistoryImportQuery final : public Td::ResultHandler {
 class UploadImportedMediaQuery final : public Td::ResultHandler {
   Promise<Unit> promise_;
   DialogId dialog_id_;
-  int64 import_id_;
   FileUploadId file_upload_id_;
 
  public:
@@ -162,7 +161,6 @@ class UploadImportedMediaQuery final : public Td::ResultHandler {
             tl_object_ptr<telegram_api::InputMedia> &&input_media) {
     CHECK(input_media != nullptr);
     dialog_id_ = dialog_id;
-    import_id_ = import_id;
     file_upload_id_ = file_upload_id;
 
     auto input_peer = td_->dialog_manager_->get_input_peer(dialog_id, AccessRights::Write);

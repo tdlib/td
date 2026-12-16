@@ -1216,7 +1216,6 @@ class ToggleDialogUnreadMarkQuery final : public Td::ResultHandler {
 class ToggleDialogPinQuery final : public Td::ResultHandler {
   Promise<Unit> promise_;
   DialogId dialog_id_;
-  bool is_pinned_;
 
  public:
   explicit ToggleDialogPinQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
@@ -1224,7 +1223,6 @@ class ToggleDialogPinQuery final : public Td::ResultHandler {
 
   void send(DialogId dialog_id, bool is_pinned) {
     dialog_id_ = dialog_id;
-    is_pinned_ = is_pinned;
 
     auto input_peer = td_->dialog_manager_->get_input_dialog_peer(dialog_id, AccessRights::Read);
     if (input_peer == nullptr) {

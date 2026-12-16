@@ -1784,17 +1784,13 @@ class DeleteHistoryQuery final : public Td::ResultHandler {
 class DeleteChannelHistoryQuery final : public Td::ResultHandler {
   Promise<Unit> promise_;
   ChannelId channel_id_;
-  MessageId max_message_id_;
-  bool allow_error_;
 
  public:
   explicit DeleteChannelHistoryQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
   }
 
-  void send(ChannelId channel_id, MessageId max_message_id, bool allow_error, bool revoke) {
+  void send(ChannelId channel_id, MessageId max_message_id, bool revoke) {
     channel_id_ = channel_id;
-    max_message_id_ = max_message_id;
-    allow_error_ = allow_error;
     auto input_channel = td_->chat_manager_->get_input_channel(channel_id);
     if (input_channel == nullptr) {
       return on_error(Status::Error(400, "Can't access the chat"));
@@ -5191,7 +5187,7 @@ uint64 MessageQueryManager::save_delete_dialog_history_on_server_log_event(Dialo
 }
 
 void MessageQueryManager::delete_dialog_history_on_server(DialogId dialog_id, MessageId max_message_id,
-                                                          bool remove_from_dialog_list, bool revoke, bool allow_error,
+                                                          bool remove_from_dialog_list, bool revoke,
                                                           uint64 log_event_id, Promise<Unit> &&promise) {
   LOG(INFO) << "Delete history in " << dialog_id << " up to " << max_message_id << " from server";
 
@@ -5216,7 +5212,7 @@ void MessageQueryManager::delete_dialog_history_on_server(DialogId dialog_id, Me
     }
     case DialogType::Channel:
       td_->create_handler<DeleteChannelHistoryQuery>(std::move(promise))
-          ->send(dialog_id.get_channel_id(), max_message_id, allow_error, revoke);
+          ->send(dialog_id.get_channel_id(), max_message_id, revoke);
       break;
     case DialogType::SecretChat:
       send_closure(G()->secret_chats_manager(), &SecretChatsManager::delete_all_messages,
@@ -6276,7 +6272,7 @@ void MessageQueryManager::on_binlog_events(vector<BinlogEvent> &&events) {
         }
 
         delete_dialog_history_on_server(dialog_id, log_event.max_message_id_, log_event.remove_from_dialog_list_,
-                                        log_event.revoke_, true, event.id_, Auto());
+                                        log_event.revoke_, event.id_, Auto());
         break;
       }
       case LogEvent::HandlerType::DeleteDialogMessagesByDateOnServer: {

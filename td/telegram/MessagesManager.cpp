@@ -8631,7 +8631,6 @@ void MessagesManager::delete_dialog_history(DialogId dialog_id, bool remove_from
     // TODO get dialog from the server and delete history from last message identifier
   }
 
-  bool allow_error = d->messages.empty();
   auto old_order = d->order;
 
   delete_all_dialog_messages(d, remove_from_dialog_list, true);
@@ -8646,7 +8645,7 @@ void MessagesManager::delete_dialog_history(DialogId dialog_id, bool remove_from
   set_dialog_max_unavailable_message_id(dialog_id, last_new_message_id, false, "delete_dialog_history");
 
   td_->message_query_manager_->delete_dialog_history_on_server(dialog_id, last_new_message_id, remove_from_dialog_list,
-                                                               revoke, allow_error, 0, std::move(promise));
+                                                               revoke, 0, std::move(promise));
 }
 
 vector<MessageId> MessagesManager::find_dialog_messages(const Dialog *d,

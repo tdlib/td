@@ -826,7 +826,6 @@ class RestrictSponsoredMessagesQuery final : public Td::ResultHandler {
 class ToggleAutotranslationQuery final : public Td::ResultHandler {
   Promise<Unit> promise_;
   ChannelId channel_id_;
-  bool has_automatic_translation_;
 
  public:
   explicit ToggleAutotranslationQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
@@ -834,7 +833,6 @@ class ToggleAutotranslationQuery final : public Td::ResultHandler {
 
   void send(ChannelId channel_id, bool has_automatic_translation) {
     channel_id_ = channel_id;
-    has_automatic_translation_ = has_automatic_translation;
 
     auto input_channel = td_->chat_manager_->get_input_channel(channel_id);
     CHECK(input_channel != nullptr);

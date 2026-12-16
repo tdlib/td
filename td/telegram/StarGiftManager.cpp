@@ -562,7 +562,6 @@ class DeleteStarGiftQuery final : public Td::ResultHandler {
 class SaveStarGiftQuery final : public Td::ResultHandler {
   Promise<Unit> promise_;
   DialogId dialog_id_;
-  bool is_saved_;
 
  public:
   explicit SaveStarGiftQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
@@ -570,7 +569,6 @@ class SaveStarGiftQuery final : public Td::ResultHandler {
 
   void send(StarGiftId star_gift_id, bool is_saved) {
     dialog_id_ = star_gift_id.get_dialog_id(td_);
-    is_saved_ = is_saved;
     send_query(G()->net_query_creator().create(
         telegram_api::payments_saveStarGift(0, !is_saved, star_gift_id.get_input_saved_star_gift(td_)),
         {{dialog_id_}}));

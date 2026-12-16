@@ -836,7 +836,6 @@ class JoinGroupCallQuery final : public Td::ResultHandler {
 class JoinVideoChatQuery final : public Td::ResultHandler {
   Promise<Unit> promise_;
   InputGroupCallId input_group_call_id_;
-  DialogId as_dialog_id_;
   uint64 generation_ = 0;
 
  public:
@@ -846,7 +845,6 @@ class JoinVideoChatQuery final : public Td::ResultHandler {
   NetQueryRef send(InputGroupCallId input_group_call_id, DialogId as_dialog_id,
                    const GroupCallJoinParameters &parameters, const string &invite_hash, uint64 generation) {
     input_group_call_id_ = input_group_call_id;
-    as_dialog_id_ = as_dialog_id;
     generation_ = generation;
 
     telegram_api::object_ptr<telegram_api::InputPeer> join_as_input_peer;
@@ -1069,19 +1067,17 @@ class SendGroupCallMessageQuery final : public Td::ResultHandler {
   int32 message_id_;
   DialogId as_dialog_id_;
   int64 paid_message_star_count_;
-  bool is_live_story_;
 
  public:
   explicit SendGroupCallMessageQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
   }
 
   void send(InputGroupCallId input_group_call_id, int32 message_id, const FormattedText &text, DialogId as_dialog_id,
-            int64 paid_message_star_count, bool is_live_story) {
+            int64 paid_message_star_count) {
     input_group_call_id_ = input_group_call_id;
     message_id_ = message_id;
     as_dialog_id_ = as_dialog_id;
     paid_message_star_count_ = paid_message_star_count;
-    is_live_story_ = is_live_story;
     int32 flags = 0;
     if (paid_message_star_count > 0) {
       if (!text.is_empty()) {
@@ -6005,7 +6001,7 @@ void GroupCallManager::send_group_call_message(GroupCallId group_call_id,
     CHECK(is_reaction == message.is_empty());
     td_->create_handler<SendGroupCallMessageQuery>(std::move(promise))
         ->send(input_group_call_id, message_id, message, group_call->is_live_story ? as_dialog_id : DialogId(),
-               paid_message_star_count, group_call->is_live_story);
+               paid_message_star_count);
   }
 }
 
@@ -6118,7 +6114,7 @@ void GroupCallManager::commit_pending_group_call_reactions(GroupCallId group_cal
       GroupCallMessage(as_dialog_id, {}, star_count, get_group_call_message_is_from_admin(group_call, as_dialog_id));
   auto message_id = add_group_call_message(input_group_call_id, group_call, group_call_message, true);
   td_->create_handler<SendGroupCallMessageQuery>(std::move(promise))
-      ->send(input_group_call_id, message_id, FormattedText(), as_dialog_id, star_count, group_call->is_live_story);
+      ->send(input_group_call_id, message_id, FormattedText(), as_dialog_id, star_count);
 }
 
 void GroupCallManager::remove_pending_group_call_reactions(GroupCallId group_call_id, Promise<Unit> &&promise) {
