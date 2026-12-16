@@ -1213,7 +1213,7 @@ void SavedMessagesManager::on_update_topic_draft_message(
     return;
   }
   if (topic->dialog_id_ != dialog_id) {
-    LOG(ERROR) << "Can't mark topic as unread in a topic of " << dialog_id;
+    LOG(ERROR) << "Can't update draft message in a topic of " << dialog_id;
     return;
   }
 

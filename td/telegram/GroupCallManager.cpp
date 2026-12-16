@@ -4042,7 +4042,7 @@ void GroupCallManager::update_group_call_participants_order(InputGroupCallId inp
     auto new_order = get_real_participant_order(my_can_self_unmute, participant, participants);
     if (new_order != participant.order) {
       participant.order = new_order;
-      send_update_group_call_participant(input_group_call_id, participant, "process_group_call_participants load");
+      send_update_group_call_participant(input_group_call_id, participant, source);
     }
   }
 

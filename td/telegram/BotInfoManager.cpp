@@ -1332,7 +1332,7 @@ void BotInfoManager::reorder_bot_media_previews(UserId bot_user_id, const string
   for (auto file_id : file_ids) {
     auto input_media = get_fake_input_media(FileId(file_id, 0));
     if (input_media == nullptr) {
-      return promise.set_error(400, "Wrong media to delete specified");
+      return promise.set_error(400, "Wrong media to reorder specified");
     }
     input_medias.push_back(std::move(input_media));
   }

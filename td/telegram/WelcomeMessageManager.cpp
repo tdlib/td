@@ -94,7 +94,7 @@ class AddWelcomeMessageQuery final : public Td::ResultHandler {
     }
 
     auto *text = get_message_content_text(content);
-    auto entities = get_input_message_entities(td_->user_manager_.get(), text, "SendMediaQuery");
+    auto entities = get_input_message_entities(td_->user_manager_.get(), text, "AddWelcomeMessageQuery");
     send_query(G()->net_query_creator().create(
         telegram_api::ephemeral_sendMessage(0, invert_media, true, false, false, std::move(input_peer),
                                             telegram_api::make_object<telegram_api::inputUserEmpty>(), 0,

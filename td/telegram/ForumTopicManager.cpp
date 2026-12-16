@@ -1058,7 +1058,7 @@ void ForumTopicManager::toggle_forum_topic_is_hidden(DialogId dialog_id, bool is
   auto channel_id = dialog_id.get_channel_id();
 
   if (!td_->chat_manager_->get_channel_permissions(channel_id).can_edit_topics()) {
-    return promise.set_error(400, "Not enough rights to close or open the topic");
+    return promise.set_error(400, "Not enough rights to hide or unhide the General topic");
   }
 
   td_->create_handler<EditForumTopicQuery>(std::move(promise))->send(channel_id, is_hidden);

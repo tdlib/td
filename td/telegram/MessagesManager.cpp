@@ -8814,10 +8814,10 @@ void MessagesManager::clear_dialog_message_list(Dialog *d, bool remove_from_dial
     MessageId max_message_id =
         d->last_database_message_id.is_valid() ? d->last_database_message_id : d->last_new_message_id;
     if (max_message_id.is_valid()) {
-      read_history_inbox(d, max_message_id, -1, "delete_all_dialog_messages 1");
+      read_history_inbox(d, max_message_id, -1, "clear_dialog_message_list 1");
     }
     if (d->server_unread_count != 0 || d->local_unread_count != 0) {
-      set_dialog_last_read_inbox_message_id(d, MessageId::min(), 0, 0, true, "delete_all_dialog_messages 2");
+      set_dialog_last_read_inbox_message_id(d, MessageId::min(), 0, 0, true, "clear_dialog_message_list 2");
     }
   }
 
@@ -8849,21 +8849,21 @@ void MessagesManager::clear_dialog_message_list(Dialog *d, bool remove_from_dial
     set_dialog_reply_markup(d, MessageId(), nullptr);
   }
 
-  set_dialog_first_database_message_id(d, MessageId(), "delete_all_dialog_messages 4");
-  set_dialog_last_database_message_id(d, MessageId(), "delete_all_dialog_messages 5");
+  set_dialog_first_database_message_id(d, MessageId(), "clear_dialog_message_list 4");
+  set_dialog_last_database_message_id(d, MessageId(), "clear_dialog_message_list 5");
   set_dialog_last_clear_history_date(d, last_message_date, last_clear_history_message_id,
-                                     "delete_all_dialog_messages 6");
+                                     "clear_dialog_message_list 6");
   d->last_read_all_mentions_message_id = MessageId();  // it is not needed anymore
   std::fill(d->message_count_by_index.begin(), d->message_count_by_index.end(), 0);
 
   if (has_last_message_id) {
-    set_dialog_last_message_id(d, MessageId(), "delete_all_dialog_messages 7");
-    send_update_chat_last_message(d, "delete_all_dialog_messages 8");
+    set_dialog_last_message_id(d, MessageId(), "clear_dialog_message_list 7");
+    send_update_chat_last_message(d, "clear_dialog_message_list 8");
   }
   if (remove_from_dialog_list) {
-    set_dialog_order(d, DEFAULT_ORDER, true, false, "delete_all_dialog_messages 9");
+    set_dialog_order(d, DEFAULT_ORDER, true, false, "clear_dialog_message_list 9");
   } else {
-    update_dialog_pos(d, "delete_all_dialog_messages 10");
+    update_dialog_pos(d, "clear_dialog_message_list 10");
   }
 }
 
@@ -28784,7 +28784,7 @@ void MessagesManager::on_update_dialog_is_translatable(DialogId dialog_id, bool 
   }
 
   if (!dialog_id.is_valid()) {
-    LOG(ERROR) << "Receive marking as unread of invalid " << dialog_id;
+    LOG(ERROR) << "Receive is_translatable for invalid " << dialog_id;
     return;
   }
 
@@ -28838,7 +28838,7 @@ void MessagesManager::set_dialog_is_translatable(Dialog *d, bool is_translatable
 
 void MessagesManager::on_update_dialog_is_blocked(DialogId dialog_id, bool is_blocked, bool is_blocked_for_stories) {
   if (!dialog_id.is_valid()) {
-    LOG(ERROR) << "Receive pinned message in invalid " << dialog_id;
+    LOG(ERROR) << "Receive is_blocked for invalid " << dialog_id;
     return;
   }
   if (dialog_id.get_type() == DialogType::User) {

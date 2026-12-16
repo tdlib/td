@@ -899,7 +899,7 @@ class TogglePinnedStoriesToTopQuery final : public Td::ResultHandler {
   }
 
   void on_error(Status status) final {
-    td_->dialog_manager_->on_get_dialog_error(dialog_id_, status, "GetStoriesViewsQuery");
+    td_->dialog_manager_->on_get_dialog_error(dialog_id_, status, "TogglePinnedStoriesToTopQuery");
     promise_.set_error(std::move(status));
   }
 };
@@ -1317,7 +1317,7 @@ class GetChatsToSendStoriesQuery final : public Td::ResultHandler {
       }
       case telegram_api::messages_chatsSlice::ID: {
         auto chats = move_tl_object_as<telegram_api::messages_chatsSlice>(chats_ptr);
-        LOG(ERROR) << "Receive chatsSlice in result of GetCreatedPublicChannelsQuery";
+        LOG(ERROR) << "Receive chatsSlice in result of GetChatsToSendStoriesQuery";
         td_->story_manager_->on_get_dialogs_to_send_stories(std::move(chats->chats_));
         break;
       }

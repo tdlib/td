@@ -2322,7 +2322,7 @@ void TonWalletManager::perform_ton_center_api_request(const string &endpoint,
                                                       td_api::object_ptr<td_api::TonCenterApiRequestType> &&type,
                                                       Promise<string> &&promise) {
   if (type == nullptr) {
-    return promise.set_error(400, "Item type must be non-empty");
+    return promise.set_error(400, "Request type must be non-empty");
   }
   switch (type->get_id()) {
     case td_api::tonCenterApiRequestTypeGet::ID: {
@@ -2337,7 +2337,7 @@ void TonWalletManager::perform_ton_center_api_request(const string &endpoint,
     case td_api::tonCenterApiRequestTypePost::ID: {
       auto post = td_api::move_object_as<td_api::tonCenterApiRequestTypePost>(type);
       if (!clean_input_string(post->payload_)) {
-        return promise.set_error(400, "Phone number must be encoded in UTF-8");
+        return promise.set_error(400, "Payload must be encoded in UTF-8");
       }
       td_->create_handler<PerformTonCenterApiRequestQuery>(std::move(promise))
           ->send(endpoint, true, string(), post->payload_);

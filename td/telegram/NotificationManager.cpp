@@ -2515,7 +2515,7 @@ void NotificationManager::on_notification_group_count_max_changed(bool send_upda
       }
     }
 
-    flush_all_pending_updates(true, "on_notification_group_size_max_changed end");
+    flush_all_pending_updates(true, "on_notification_group_count_max_changed end");
 
     if (new_max_notification_group_count == 0) {
       last_loaded_notification_group_key_ = NotificationGroupKey();

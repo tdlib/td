@@ -804,7 +804,7 @@ class SearchPublicPostsQuery final : public Td::ResultHandler {
                          star_count, std::move(flood), std::move(info.messages), info.next_rate, std::move(promise));
           }
         }),
-        "SearchPostsQuery");
+        "SearchPublicPostsQuery");
   }
 
   void on_error(Status status) final {
@@ -1632,7 +1632,7 @@ class EditCallbackQueryMessageQuery final : public Td::ResultHandler {
             bool invert_media, const unique_ptr<ReplyMarkup> &reply_markup) {
     upload_id_ = upload_id;
     int32 flags = telegram_api::ephemeral_sendMessage::QUERY_ID_MASK;
-    auto entities = get_input_message_entities(td_->user_manager_.get(), text, "SendMediaQuery");
+    auto entities = get_input_message_entities(td_->user_manager_.get(), text, "EditCallbackQueryMessageQuery");
     auto input_reply_markup = get_input_reply_markup(td_->user_manager_.get(), reply_markup);
     td_->message_query_manager_->on_start_sending_message_content(upload_id_, input_media);
     send_query(G()->net_query_creator().create(telegram_api::ephemeral_sendMessage(

@@ -1268,7 +1268,7 @@ class ReorderBotUsernamesQuery final : public Td::ResultHandler {
     if (status.message() == "USERNAME_NOT_MODIFIED") {
       return promise_.set_value(Unit());
     }
-    td_->user_manager_->reload_user(bot_user_id_, Promise<Unit>(), "ReorderUsernamesQuery");
+    td_->user_manager_->reload_user(bot_user_id_, Promise<Unit>(), "ReorderBotUsernamesQuery");
     promise_.set_error(std::move(status));
   }
 };
