@@ -72,7 +72,7 @@ StarGiftAuctionState::StarGiftAuctionState(
       break;
     }
     case telegram_api::starGiftAuctionStateNotModified::ID:
-      is_not_modified_ = false;
+      is_not_modified_ = true;
       break;
     default:
       UNREACHABLE();
