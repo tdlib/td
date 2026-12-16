@@ -17507,14 +17507,6 @@ td_api::object_ptr<td_api::draftMessage> MessagesManager::get_my_dialog_draft_me
   return get_draft_message_object(td_, d->draft_message);
 }
 
-unique_ptr<DraftMessage> MessagesManager::get_dialog_draft_message(DialogId dialog_id) const {
-  const Dialog *d = get_dialog(dialog_id);
-  if (d == nullptr) {
-    return nullptr;
-  }
-  return DraftMessage::clone(td_, d->draft_message, dialog_id);
-}
-
 std::pair<bool, int32> MessagesManager::get_dialog_mute_until(DialogId dialog_id, const Dialog *d) const {
   CHECK(!td_->auth_manager_->is_bot());
   if (d == nullptr || !d->notification_settings.is_synchronized) {
