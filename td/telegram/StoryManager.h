@@ -341,6 +341,8 @@ class StoryManager final : public Actor {
   vector<StoryId> update_story_albums(DialogId owner_dialog_id, const vector<StoryId> &story_ids,
                                       StoryAlbumId story_album_id, bool is_add);
 
+  void on_story_album_deleted(DialogId owner_dialog_id, StoryAlbumId story_album_id);
+
   void create_story_album(DialogId owner_dialog_id, const string &title, const vector<StoryId> &story_ids,
                           Promise<td_api::object_ptr<td_api::storyAlbum>> &&promise);
 
@@ -420,6 +422,8 @@ class StoryManager final : public Actor {
                         QuickReplyMessageFullId quick_reply_message_full_id, const char *source);
 
   void register_story_album(StoryAlbumFullId story_album_full_id, const StoryAlbum &story_album);
+
+  bool remove_deleted_story_album_ids(DialogId owner_dialog_id, vector<StoryAlbumId> &story_album_ids) const;
 
   td_api::object_ptr<td_api::story> get_story_object(StoryFullId story_full_id) const;
 
@@ -787,6 +791,8 @@ class StoryManager final : public Actor {
   WaitFreeHashMap<StoryAlbumFullId, FileSourceId, StoryAlbumFullIdHash> story_album_full_id_to_file_source_id_;
 
   WaitFreeHashMap<StoryAlbumFullId, vector<FileId>, StoryAlbumFullIdHash> story_album_file_ids_;
+
+  FlatHashSet<StoryAlbumFullId, StoryAlbumFullIdHash> deleted_story_album_full_ids_;
 
   WaitFreeHashMap<DialogId, unique_ptr<ActiveStories>, DialogIdHash> active_stories_;
 

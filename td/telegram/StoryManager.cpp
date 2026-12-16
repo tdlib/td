@@ -1158,6 +1158,7 @@ class ReorderStoryAlbumsQuery final : public Td::ResultHandler {
 class DeleteStoryAlbumQuery final : public Td::ResultHandler {
   Promise<Unit> promise_;
   DialogId owner_dialog_id_;
+  StoryAlbumId story_album_id_;
 
  public:
   explicit DeleteStoryAlbumQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
@@ -1165,6 +1166,7 @@ class DeleteStoryAlbumQuery final : public Td::ResultHandler {
 
   void send(DialogId owner_dialog_id, StoryAlbumId story_album_id) {
     owner_dialog_id_ = owner_dialog_id;
+    story_album_id_ = story_album_id;
     auto input_peer = td_->dialog_manager_->get_input_peer(owner_dialog_id_, AccessRights::Read);
     CHECK(input_peer != nullptr);
     send_query(G()->net_query_creator().create(
@@ -1177,6 +1179,7 @@ class DeleteStoryAlbumQuery final : public Td::ResultHandler {
       return on_error(result_ptr.move_as_error());
     }
 
+    td_->story_manager_->on_story_album_deleted(owner_dialog_id_, story_album_id_);
     promise_.set_value(Unit());
   }
 
@@ -2531,6 +2534,7 @@ StoryManager::Story *StoryManager::on_get_story_from_database(StoryFullId story_
     failed_to_load_story_full_ids_.insert(story_full_id);
     return nullptr;
   }
+  bool need_save_to_database = remove_deleted_story_album_ids(story_full_id.get_dialog_id(), story->album_ids_);
 
   Dependencies dependencies;
   add_story_dependencies(dependencies, story.get());
@@ -2549,7 +2553,7 @@ StoryManager::Story *StoryManager::on_get_story_from_database(StoryFullId story_
   CHECK(!is_inaccessible_story(story_full_id));
   CHECK(being_edited_stories_.count(story_full_id) == 0);
 
-  on_story_changed(story_full_id, result, true, false, true);
+  on_story_changed(story_full_id, result, true, need_save_to_database, !need_save_to_database);
 
   return result;
 }
@@ -3975,6 +3979,21 @@ vector<StoryId> StoryManager::update_story_albums(DialogId owner_dialog_id, cons
   return changed_story_ids;
 }
 
+void StoryManager::on_story_album_deleted(DialogId owner_dialog_id, StoryAlbumId story_album_id) {
+  // the album is removed from stories lazily, when they are loaded or returned to the app
+  deleted_story_album_full_ids_.insert({owner_dialog_id, story_album_id});
+}
+
+bool StoryManager::remove_deleted_story_album_ids(DialogId owner_dialog_id,
+                                                  vector<StoryAlbumId> &story_album_ids) const {
+  if (deleted_story_album_full_ids_.empty()) {
+    return false;
+  }
+  return td::remove_if(story_album_ids, [&](StoryAlbumId story_album_id) {
+    return deleted_story_album_full_ids_.count({owner_dialog_id, story_album_id}) != 0;
+  });
+}
+
 void StoryManager::create_story_album(DialogId owner_dialog_id, const string &title, const vector<StoryId> &story_ids,
                                       Promise<td_api::object_ptr<td_api::storyAlbum>> &&promise) {
   TRY_STATUS_PROMISE(promise, can_manage_story_albums(owner_dialog_id, "create_story_album"));
@@ -4270,6 +4289,10 @@ td_api::object_ptr<td_api::story> StoryManager::get_story_object(StoryFullId sto
 
   story->is_update_sent_ = true;
 
+  // stories loaded before the album deletion can still have it
+  auto album_ids = story->album_ids_;
+  remove_deleted_story_album_ids(owner_dialog_id, album_ids);
+
   return td_api::make_object<td_api::story>(
       story_id.get(), td_->dialog_manager_->get_chat_id_object(owner_dialog_id, "get_story_object"),
       story->sender_dialog_id_ == DialogId()
@@ -4282,7 +4305,7 @@ td_api::object_ptr<td_api::story> StoryManager::get_story_object(StoryFullId sto
       get_story_content_object(td_, content, owner_dialog_id), std::move(story_areas),
       get_formatted_text_object(td_->user_manager_.get(), *caption, true, get_story_content_duration(td_, content)),
       td_->audios_manager_->get_audio_object(story->music_file_id_),
-      StoryAlbumId::get_story_album_ids_object(story->album_ids_));
+      StoryAlbumId::get_story_album_ids_object(album_ids));
 }
 
 td_api::object_ptr<td_api::stories> StoryManager::get_stories_object(int32 total_count,
@@ -4615,6 +4638,7 @@ StoryId StoryManager::on_get_new_story(DialogId owner_dialog_id,
       return false;
     });
     std::sort(album_ids.begin(), album_ids.end());
+    remove_deleted_story_album_ids(owner_dialog_id, album_ids);
     if (story->album_ids_ != album_ids) {
       story->album_ids_ = std::move(album_ids);
       is_changed = true;
