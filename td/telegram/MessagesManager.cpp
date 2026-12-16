@@ -4169,7 +4169,7 @@ void MessagesManager::set_message_ephemeral_message(Dialog *d, Message *m, uniqu
   }
   auto new_file_ids = get_message_file_ids(m->ephemeral_message.get());
   for (auto file_id : old_file_ids) {
-    if (!td::contains(new_file_ids, file_id)) {
+    if (!td::contains(new_file_ids, file_id) && need_delete_file({d->dialog_id, m->message_id}, file_id)) {
       send_closure(G()->file_manager(), &FileManager::delete_file, file_id, Promise<Unit>(),
                    "set_message_ephemeral_message");
     }
