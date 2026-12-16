@@ -139,6 +139,8 @@ class TranslationManager final : public Actor {
                                        bool skip_bot_commands,
                                        Promise<td_api::object_ptr<td_api::richMessage>> &&promise);
 
+  static Status check_tone_title_and_prompt(const string &title, const string &prompt);
+
   void do_create_tone(const string &title, CustomEmojiId custom_emoji_id, const string &prompt, bool show_creator,
                       Promise<td_api::object_ptr<td_api::textCompositionStyle>> &&promise);
 

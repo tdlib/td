@@ -855,9 +855,20 @@ void TranslationManager::on_get_ai_compose_tones(telegram_api::object_ptr<telegr
   }
 }
 
+Status TranslationManager::check_tone_title_and_prompt(const string &title, const string &prompt) {
+  if (title.empty()) {
+    return Status::Error(400, "Title must be non-empty");
+  }
+  if (prompt.empty()) {
+    return Status::Error(400, "Prompt must be non-empty");
+  }
+  return Status::OK();
+}
+
 void TranslationManager::create_tone(const string &title, CustomEmojiId custom_emoji_id, const string &prompt,
                                      bool show_creator,
                                      Promise<td_api::object_ptr<td_api::textCompositionStyle>> &&promise) {
+  TRY_STATUS_PROMISE(promise, check_tone_title_and_prompt(title, prompt));
   td_->user_manager_->get_me([actor_id = actor_id(this), title, custom_emoji_id, prompt, show_creator,
                               promise = std::move(promise)](Unit) mutable {
     send_closure(actor_id, &TranslationManager::do_create_tone, title, custom_emoji_id, prompt, show_creator,
@@ -875,12 +886,7 @@ void TranslationManager::do_create_tone(const string &title, CustomEmojiId custo
 void TranslationManager::update_tone(const string &name, const string &title, CustomEmojiId custom_emoji_id,
                                      const string &prompt, bool show_creator,
                                      Promise<td_api::object_ptr<td_api::textCompositionStyle>> &&promise) {
-  if (title.empty()) {
-    return promise.set_error(400, "Title must be non-empty");
-  }
-  if (prompt.empty()) {
-    return promise.set_error(400, "Prompt must be non-empty");
-  }
+  TRY_STATUS_PROMISE(promise, check_tone_title_and_prompt(title, prompt));
   td_->user_manager_->get_me([actor_id = actor_id(this), name, title, custom_emoji_id, prompt, show_creator,
                               promise = std::move(promise)](Unit) mutable {
     send_closure(actor_id, &TranslationManager::do_update_tone, name, title, custom_emoji_id, prompt, show_creator,
