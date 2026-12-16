@@ -442,6 +442,7 @@ void AutosaveManager::set_autosave_settings(td_api::object_ptr<td_api::AutosaveS
     return promise.set_error(400, "Autosave settings must be loaded first");
   }
   auto new_settings = DialogAutosaveSettings(settings.get());
+  DialogAutosaveSettings no_exception_settings;
   DialogAutosaveSettings *old_settings = nullptr;
   bool users = false;
   bool chats = false;
@@ -460,12 +461,14 @@ void AutosaveManager::set_autosave_settings(td_api::object_ptr<td_api::AutosaveS
       broadcasts = true;
       old_settings = &settings_.broadcast_settings_;
       break;
-    case td_api::autosaveSettingsScopeChat::ID:
+    case td_api::autosaveSettingsScopeChat::ID: {
       dialog_id = DialogId(static_cast<const td_api::autosaveSettingsScopeChat *>(scope.get())->chat_id_);
       TRY_STATUS_PROMISE(promise, td_->dialog_manager_->check_dialog_access(dialog_id, false, AccessRights::Read,
                                                                             "set_autosave_settings"));
-      old_settings = &settings_.exceptions_[dialog_id];
+      auto it = settings_.exceptions_.find(dialog_id);
+      old_settings = it == settings_.exceptions_.end() ? &no_exception_settings : &it->second;
       break;
+    }
     default:
       UNREACHABLE();
   }
@@ -478,6 +481,9 @@ void AutosaveManager::set_autosave_settings(td_api::object_ptr<td_api::AutosaveS
   }
   auto input_settings = new_settings.get_input_auto_save_settings();
   if (new_settings.are_inited_) {
+    if (old_settings == &no_exception_settings) {
+      old_settings = &settings_.exceptions_[dialog_id];
+    }
     *old_settings = std::move(new_settings);
     send_update_autosave_settings(std::move(scope), *old_settings);
   } else {
