@@ -1083,18 +1083,18 @@ class SendGroupCallMessageQuery final : public Td::ResultHandler {
     paid_message_star_count_ = paid_message_star_count;
     is_live_story_ = is_live_story;
     int32 flags = 0;
+    if (paid_message_star_count > 0) {
+      if (!text.is_empty()) {
+        td_->star_manager_->add_pending_owned_star_count(-paid_message_star_count, false);
+      }
+      flags |= telegram_api::phone_sendGroupCallMessage::ALLOW_PAID_STARS_MASK;
+    }
     telegram_api::object_ptr<telegram_api::InputPeer> send_as_input_peer;
     if (as_dialog_id != DialogId()) {
       send_as_input_peer = td_->dialog_manager_->get_input_peer(as_dialog_id, AccessRights::Read);
       if (send_as_input_peer == nullptr) {
         return on_error(Status::Error(400, "Can't access sender chat"));
       }
-    }
-    if (paid_message_star_count > 0) {
-      if (!text.is_empty()) {
-        td_->star_manager_->add_pending_owned_star_count(-paid_message_star_count, false);
-      }
-      flags |= telegram_api::phone_sendGroupCallMessage::ALLOW_PAID_STARS_MASK;
     }
     send_query(G()->net_query_creator().create(
         telegram_api::phone_sendGroupCallMessage(
