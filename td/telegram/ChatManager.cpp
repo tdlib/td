@@ -4406,15 +4406,6 @@ void ChatManager::remove_inactive_channel(ChannelId channel_id) {
   }
 }
 
-vector<ChannelId> ChatManager::get_joined_broadcast_channel_ids() const {
-  vector<ChannelId> result;
-  result.reserve(joined_broadcast_channel_ids_.size());
-  for (auto channel_id : joined_broadcast_channel_ids_) {
-    result.push_back(channel_id);
-  }
-  return result;
-}
-
 void ChatManager::register_message_channels(MessageFullId message_full_id, vector<ChannelId> channel_ids) {
   auto dialog_id = message_full_id.get_dialog_id();
   CHECK(dialog_id.get_type() == DialogType::Channel);
@@ -5474,11 +5465,6 @@ void ChatManager::update_channel(Channel *c, ChannelId channel_id, bool from_bin
 
       if (!c->status.is_member()) {
         remove_inactive_channel(channel_id);
-      }
-      if (c->status.is_member() && !c->is_megagroup) {
-        joined_broadcast_channel_ids_.insert(channel_id);
-      } else {
-        joined_broadcast_channel_ids_.erase(channel_id);
       }
     }
     if (!c->status.can_manage_invite_links()) {
