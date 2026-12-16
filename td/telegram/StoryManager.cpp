@@ -1202,8 +1202,11 @@ class UpdateStoryAlbumQuery final : public Td::ResultHandler {
             const vector<StoryId> &ordered_story_ids) {
     owner_dialog_id_ = owner_dialog_id;
     story_album_id_ = story_album_id;
-    deleted_story_ids_ = deleted_story_ids;
-    added_story_ids_ = added_story_ids;
+    // change the stories locally; only the changed stories must be restored in case of an error
+    deleted_story_ids_ =
+        td_->story_manager_->update_story_albums(owner_dialog_id_, deleted_story_ids, story_album_id_, false);
+    added_story_ids_ =
+        td_->story_manager_->update_story_albums(owner_dialog_id_, added_story_ids, story_album_id_, true);
     auto input_peer = td_->dialog_manager_->get_input_peer(owner_dialog_id_, AccessRights::Read);
     CHECK(input_peer != nullptr);
     send_query(G()->net_query_creator().create(
@@ -3950,8 +3953,9 @@ void StoryManager::on_get_story_album_stories(DialogId owner_dialog_id, StoryAlb
       vector<StoryId>()));
 }
 
-void StoryManager::update_story_albums(DialogId owner_dialog_id, const vector<StoryId> &story_ids,
-                                       StoryAlbumId story_album_id, bool is_add) {
+vector<StoryId> StoryManager::update_story_albums(DialogId owner_dialog_id, const vector<StoryId> &story_ids,
+                                                  StoryAlbumId story_album_id, bool is_add) {
+  vector<StoryId> changed_story_ids;
   for (auto story_id : story_ids) {
     auto story_full_id = StoryFullId{owner_dialog_id, story_id};
     auto *story = get_story_force(story_full_id, "update_story_albums");
@@ -3965,7 +3969,9 @@ void StoryManager::update_story_albums(DialogId owner_dialog_id, const vector<St
       td::remove(story->album_ids_, story_album_id);
     }
     on_story_changed(story_full_id, story, true, true);
+    changed_story_ids.push_back(story_id);
   }
+  return changed_story_ids;
 }
 
 void StoryManager::create_story_album(DialogId owner_dialog_id, const string &title, const vector<StoryId> &story_ids,
@@ -4010,7 +4016,6 @@ void StoryManager::add_story_album_stories(DialogId owner_dialog_id, StoryAlbumI
   TRY_STATUS_PROMISE(promise, can_manage_story_albums(owner_dialog_id, "add_story_album_stories"));
   TRY_STATUS_PROMISE(promise, check_story_album_id(story_album_id));
   TRY_STATUS_PROMISE(promise, check_story_ids(story_ids, true));
-  update_story_albums(owner_dialog_id, story_ids, story_album_id, true);
   td_->create_handler<UpdateStoryAlbumQuery>(std::move(promise))
       ->send(owner_dialog_id, story_album_id, {}, {}, story_ids, {});
 }
@@ -4021,7 +4026,6 @@ void StoryManager::remove_story_album_stories(DialogId owner_dialog_id, StoryAlb
   TRY_STATUS_PROMISE(promise, can_manage_story_albums(owner_dialog_id, "remove_story_album_stories"));
   TRY_STATUS_PROMISE(promise, check_story_album_id(story_album_id));
   TRY_STATUS_PROMISE(promise, check_story_ids(story_ids, true));
-  update_story_albums(owner_dialog_id, story_ids, story_album_id, false);
   td_->create_handler<UpdateStoryAlbumQuery>(std::move(promise))
       ->send(owner_dialog_id, story_album_id, {}, story_ids, {}, {});
 }
