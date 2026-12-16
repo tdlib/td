@@ -6124,7 +6124,7 @@ void GroupCallManager::remove_pending_group_call_reactions(GroupCallId group_cal
                         if (result.is_error()) {
                           promise.set_error(result.move_as_error());
                         } else {
-                          send_closure(actor_id, &GroupCallManager::commit_pending_group_call_reactions, group_call_id,
+                          send_closure(actor_id, &GroupCallManager::remove_pending_group_call_reactions, group_call_id,
                                        std::move(promise));
                         }
                       }));
@@ -6137,7 +6137,7 @@ void GroupCallManager::remove_pending_group_call_reactions(GroupCallId group_cal
             if (result.is_error()) {
               promise.set_error(400, "GROUPCALL_JOIN_MISSING");
             } else {
-              send_closure(actor_id, &GroupCallManager::commit_pending_group_call_reactions, group_call_id,
+              send_closure(actor_id, &GroupCallManager::remove_pending_group_call_reactions, group_call_id,
                            std::move(promise));
             }
           }));
