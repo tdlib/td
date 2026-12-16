@@ -1355,6 +1355,9 @@ void BotInfoManager::delete_bot_media_previews(UserId bot_user_id, const string 
     }
     input_medias.push_back(std::move(input_media));
   }
+  if (input_medias.empty()) {
+    return promise.set_value(Unit());
+  }
   td_->create_handler<DeletePreviewMediaQuery>(std::move(promise))
       ->send(bot_user_id, std::move(input_user), language_code, std::move(input_medias));
 }
