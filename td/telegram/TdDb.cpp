@@ -222,11 +222,6 @@ KeyValueSyncInterface *TdDb::get_binlog_pmc_impl(const char *file, int line) {
   return binlog_pmc_.get();
 }
 
-KeyValueSyncInterface *TdDb::get_config_pmc() {
-  CHECK(config_pmc_);
-  return config_pmc_.get();
-}
-
 SqliteKeyValue *TdDb::get_sqlite_sync_pmc() {
   CHECK(common_kv_safe_);
   return &common_kv_safe_->get();

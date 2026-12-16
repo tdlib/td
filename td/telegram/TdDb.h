@@ -131,7 +131,6 @@ class TdDb {
 
 #define get_binlog_pmc() get_binlog_pmc_impl(__FILE__, __LINE__)
   KeyValueSyncInterface *get_binlog_pmc_impl(const char *file, int line);
-  KeyValueSyncInterface *get_config_pmc();
 
   SqliteKeyValue *get_sqlite_sync_pmc();
   SqliteKeyValueAsyncInterface *get_sqlite_pmc();

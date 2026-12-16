@@ -159,7 +159,6 @@ class ChatManager final : public Actor {
   void on_update_chat_participant_rank(ChatId chat_id, UserId user_id, string &&rank, int32 version);
   void on_update_chat_delete_user(ChatId chat_id, UserId user_id, int32 version);
   void on_update_chat_default_permissions(ChatId chat_id, RestrictedRights default_permissions, int32 version);
-  void on_update_chat_pinned_message(ChatId chat_id, MessageId pinned_message_id, int32 version);
   void on_update_chat_bot_commands(ChatId chat_id, BotCommands &&bot_commands);
   void on_update_chat_permanent_invite_link(ChatId chat_id, const DialogInviteLink &invite_link);
 

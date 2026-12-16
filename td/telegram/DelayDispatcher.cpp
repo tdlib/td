@@ -11,10 +11,6 @@
 
 namespace td {
 
-void DelayDispatcher::send_with_callback(NetQueryPtr query, ActorShared<NetQueryCallback> callback) {
-  send_with_callback_and_delay(std::move(query), std::move(callback), default_delay_);
-}
-
 void DelayDispatcher::send_with_callback_and_delay(NetQueryPtr query, ActorShared<NetQueryCallback> callback,
                                                    double delay) {
   queue_.push({std::move(query), std::move(callback), delay});

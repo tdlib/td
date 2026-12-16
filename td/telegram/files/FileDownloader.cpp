@@ -561,7 +561,7 @@ void FileDownloader::start_up() {
        file_type == FileType::VideoStory || file_type == FileType::SelfDestructingVideo ||
        file_type == FileType::SelfDestructingVideoNote || file_type == FileType::SelfDestructingVoiceNote ||
        (file_type == FileType::Encrypted && size_ > (1 << 20)))) {
-    delay_dispatcher_ = create_actor<DelayDispatcher>("DelayDispatcher", 0.003, actor_shared(this, 1));
+    delay_dispatcher_ = create_actor<DelayDispatcher>("DelayDispatcher", actor_shared(this, 1));
     next_delay_ = 0.05;
   }
   resource_state_.set_unit_size(parts_manager_.get_part_size());

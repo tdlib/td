@@ -7422,51 +7422,6 @@ void ChatManager::on_update_chat_noforwards(Chat *c, ChatId chat_id, bool noforw
   }
 }
 
-void ChatManager::on_update_chat_pinned_message(ChatId chat_id, MessageId pinned_message_id, int32 version) {
-  if (!chat_id.is_valid()) {
-    LOG(ERROR) << "Receive invalid " << chat_id;
-    return;
-  }
-  auto c = get_chat_force(chat_id, "on_update_chat_pinned_message");
-  if (c == nullptr) {
-    LOG(INFO) << "Ignoring update about unknown " << chat_id;
-    return;
-  }
-
-  LOG(INFO) << "Receive updateChatPinnedMessage in " << chat_id << " with " << pinned_message_id << " and version "
-            << version << ". Current version is " << c->version << "/" << c->pinned_message_version;
-
-  if (c->status.is_left()) {
-    // possible if updates come out of order
-    repair_chat_participants(chat_id);  // just in case
-    return;
-  }
-  if (version <= -1) {
-    LOG(ERROR) << "Receive wrong version " << version << " for " << chat_id;
-    return;
-  }
-  CHECK(c->version >= 0);
-
-  if (version >= c->pinned_message_version) {
-    if (version != c->version + 1 && version != c->version) {
-      LOG(INFO) << "Pinned message of " << chat_id << " with version " << c->version
-                << " has changed, but new version is " << version;
-      repair_chat_participants(chat_id);
-    } else if (version == c->version + 1) {
-      c->version = version;
-      c->need_save_to_database = true;
-    }
-    td_->messages_manager_->on_update_dialog_last_pinned_message_id(DialogId(chat_id), pinned_message_id);
-    if (version > c->pinned_message_version) {
-      LOG(INFO) << "Change pinned message version of " << chat_id << " from " << c->pinned_message_version << " to "
-                << version;
-      c->pinned_message_version = version;
-      c->need_save_to_database = true;
-    }
-    update_chat(c, chat_id);
-  }
-}
-
 void ChatManager::on_update_chat_participant_count(Chat *c, ChatId chat_id, int32 participant_count, int32 version,
                                                    const string &debug_str) {
   if (version <= -1) {

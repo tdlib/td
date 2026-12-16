@@ -18,11 +18,9 @@ namespace td {
 
 class DelayDispatcher final : public Actor {
  public:
-  DelayDispatcher(double default_delay, ActorShared<> parent)
-      : default_delay_(default_delay), parent_(std::move(parent)) {
+  explicit DelayDispatcher(ActorShared<> parent) : parent_(std::move(parent)) {
   }
 
-  void send_with_callback(NetQueryPtr query, ActorShared<NetQueryCallback> callback);
   void send_with_callback_and_delay(NetQueryPtr query, ActorShared<NetQueryCallback> callback, double delay);
 
   void close_silent();
@@ -35,7 +33,6 @@ class DelayDispatcher final : public Actor {
   };
   std::queue<Query> queue_;
   Timestamp wakeup_at_;
-  double default_delay_;
   ActorShared<> parent_;
 
   void loop() final;

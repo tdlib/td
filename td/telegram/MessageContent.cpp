@@ -5150,10 +5150,6 @@ unique_ptr<MessageContent> create_voice_note_message_content(FileId voice_note_f
   return make_unique<MessageVoiceNote>(voice_note_file_id, FormattedText(), false);
 }
 
-unique_ptr<MessageContent> create_contact_registered_message_content() {
-  return make_unique<MessageContactRegistered>();
-}
-
 unique_ptr<MessageContent> create_gram_transfer_message_content(int64 amount, const string &peer_address,
                                                                 const string &transaction_id, const string &comment,
                                                                 bool is_comment_encrypted) {
@@ -7961,16 +7957,6 @@ const Photo *get_message_content_photo(const MessageContent *content) {
   switch (content->get_type()) {
     case MessageContentType::Photo:
       return &static_cast<const MessagePhoto *>(content)->photo;
-    default:
-      return nullptr;
-  }
-}
-
-const Venue *get_message_content_venue(const MessageContent *content) {
-  CHECK(content != nullptr);
-  switch (content->get_type()) {
-    case MessageContentType::Venue:
-      return &static_cast<const MessageVenue *>(content)->venue;
     default:
       return nullptr;
   }
