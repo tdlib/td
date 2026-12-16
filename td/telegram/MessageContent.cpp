@@ -7884,16 +7884,6 @@ bool get_message_content_poll_is_closed(const Td *td, const MessageContent *cont
   }
 }
 
-bool get_message_content_poll_can_add_option(const Td *td, const MessageContent *content) {
-  CHECK(content != nullptr);
-  switch (content->get_type()) {
-    case MessageContentType::Poll:
-      return td->poll_manager_->get_poll_can_add_option(static_cast<const MessagePoll *>(content)->poll_id);
-    default:
-      return false;
-  }
-}
-
 bool get_message_content_poll_can_view_stats(const Td *td, const MessageContent *content) {
   CHECK(content != nullptr);
   switch (content->get_type()) {

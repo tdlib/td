@@ -8006,15 +8006,6 @@ bool MessagesManager::can_add_message_offer(DialogId dialog_id, const Message *m
   return true;
 }
 
-bool MessagesManager::can_add_message_poll_option(DialogId dialog_id, const Message *m) const {
-  if (td_->auth_manager_->is_bot() || m == nullptr || !m->message_id.is_server() || m->ephemeral_message != nullptr ||
-      m->content->get_type() != MessageContentType::Poll || is_message_forward(m) ||
-      !td_->dialog_manager_->have_input_peer(dialog_id, false, AccessRights::Read)) {
-    return false;
-  }
-  return get_message_content_poll_can_add_option(td_, m->content.get());
-}
-
 bool MessagesManager::can_add_message_tasks(MessageFullId message_full_id, int32 task_count) {
   return can_add_message_tasks(message_full_id.get_dialog_id(),
                                get_message_force(message_full_id, "can_add_message_tasks"), task_count);
