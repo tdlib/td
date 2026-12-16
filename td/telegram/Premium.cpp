@@ -454,6 +454,7 @@ class GetPremiumGiveawayOptionsQuery final : public Td::ResultHandler {
   }
 
   void send(DialogId boosted_dialog_id) {
+    boosted_dialog_id_ = boosted_dialog_id;
     auto r_boost_input_peer = get_boost_input_peer(td_, boosted_dialog_id);
     if (r_boost_input_peer.is_error()) {
       return on_error(r_boost_input_peer.move_as_error());
