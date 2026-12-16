@@ -176,7 +176,8 @@ Result<DcOptionsSet::ConnectionInfo> DcOptionsSet::find_connection(DcId dc_id, b
     }
     return a_option.order < b_option.order;
   });
-  result.should_check = !result.stat->is_ok() || result.use_http || last_error_at > Time::now_cached() - 10;
+  result.should_check =
+      !result.stat->is_ok() || !result.stat->was_ok || result.use_http || last_error_at > Time::now_cached() - 10;
   return result;
 }
 

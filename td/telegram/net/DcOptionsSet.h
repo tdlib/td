@@ -28,10 +28,12 @@ class DcOptionsSet {
     double ok_at{-1000};
     double error_at{-1001};
     double check_at{-1002};
+    bool was_ok{false};
     enum class State : int32 { Ok, Error, Checking };
 
     void on_ok() {
       ok_at = Time::now_cached();
+      was_ok = true;
     }
     void on_error() {
       error_at = Time::now_cached();
