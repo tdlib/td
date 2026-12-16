@@ -6732,7 +6732,17 @@ void UserManager::toggle_user_can_manage_emoji_status(UserId user_id, bool can_m
 void UserManager::set_user_emoji_status(UserId user_id, const unique_ptr<EmojiStatus> &emoji_status,
                                         Promise<Unit> &&promise) {
   TRY_RESULT_PROMISE(promise, input_user, get_input_user(user_id));
-  td_->create_handler<UpdateUserEmojiStatusQuery>(std::move(promise))
+  auto query_promise = PromiseCreator::lambda(
+      [actor_id = actor_id(this), user_id, emoji_status = EmojiStatus::clone_emoji_status(emoji_status),
+       promise = std::move(promise)](Result<Unit> result) mutable {
+        if (result.is_ok()) {
+          send_closure(actor_id, &UserManager::on_set_user_emoji_status, user_id, std::move(emoji_status),
+                       std::move(promise));
+        } else {
+          promise.set_error(result.move_as_error());
+        }
+      });
+  td_->create_handler<UpdateUserEmojiStatusQuery>(std::move(query_promise))
       ->send(user_id, std::move(input_user), emoji_status);
 }
 
@@ -7040,13 +7050,7 @@ void UserManager::set_emoji_status(const unique_ptr<EmojiStatus> &emoji_status, 
 }
 
 void UserManager::on_set_emoji_status(unique_ptr<EmojiStatus> emoji_status, Promise<Unit> &&promise) {
-  auto user_id = get_my_id();
-  User *u = get_user(user_id);
-  if (u != nullptr) {
-    on_update_user_emoji_status(u, user_id, std::move(emoji_status));
-    update_user(u, user_id);
-  }
-  promise.set_value(Unit());
+  on_set_user_emoji_status(get_my_id(), std::move(emoji_status), std::move(promise));
 }
 
 void UserManager::toggle_sponsored_messages(bool sponsored_enabled, Promise<Unit> &&promise) {
