@@ -102,8 +102,11 @@ td_api::object_ptr<td_api::updateTextCompositionStyles> AiComposeTones::get_upda
 }
 
 Result<telegram_api::object_ptr<telegram_api::InputAiComposeTone>> AiComposeTones::get_input_ai_compose_tone(
-    const string &name) const {
+    const string &name, bool allow_empty) const {
   if (name.empty()) {
+    if (!allow_empty) {
+      return Status::Error(400, "Style not found");
+    }
     return nullptr;
   }
   for (const auto &tone : tones_) {

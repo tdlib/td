@@ -751,7 +751,7 @@ void TranslationManager::compose_message_with_ai(td_api::object_ptr<td_api::form
                                                  const string &translate_to_language_code, string tone, bool emojify,
                                                  Promise<td_api::object_ptr<td_api::formattedText>> &&promise) {
   TRY_RESULT_PROMISE(promise, input_text, get_input_text(std::move(text)));
-  TRY_RESULT_PROMISE(promise, input_tone, ai_compose_tones_.get_input_ai_compose_tone(tone));
+  TRY_RESULT_PROMISE(promise, input_tone, ai_compose_tones_.get_input_ai_compose_tone(tone, true));
   td_->create_handler<ComposeMessageWithAiQuery>(std::move(promise))
       ->send(input_text, translate_to_language_code, std::move(input_tone), emojify);
 }
@@ -777,7 +777,7 @@ void TranslationManager::compose_rich_message_with_ai(td_api::object_ptr<td_api:
   TRY_RESULT_PROMISE(promise, input_rich_message, get_input_rich_message(std::move(message)));
   telegram_api::object_ptr<telegram_api::InputAiComposeTone> input_tone;
   if (custom_prompt.empty()) {
-    TRY_RESULT_PROMISE_ASSIGN(promise, input_tone, ai_compose_tones_.get_input_ai_compose_tone(tone));
+    TRY_RESULT_PROMISE_ASSIGN(promise, input_tone, ai_compose_tones_.get_input_ai_compose_tone(tone, true));
   } else {
     input_tone = telegram_api::make_object<telegram_api::inputAiComposeToneSingleUse>(custom_prompt);
   }
@@ -898,19 +898,19 @@ void TranslationManager::do_update_tone(const string &name, const string &title,
                                         const string &prompt, bool show_creator,
                                         Promise<td_api::object_ptr<td_api::textCompositionStyle>> &&promise) {
   TRY_STATUS_PROMISE(promise, G()->close_status());
-  TRY_RESULT_PROMISE(promise, input_tone, ai_compose_tones_.get_input_ai_compose_tone(name));
+  TRY_RESULT_PROMISE(promise, input_tone, ai_compose_tones_.get_input_ai_compose_tone(name, false));
   td_->create_handler<UpdateToneQuery>(std::move(promise))
       ->send(std::move(input_tone), title, custom_emoji_id, prompt, show_creator);
 }
 
 void TranslationManager::delete_tone(const string &name, Promise<Unit> &&promise) {
-  TRY_RESULT_PROMISE(promise, input_tone, ai_compose_tones_.get_input_ai_compose_tone(name));
+  TRY_RESULT_PROMISE(promise, input_tone, ai_compose_tones_.get_input_ai_compose_tone(name, false));
   td_->create_handler<DeleteToneQuery>(std::move(promise))->send(std::move(input_tone));
 }
 
 void TranslationManager::search_tone(const string &name,
                                      Promise<td_api::object_ptr<td_api::textCompositionStyle>> &&promise) {
-  TRY_RESULT_PROMISE(promise, input_tone, ai_compose_tones_.get_input_ai_compose_tone(name));
+  TRY_RESULT_PROMISE(promise, input_tone, ai_compose_tones_.get_input_ai_compose_tone(name, false));
   td_->create_handler<GetToneQuery>(std::move(promise))->send(std::move(input_tone));
 }
 
@@ -976,7 +976,7 @@ Result<unique_ptr<AiComposeStyle>> TranslationManager::get_ai_compose_style(
   if (!clean_input_string(style_name) || !clean_input_string(translate_to_language_code)) {
     return Status::Error(400, "Strings must be encoded in UTF-8");
   }
-  TRY_RESULT(input_tone, ai_compose_tones_.get_input_ai_compose_tone(style_name));
+  TRY_RESULT(input_tone, ai_compose_tones_.get_input_ai_compose_tone(style_name, true));
   auto ai_compose_style = make_unique<AiComposeStyle>(telegram_api::make_object<telegram_api::inputAiComposeStyle>(
       0, text_composition_parameters->add_emojis_, text_composition_parameters->fix_text_, std::move(input_tone),
       translate_to_language_code));
@@ -991,17 +991,17 @@ Result<unique_ptr<AiComposeStyle>> TranslationManager::get_ai_compose_style(
 
 void TranslationManager::get_tone_example(const string &name, int32 num,
                                           Promise<td_api::object_ptr<td_api::textCompositionStyleExample>> &&promise) {
-  TRY_RESULT_PROMISE(promise, input_tone, ai_compose_tones_.get_input_ai_compose_tone(name));
+  TRY_RESULT_PROMISE(promise, input_tone, ai_compose_tones_.get_input_ai_compose_tone(name, false));
   td_->create_handler<GetToneExampleQuery>(std::move(promise))->send(std::move(input_tone), num);
 }
 
 void TranslationManager::add_tone(const string &name, Promise<Unit> &&promise) {
-  TRY_RESULT_PROMISE(promise, input_tone, ai_compose_tones_.get_input_ai_compose_tone(name));
+  TRY_RESULT_PROMISE(promise, input_tone, ai_compose_tones_.get_input_ai_compose_tone(name, false));
   td_->create_handler<SaveToneQuery>(std::move(promise))->send(std::move(input_tone), false);
 }
 
 void TranslationManager::remove_tone(const string &name, Promise<Unit> &&promise) {
-  TRY_RESULT_PROMISE(promise, input_tone, ai_compose_tones_.get_input_ai_compose_tone(name));
+  TRY_RESULT_PROMISE(promise, input_tone, ai_compose_tones_.get_input_ai_compose_tone(name, false));
   td_->create_handler<SaveToneQuery>(std::move(promise))->send(std::move(input_tone), true);
 }
 

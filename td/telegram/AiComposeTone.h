@@ -90,8 +90,8 @@ class AiComposeTones {
     return hash_;
   }
 
-  Result<telegram_api::object_ptr<telegram_api::InputAiComposeTone>> get_input_ai_compose_tone(
-      const string &name) const;
+  Result<telegram_api::object_ptr<telegram_api::InputAiComposeTone>> get_input_ai_compose_tone(const string &name,
+                                                                                               bool allow_empty) const;
 
   string get_tone_name(int64 tone_id) const;
 
