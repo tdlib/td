@@ -109,6 +109,13 @@ class DownloadManagerImpl final : public DownloadManager {
     promise.set_value(Unit());
   }
 
+  void get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const final {
+    if (!is_inited_) {
+      return;
+    }
+    updates.push_back(sent_counters_.get_update_file_downloads_object());
+  }
+
   void remove_file(FileId file_id, FileSourceId file_source_id, bool delete_from_cache, Promise<Unit> promise) final {
     TRY_STATUS_PROMISE(promise, check_is_active("remove_file"));
     TRY_RESULT_PROMISE(promise, file_info_ptr, get_file_info_ptr(file_id, file_source_id));

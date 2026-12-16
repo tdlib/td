@@ -98,6 +98,7 @@ class DownloadManager : public Actor {
                            Promise<Unit> promise) = 0;
   virtual void remove_all_files(bool only_active, bool only_completed, bool delete_from_cache,
                                 Promise<Unit> promise) = 0;
+  virtual void get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const = 0;
 
   //
   // private interface to handle all kinds of updates
