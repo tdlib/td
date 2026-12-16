@@ -28,7 +28,6 @@ class SessionMultiProxy final : public Actor {
   void send(NetQueryPtr query);
   void update_main_flag(bool is_main);
 
-  void update_session_count(int32 session_count);
   void update_use_pfs(bool use_pfs);
   void update_options(int32 session_count, bool use_pfs, bool need_destroy_auth_key);
   void update_mtproto_header();

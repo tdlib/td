@@ -76,10 +76,6 @@ void SessionMultiProxy::destroy_auth_key() {
   update_options(1, false, true);
 }
 
-void SessionMultiProxy::update_session_count(int32 session_count) {
-  update_options(session_count, use_pfs_, need_destroy_auth_key_);
-}
-
 void SessionMultiProxy::update_use_pfs(bool use_pfs) {
   update_options(session_count_, use_pfs, need_destroy_auth_key_);
 }

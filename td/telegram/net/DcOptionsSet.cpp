@@ -43,14 +43,6 @@ void DcOptionsSet::add_dc_options(DcOptions dc_options) {
   }
 }
 
-DcOptions DcOptionsSet::get_dc_options() const {
-  DcOptions result;
-  for (auto id : ordered_options_) {
-    result.dc_options.push_back(options_[id.pos]->option);
-  }
-  return result;
-}
-
 vector<DcOptionsSet::ConnectionInfo> DcOptionsSet::find_all_connections(DcId dc_id, bool allow_media_only,
                                                                         bool use_static, bool prefer_ipv6,
                                                                         bool only_http) {

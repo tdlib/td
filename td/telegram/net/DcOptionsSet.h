@@ -22,8 +22,6 @@ class DcOptionsSet {
  public:
   void add_dc_options(DcOptions dc_options);
 
-  DcOptions get_dc_options() const;
-
   struct Stat {
     double ok_at{-1000};
     double error_at{-1001};
