@@ -379,8 +379,9 @@ class GetGiftAuctionBidPaymentFormQuery final : public Td::ResultHandler {
             return promise_.set_error(500, "Receive invalid payment form");
           }
         }
+        // only the difference with the previous bid is paid
         td_->create_handler<PutGiftAuctionBidQuery>(std::move(promise_))
-            ->send(std::move(send_input_invoice_), payment_form->form_id_, star_count_);
+            ->send(std::move(send_input_invoice_), payment_form->form_id_, star_count_ - old_star_count_);
         break;
       }
       default:
