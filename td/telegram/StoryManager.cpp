@@ -19,6 +19,7 @@
 #include "td/telegram/files/FileManager.h"
 #include "td/telegram/files/FileType.h"
 #include "td/telegram/Global.h"
+#include "td/telegram/GroupCallManager.h"
 #include "td/telegram/HashtagHints.h"
 #include "td/telegram/logevent/LogEvent.h"
 #include "td/telegram/logevent/LogEventHelper.h"
@@ -6353,6 +6354,8 @@ void StoryManager::start_live_story(DialogId dialog_id, td_api::object_ptr<td_ap
   if (td_->dialog_manager_->is_group_dialog(dialog_id)) {
     return promise.set_error(400, "Can't start live story in the chat");
   }
+  TRY_STATUS_PROMISE(promise,
+                     td_->group_call_manager_->check_group_call_paid_message_star_count(paid_message_star_count));
   if (dialog_id != td_->dialog_manager_->get_my_dialog_id()) {
     settings = td_api::make_object<td_api::storyPrivacySettingsEveryone>();
   }

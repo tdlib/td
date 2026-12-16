@@ -139,6 +139,8 @@ class GroupCallManager final : public Actor {
   void toggle_group_call_are_messages_enabled(GroupCallId group_call_id, bool are_messages_enabled,
                                               Promise<Unit> &&promise);
 
+  Status check_group_call_paid_message_star_count(int64 paid_message_star_count) const;
+
   void set_group_call_paid_message_star_count(GroupCallId group_call_id, int64 paid_message_star_count,
                                               Promise<Unit> &&promise);
 

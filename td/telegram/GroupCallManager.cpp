@@ -5809,10 +5809,19 @@ void GroupCallManager::on_toggle_group_call_are_messages_enabled(InputGroupCallI
   }
 }
 
+Status GroupCallManager::check_group_call_paid_message_star_count(int64 paid_message_star_count) const {
+  if (paid_message_star_count < 0 ||
+      paid_message_star_count > td_->option_manager_->get_option_integer("paid_group_call_message_star_count_max")) {
+    return Status::Error(400, "Invalid number of Telegram Stars specified");
+  }
+  return Status::OK();
+}
+
 void GroupCallManager::set_group_call_paid_message_star_count(GroupCallId group_call_id, int64 paid_message_star_count,
                                                               Promise<Unit> &&promise) {
   TRY_STATUS_PROMISE(promise, G()->close_status());
   TRY_RESULT_PROMISE(promise, input_group_call_id, get_input_group_call_id(group_call_id));
+  TRY_STATUS_PROMISE(promise, check_group_call_paid_message_star_count(paid_message_star_count));
 
   auto *group_call = get_group_call(input_group_call_id);
   if (group_call == nullptr || !group_call->is_inited) {
