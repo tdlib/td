@@ -3762,6 +3762,9 @@ void StarGiftManager::create_gift_collection(DialogId dialog_id, const string &t
                                              Promise<td_api::object_ptr<td_api::giftCollection>> &&promise) {
   TRY_STATUS_PROMISE(promise, td_->dialog_manager_->check_dialog_access(dialog_id, false, AccessRights::Read,
                                                                         "create_gift_collection"));
+  if (title.empty()) {
+    return promise.set_error(400, "Gift collection name must be non-empty");
+  }
   TRY_STATUS_PROMISE(promise, check_star_gift_ids(star_gift_ids, dialog_id));
   td_->create_handler<CreateStarGiftCollectionQuery>(std::move(promise))->send(dialog_id, title, star_gift_ids);
 }
