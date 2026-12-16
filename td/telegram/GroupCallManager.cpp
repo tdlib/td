@@ -6279,12 +6279,9 @@ void GroupCallManager::delete_group_call_messages_by_sender(GroupCallId group_ca
   vector<int32> deleted_message_ids;
   group_call->messages.delete_messages_by_sender(sender_dialog_id, server_ids, deleted_message_ids);
   on_group_call_messages_deleted(group_call, std::move(deleted_message_ids));
-  if (!server_ids.empty()) {
-    td_->create_handler<DeleteGroupCallParticipantMessagesQuery>(std::move(promise))
-        ->send(input_group_call_id, sender_dialog_id, report_spam);
-  } else {
-    promise.set_value(Unit());
-  }
+  // the messages may exist on the server even if they aren't known locally
+  td_->create_handler<DeleteGroupCallParticipantMessagesQuery>(std::move(promise))
+      ->send(input_group_call_id, sender_dialog_id, report_spam);
 }
 
 td_api::object_ptr<td_api::liveStoryDonors> GroupCallManager::get_live_story_donors_object(
