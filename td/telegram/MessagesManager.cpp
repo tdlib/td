@@ -21263,7 +21263,7 @@ void MessagesManager::cancel_send_message_query(DialogId dialog_id, Message *m) 
   CHECK(m->message_id.is_yet_unsent());
   LOG(INFO) << "Cancel send message query for " << m->message_id;
 
-  if (!m->message_id.is_scheduled() && !is_sent_message_being_deleted_) {
+  if (!is_sent_message_being_deleted_) {
     // the message wasn't sent; return the reserved funds
     if (m->paid_message_star_count > 0) {
       td_->star_manager_->add_pending_owned_star_count(m->paid_message_star_count, false);

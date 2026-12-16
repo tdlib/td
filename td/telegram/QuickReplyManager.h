@@ -412,6 +412,10 @@ class QuickReplyManager final : public Actor {
 
   void register_new_message(const QuickReplyMessage *m, const char *source);
 
+  void reserve_message_funds(const QuickReplyMessage *m);
+
+  void return_message_reserved_funds(const QuickReplyMessage *m);
+
   void register_message_content(const QuickReplyMessage *m, const char *source);
 
   void unregister_message_content(const QuickReplyMessage *m, const char *source);

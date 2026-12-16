@@ -1896,10 +1896,7 @@ void QuickReplyManager::on_failed_send_quick_reply_messages(QuickReplyShortcutId
         }
         CHECK((*it)->edited_content == nullptr);
         update_failed_to_send_message_content(td_, (*it)->content);
-        auto stake_ton_count = get_message_content_stake_ton_count((*it)->content.get());
-        if (stake_ton_count > 0) {
-          td_->star_manager_->add_pending_owned_ton_count(stake_ton_count, false);
-        }
+        return_message_reserved_funds(it->get());
         register_message_content(it->get(), "on_failed_send_quick_reply_messages");
         cancel_upload_message_content((*it)->upload_id);
         break;
@@ -2291,6 +2288,7 @@ Result<td_api::object_ptr<td_api::quickReplyMessages>> QuickReplyManager::resend
     m->send_error_message = string();
     m->try_resend_at = 0.0;
     register_message_content(m, "resend_message");
+    reserve_message_funds(m);
 
     do_send_message(m);
 
@@ -3282,11 +3280,8 @@ vector<FileId> QuickReplyManager::get_message_file_ids(const QuickReplyMessage *
 void QuickReplyManager::delete_message_files(const QuickReplyMessage *m) {
   CHECK(m != nullptr);
   if (m->message_id.is_yet_unsent()) {
-    // the message is deleted before it was sent; return TON reserved in register_new_message
-    auto stake_ton_count = get_message_content_stake_ton_count(m->content.get());
-    if (stake_ton_count > 0) {
-      td_->star_manager_->add_pending_owned_ton_count(stake_ton_count, false);
-    }
+    // the message is deleted before it was sent
+    return_message_reserved_funds(m);
   }
   cancel_upload_message_content(m->upload_id);
   unregister_message_content(m, "delete_message_files");
@@ -3328,10 +3323,21 @@ void QuickReplyManager::register_new_message(const QuickReplyMessage *m, const c
   change_message_files(m, {});
   register_message_content(m, source);
   if (m->message_id.is_yet_unsent()) {
-    auto stake_ton_count = get_message_content_stake_ton_count(m->content.get());
-    if (stake_ton_count > 0) {
-      td_->star_manager_->add_pending_owned_ton_count(-stake_ton_count, false);
-    }
+    reserve_message_funds(m);
+  }
+}
+
+void QuickReplyManager::reserve_message_funds(const QuickReplyMessage *m) {
+  auto stake_ton_count = get_message_content_stake_ton_count(m->content.get());
+  if (stake_ton_count > 0) {
+    td_->star_manager_->add_pending_owned_ton_count(-stake_ton_count, false);
+  }
+}
+
+void QuickReplyManager::return_message_reserved_funds(const QuickReplyMessage *m) {
+  auto stake_ton_count = get_message_content_stake_ton_count(m->content.get());
+  if (stake_ton_count > 0) {
+    td_->star_manager_->add_pending_owned_ton_count(stake_ton_count, false);
   }
 }
 
