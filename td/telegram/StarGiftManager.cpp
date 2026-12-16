@@ -3049,6 +3049,11 @@ void StarGiftManager::send_update_gift_auction_state(const AuctionInfo &info) {
                td_api::make_object<td_api::updateGiftAuctionState>(get_gift_auction_state_object(info)));
 }
 
+td_api::object_ptr<td_api::updateActiveGiftAuctions> StarGiftManager::get_update_active_gift_auctions_object() const {
+  return td_api::make_object<td_api::updateActiveGiftAuctions>(transform(
+      active_gift_auctions_, [this](const AuctionInfo &info) { return get_gift_auction_state_object(info); }));
+}
+
 void StarGiftManager::send_update_active_gift_auctions() {
   if (td_->auth_manager_->is_bot()) {
     return;
@@ -3056,10 +3061,17 @@ void StarGiftManager::send_update_active_gift_auctions() {
   if (!active_gift_auctions_.empty()) {
     schedule_active_gift_auctions_reload();
   }
-  send_closure(
-      G()->td(), &Td::send_update,
-      td_api::make_object<td_api::updateActiveGiftAuctions>(transform(
-          active_gift_auctions_, [this](const AuctionInfo &info) { return get_gift_auction_state_object(info); })));
+  send_closure(G()->td(), &Td::send_update, get_update_active_gift_auctions_object());
+}
+
+void StarGiftManager::get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const {
+  if (!td_->auth_manager_->is_authorized() || td_->auth_manager_->is_bot()) {
+    return;
+  }
+
+  if (!active_gift_auctions_.empty()) {
+    updates.push_back(get_update_active_gift_auctions_object());
+  }
 }
 
 void StarGiftManager::open_gift_auction(int64 gift_id, bool is_recursive, Promise<Unit> &&promise) {

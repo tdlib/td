@@ -209,6 +209,8 @@ class StarGiftManager final : public Actor {
 
   void unregister_gift(MessageFullId message_full_id, const char *source);
 
+  void get_current_state(vector<td_api::object_ptr<td_api::Update>> &updates) const;
+
  private:
   struct AuctionInfo {
     StarGift gift_;
@@ -270,6 +272,8 @@ class StarGiftManager final : public Actor {
   td_api::object_ptr<td_api::giftAuctionState> get_gift_auction_state_object(const AuctionInfo &info) const;
 
   void send_update_gift_auction_state(const AuctionInfo &info);
+
+  td_api::object_ptr<td_api::updateActiveGiftAuctions> get_update_active_gift_auctions_object() const;
 
   void send_update_active_gift_auctions();
 
