@@ -3281,6 +3281,13 @@ vector<FileId> QuickReplyManager::get_message_file_ids(const QuickReplyMessage *
 
 void QuickReplyManager::delete_message_files(const QuickReplyMessage *m) {
   CHECK(m != nullptr);
+  if (m->message_id.is_yet_unsent()) {
+    // the message is deleted before it was sent; return TON reserved in register_new_message
+    auto stake_ton_count = get_message_content_stake_ton_count(m->content.get());
+    if (stake_ton_count > 0) {
+      td_->star_manager_->add_pending_owned_ton_count(stake_ton_count, false);
+    }
+  }
   cancel_upload_message_content(m->upload_id);
   unregister_message_content(m, "delete_message_files");
   auto file_ids = get_message_file_ids(m);

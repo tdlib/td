@@ -3627,6 +3627,7 @@ class MessagesManager final : public Actor {
   DialogSource sponsored_dialog_source_;
 
   MessageFullId being_readded_message_full_id_;
+  bool is_sent_message_being_deleted_ = false;
 
   DialogId being_added_dialog_id_;
   DialogId being_added_by_new_message_dialog_id_;

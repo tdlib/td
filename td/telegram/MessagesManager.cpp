@@ -11946,7 +11946,9 @@ MessageFullId MessagesManager::on_get_message(MessageInfo &&message_info, const 
     update_reply_to_message_id(dialog_id, old_message_id, message_id, true, "on_get_message");
 
     being_readded_message_full_id_ = {dialog_id, old_message_id};
+    is_sent_message_being_deleted_ = true;
     auto old_message = delete_message(d, old_message_id, false, &need_update_dialog_pos, "add sent message");
+    is_sent_message_being_deleted_ = false;
     if (old_message == nullptr) {
       delete_sent_message_on_server(dialog_id, message_id, new_message->ephemeral_message_id,
                                     new_message->receiver_user_id, old_message_id);
@@ -21316,6 +21318,17 @@ void MessagesManager::cancel_send_message_query(DialogId dialog_id, Message *m) 
   CHECK(m->message_id.is_yet_unsent());
   LOG(INFO) << "Cancel send message query for " << m->message_id;
 
+  if (!m->message_id.is_scheduled() && !is_sent_message_being_deleted_) {
+    // the message wasn't sent; return the reserved funds
+    if (m->paid_message_star_count > 0) {
+      td_->star_manager_->add_pending_owned_star_count(m->paid_message_star_count, false);
+    }
+    auto stake_ton_count = get_message_content_stake_ton_count(m->content.get());
+    if (stake_ton_count > 0 && !m->is_quick_reply_message) {
+      td_->star_manager_->add_pending_owned_ton_count(stake_ton_count, false);
+    }
+  }
+
   cancel_upload_message_content_files(m->file_upload_ids, m->thumbnail_file_upload_ids);
 
   CHECK(get_edited_message_content({dialog_id, m->message_id}) == nullptr);
@@ -27877,7 +27890,9 @@ MessageFullId MessagesManager::on_send_message_success(int64 random_id, MessageI
 
   bool need_update_dialog_pos = false;
   being_readded_message_full_id_ = {dialog_id, old_message_id};
+  is_sent_message_being_deleted_ = true;
   auto sent_message = delete_message(d, old_message_id, false, &need_update_dialog_pos, source);
+  is_sent_message_being_deleted_ = false;
   if (sent_message == nullptr) {
     delete_sent_message_on_server(dialog_id, new_message_id, {}, {}, old_message_id);
     being_readded_message_full_id_ = MessageFullId();
@@ -28283,13 +28298,6 @@ void MessagesManager::fail_send_message(MessageFullId message_full_id, int32 err
   update_failed_to_send_message_content(td_, message->content);
   message->file_upload_ids = {};
   message->thumbnail_file_upload_ids = {};
-  if (message->paid_message_star_count > 0) {
-    td_->star_manager_->add_pending_owned_star_count(message->paid_message_star_count, false);
-  }
-  auto stake_ton_count = get_message_content_stake_ton_count(message->content.get());
-  if (stake_ton_count > 0 && !message->is_quick_reply_message) {
-    td_->star_manager_->add_pending_owned_ton_count(stake_ton_count, false);
-  }
 
   bool need_update = false;
   Message *m = add_message_to_dialog(d, std::move(message), false, true, &need_update, &need_update_dialog_pos,
