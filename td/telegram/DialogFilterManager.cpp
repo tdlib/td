@@ -870,8 +870,10 @@ td_api::object_ptr<td_api::chatFolder> DialogFilterManager::get_chat_folder_obje
       unknown_dialog_ids.push_back(dialog_id);
       left_dialog_ids.push_back(dialog_id);
     } else {
-      // possible if the chat folder has just been edited from another device
-      LOG(ERROR) << "Can't find " << dialog_id << " from " << dialog_filter_id;
+      if (!DialogFilter::is_community_dialog_id(dialog_id)) {
+        // possible if the chat folder has just been edited from another device
+        LOG(ERROR) << "Can't find " << dialog_id << " from " << dialog_filter_id;
+      }
       unknown_dialog_ids.push_back(dialog_id);
     }
   });
