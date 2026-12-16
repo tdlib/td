@@ -1524,7 +1524,9 @@ void DialogFilterManager::synchronize_dialog_filters() {
             << DialogFilter::get_dialog_filter_ids(dialog_filters_, main_dialog_list_position_) << " and server "
             << DialogFilter::get_dialog_filter_ids(server_dialog_filters_, server_main_dialog_list_position_);
   for (const auto &server_dialog_filter : server_dialog_filters_) {
-    if (get_dialog_filter(server_dialog_filter->get_dialog_filter_id()) == nullptr) {
+    auto dialog_filter = get_dialog_filter(server_dialog_filter->get_dialog_filter_id());
+    if (dialog_filter == nullptr || dialog_filter->is_empty(true)) {
+      // the folder was deleted or contains only secret chats now
       return delete_dialog_filter_on_server(server_dialog_filter->get_dialog_filter_id(),
                                             server_dialog_filter->is_shareable());
     }
