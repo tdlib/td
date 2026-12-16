@@ -926,6 +926,10 @@ bool UpdatesManager::is_acceptable_message(const telegram_api::Message *message_
         return false;
       }
 
+      if (!is_acceptable_reply_markup(message->reply_markup_)) {
+        return false;
+      }
+
       /*
       // the dialogs are always min, so no need to check
       if (message->replies_ != nullptr) {
