@@ -1256,6 +1256,14 @@ void CommunityManager::on_load_community_from_database(CommunityId community_id,
   set_promises(promises);
 }
 
+bool CommunityManager::is_community_channel_id(ChannelId channel_id) {
+  auto id = channel_id.get();
+  if (G()->is_test_dc()) {
+    return 1500000000000 <= id && id < 1600000000000;
+  }
+  return 1090000000000 <= id && id < 1100000000000;
+}
+
 bool CommunityManager::have_community(CommunityId community_id) const {
   return communities_.count(community_id) > 0;
 }

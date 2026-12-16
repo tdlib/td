@@ -111,7 +111,6 @@ class DialogFilter {
 
   static bool are_similar(const DialogFilter &lhs, const DialogFilter &rhs);
 
-  // communities are stored as channels with the same identifier
   static bool is_community_dialog_id(DialogId dialog_id);
 
   static bool are_equivalent(const DialogFilter &lhs, const DialogFilter &rhs);

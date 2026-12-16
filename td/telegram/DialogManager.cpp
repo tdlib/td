@@ -2080,8 +2080,8 @@ bool DialogManager::on_get_dialog_error(DialogId dialog_id, const Status &status
       break;
     case DialogType::Channel: {
       auto channel_id = dialog_id.get_channel_id();
-      if (channel_id.is_regular_channel()) {
-        return td_->chat_manager_->on_get_channel_error(dialog_id.get_channel_id(), status, source);
+      if (!CommunityManager::is_community_channel_id(channel_id)) {
+        return td_->chat_manager_->on_get_channel_error(channel_id, status, source);
       }
       break;
     }

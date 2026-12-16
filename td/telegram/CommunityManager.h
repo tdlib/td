@@ -45,6 +45,9 @@ class CommunityManager final : public Actor {
   CommunityManager &operator=(CommunityManager &&) = delete;
   ~CommunityManager() final;
 
+  // communities are stored as channels with the same identifier
+  static bool is_community_channel_id(ChannelId channel_id);
+
   bool have_community(CommunityId community_id) const;
 
   bool have_community_force(CommunityId community_id, const char *source);

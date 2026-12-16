@@ -7,6 +7,7 @@
 #include "td/telegram/DialogFilter.h"
 
 #include "td/telegram/ChatManager.h"
+#include "td/telegram/CommunityManager.h"
 #include "td/telegram/DialogId.h"
 #include "td/telegram/DialogManager.h"
 #include "td/telegram/Global.h"
@@ -502,14 +503,8 @@ vector<InputDialogId> DialogFilter::get_pinned_input_dialog_ids() const {
 }
 
 bool DialogFilter::is_community_dialog_id(DialogId dialog_id) {
-  if (dialog_id.get_type() != DialogType::Channel) {
-    return false;
-  }
-  auto channel_id = dialog_id.get_channel_id().get();
-  if (G()->is_test_dc()) {
-    return 1500000000000 <= channel_id && channel_id < 1600000000000;
-  }
-  return 1090000000000 <= channel_id && channel_id < 1100000000000;
+  return dialog_id.get_type() == DialogType::Channel &&
+         CommunityManager::is_community_channel_id(dialog_id.get_channel_id());
 }
 
 td_api::object_ptr<td_api::chatFolder> DialogFilter::get_chat_folder_object(

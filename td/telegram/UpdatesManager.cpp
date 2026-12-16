@@ -1812,7 +1812,7 @@ CommunityId UpdatesManager::get_community_id(const telegram_api::Updates *update
     for (auto &update : *updates) {
       if (update->get_id() == telegram_api::updateChannel::ID) {
         auto channel_id = static_cast<const telegram_api::updateChannel *>(update.get())->channel_id_;
-        if (ChannelId(channel_id).is_regular_channel()) {
+        if (!CommunityManager::is_community_channel_id(ChannelId(channel_id))) {
           continue;
         }
         if (community_id.is_valid()) {
