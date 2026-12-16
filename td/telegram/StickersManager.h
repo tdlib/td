@@ -213,8 +213,6 @@ class StickersManager final : public Actor {
 
   static bool has_webp_thumbnail(const vector<tl_object_ptr<telegram_api::PhotoSize>> &thumbnails);
 
-  StickerSetId get_sticker_set_id(const tl_object_ptr<telegram_api::InputStickerSet> &set_ptr);
-
   StickerSetId add_sticker_set(tl_object_ptr<telegram_api::InputStickerSet> &&set_ptr);
 
   StickerSetId get_sticker_set(StickerSetId set_id, Promise<Unit> &&promise);

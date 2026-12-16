@@ -3066,36 +3066,6 @@ const StickersManager::StickerSet *StickersManager::get_sticker_set(StickerSetId
   return sticker_sets_.get_pointer(sticker_set_id);
 }
 
-StickerSetId StickersManager::get_sticker_set_id(const tl_object_ptr<telegram_api::InputStickerSet> &set_ptr) {
-  CHECK(set_ptr != nullptr);
-  switch (set_ptr->get_id()) {
-    case telegram_api::inputStickerSetEmpty::ID:
-      return StickerSetId();
-    case telegram_api::inputStickerSetID::ID:
-      return StickerSetId(static_cast<const telegram_api::inputStickerSetID *>(set_ptr.get())->id_);
-    case telegram_api::inputStickerSetShortName::ID:
-      LOG(ERROR) << "Receive sticker set by its short name";
-      return search_sticker_set(static_cast<const telegram_api::inputStickerSetShortName *>(set_ptr.get())->short_name_,
-                                false, Auto());
-    case telegram_api::inputStickerSetAnimatedEmoji::ID:
-    case telegram_api::inputStickerSetAnimatedEmojiAnimations::ID:
-    case telegram_api::inputStickerSetPremiumGifts::ID:
-    case telegram_api::inputStickerSetEmojiGenericAnimations::ID:
-    case telegram_api::inputStickerSetEmojiDefaultStatuses::ID:
-    case telegram_api::inputStickerSetEmojiDefaultTopicIcons::ID:
-    case telegram_api::inputStickerSetEmojiChannelDefaultStatuses::ID:
-    case telegram_api::inputStickerSetTonGifts::ID:
-      LOG(ERROR) << "Receive special sticker set " << to_string(set_ptr);
-      return add_special_sticker_set(SpecialStickerSetType(set_ptr)).id_;
-    case telegram_api::inputStickerSetDice::ID:
-      LOG(ERROR) << "Receive special sticker set " << to_string(set_ptr);
-      return StickerSetId();
-    default:
-      UNREACHABLE();
-      return StickerSetId();
-  }
-}
-
 StickerSetId StickersManager::add_sticker_set(tl_object_ptr<telegram_api::InputStickerSet> &&set_ptr) {
   CHECK(set_ptr != nullptr);
   switch (set_ptr->get_id()) {
