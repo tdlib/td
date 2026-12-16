@@ -36,6 +36,7 @@
 #include "td/utils/logging.h"
 #include "td/utils/misc.h"
 #include "td/utils/Random.h"
+#include "td/utils/ScopeGuard.h"
 #include "td/utils/SliceBuilder.h"
 #include "td/utils/StringBuilder.h"
 #include "td/utils/Time.h"
@@ -1764,13 +1765,19 @@ Result<BufferSlice> TonWalletManager::encrypt_secret_phrase_part(Slice data, tde
     return Status::Error(400, "Failed to generate encryption key");
   }
   auto private_key_id = r_private_key_id.value();
+  SCOPE_EXIT {
+    tde2e_api::key_destroy(private_key_id);
+  };
   auto public_key = tde2e_api::key_to_public_key(private_key_id).value();
   auto r_key_id = tde2e_api::key_from_ecdh(private_key_id, dc_public_key_id);
   if (r_key_id.is_error()) {
     return Status::Error(400, "Failed to generate shared key");
   }
-  auto r_encrypted_part =
-      tde2e_api::encrypt_message_for_one(r_key_id.value(), PSTRING() << SECRET_PHRASE_PART_PREFIX << data);
+  auto key_id = r_key_id.value();
+  SCOPE_EXIT {
+    tde2e_api::key_destroy(key_id);
+  };
+  auto r_encrypted_part = tde2e_api::encrypt_message_for_one(key_id, PSTRING() << SECRET_PHRASE_PART_PREFIX << data);
   if (r_encrypted_part.is_error()) {
     return Status::Error(400, "Failed to encrypt phrase part");
   }
@@ -1785,11 +1792,19 @@ Result<string> TonWalletManager::descrypt_secret_phrase_part(Slice data, tde2e_a
   if (r_public_key_id.is_error()) {
     return Status::Error(400, "Receive invalid secret phrase public key");
   }
-  auto r_key_id = tde2e_api::key_from_ecdh(private_key_id, r_public_key_id.value());
+  auto public_key_id = r_public_key_id.value();
+  SCOPE_EXIT {
+    tde2e_api::key_destroy(public_key_id);
+  };
+  auto r_key_id = tde2e_api::key_from_ecdh(private_key_id, public_key_id);
   if (r_key_id.is_error()) {
     return Status::Error(400, "Failed to generate shared key");
   }
-  auto r_data = tde2e_api::decrypt_message_for_one(r_key_id.value(), data.substr(32).str());
+  auto key_id = r_key_id.value();
+  SCOPE_EXIT {
+    tde2e_api::key_destroy(key_id);
+  };
+  auto r_data = tde2e_api::decrypt_message_for_one(key_id, data.substr(32).str());
   if (r_data.is_error()) {
     return Status::Error(400, "Failed to decrypt phrase part");
   }
@@ -1804,6 +1819,10 @@ Result<string> TonWalletManager::descrypt_secret_phrase_part(Slice data, tde2e_a
 void TonWalletManager::on_get_ton_wallet_secret_phrase_part(
     Result<telegram_api::object_ptr<telegram_api::wallet_encryptedSecretPhrasePart>> r_part, uint64 query_id,
     tde2e_api::PrivateKeyId private_key_id) {
+  // the temporary private key is used only for the part
+  SCOPE_EXIT {
+    tde2e_api::key_destroy(private_key_id);
+  };
   auto it = get_secret_phrase_queries_.find(query_id);
   if (it == get_secret_phrase_queries_.end()) {
     return;
