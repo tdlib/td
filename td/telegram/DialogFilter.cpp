@@ -345,6 +345,31 @@ Status DialogFilter::check_limits() const {
 
 void DialogFilter::update_from(const DialogFilter &old_filter) {
   has_my_invites_ = old_filter.has_my_invites_;
+
+  // communities aren't returned to the app, so they must be kept in the chat folder
+  auto is_old_community = [this](const InputDialogId &input_dialog_id) {
+    auto dialog_id = input_dialog_id.get_dialog_id();
+    return is_community_dialog_id(dialog_id) && !InputDialogId::contains(pinned_dialog_ids_, dialog_id) &&
+           !InputDialogId::contains(included_dialog_ids_, dialog_id) &&
+           !InputDialogId::contains(excluded_dialog_ids_, dialog_id);
+  };
+  for (size_t i = 0; i < old_filter.pinned_dialog_ids_.size(); i++) {
+    // keep pinned communities in their places
+    const auto &input_dialog_id = old_filter.pinned_dialog_ids_[i];
+    if (is_old_community(input_dialog_id)) {
+      pinned_dialog_ids_.insert(pinned_dialog_ids_.begin() + min(i, pinned_dialog_ids_.size()), input_dialog_id);
+    }
+  }
+  for (const auto &input_dialog_id : old_filter.included_dialog_ids_) {
+    if (is_old_community(input_dialog_id)) {
+      included_dialog_ids_.push_back(input_dialog_id);
+    }
+  }
+  for (const auto &input_dialog_id : old_filter.excluded_dialog_ids_) {
+    if (is_old_community(input_dialog_id)) {
+      excluded_dialog_ids_.push_back(input_dialog_id);
+    }
+  }
 }
 
 string DialogFilter::get_emoji_by_icon_name(const string &icon_name) {
