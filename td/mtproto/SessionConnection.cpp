@@ -833,7 +833,7 @@ MessageId SessionConnection::send_query(BufferSlice buffer, bool gzip_flag, Mess
   to_send_.push_back(MtprotoQuery{message_id, seq_no, std::move(buffer), gzip_flag, std::move(invoke_after_message_ids),
                                   use_quick_ack});
   VLOG(mtproto) << "Invoke query with " << message_id << " and seq_no " << seq_no << " of size "
-                << to_send_.back().packet.size() << " after " << invoke_after_message_ids
+                << to_send_.back().packet.size() << " after " << to_send_.back().invoke_after_message_ids
                 << (use_quick_ack ? " with quick ack" : "");
   return message_id;
 }
