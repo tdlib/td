@@ -507,6 +507,8 @@ class UpdatesManager final : public Actor {
 
   bool is_acceptable_reply_markup(const tl_object_ptr<telegram_api::ReplyMarkup> &reply_markup) const;
 
+  static bool is_community_dialog_peer(const telegram_api::object_ptr<telegram_api::DialogPeer> &dialog_peer);
+
   bool is_acceptable_message_reply_header(
       const telegram_api::object_ptr<telegram_api::MessageReplyHeader> &header) const;
 

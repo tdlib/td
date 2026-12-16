@@ -4584,9 +4584,16 @@ void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateDraftMessage> u
   promise.set_value(Unit());
 }
 
+bool UpdatesManager::is_community_dialog_peer(const telegram_api::object_ptr<telegram_api::DialogPeer> &dialog_peer) {
+  // communities aren't shown in chat lists yet
+  return dialog_peer->get_id() == telegram_api::dialogPeerCommunity::ID;
+}
+
 void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateDialogPinned> update, Promise<Unit> &&promise) {
-  td_->messages_manager_->on_update_dialog_is_pinned(FolderId(update->folder_id_), DialogId(update->peer_),
-                                                     update->pinned_);
+  if (!is_community_dialog_peer(update->peer_)) {
+    td_->messages_manager_->on_update_dialog_is_pinned(FolderId(update->folder_id_), DialogId(update->peer_),
+                                                       update->pinned_);
+  }
   promise.set_value(Unit());
 }
 
