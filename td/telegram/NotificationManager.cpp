@@ -2202,7 +2202,7 @@ void NotificationManager::remove_temporary_notifications(NotificationGroupId gro
 
   if (group.total_count < removed_notification_count) {
     LOG(ERROR) << "Total notification count became negative in " << group_id << " after removing "
-               << removed_notification_count << " temporary notificaitions";
+               << removed_notification_count << " temporary notifications";
     group.total_count = 0;
   } else {
     group.total_count -= removed_notification_count;

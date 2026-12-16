@@ -652,7 +652,7 @@ class GetTonWalletTransactionQuery final : public Td::ResultHandler {
     }
     if (result->transactions_.size() != 1u) {
       LOG(ERROR) << "Receive " << to_string(result);
-      return on_error(Status::Error(500, "Receive invalid respomse"));
+      return on_error(Status::Error(500, "Receive invalid response"));
     }
 
     promise_.set_value(TonWalletManager::get_ton_wallet_transaction_object(td_, std::move(result->transactions_[0])));

@@ -1536,7 +1536,7 @@ void AuthManager::on_get_authorization(tl_object_ptr<telegram_api::auth_Authoriz
   update_state(State::Ok);
   td_->messages_manager_->on_authorization_success();
   if (!td_->user_manager_->get_my_id().is_valid()) {
-    LOG(ERROR) << "Server didsn't send proper authorization: " << debug;
+    LOG(ERROR) << "Server didn't send proper authorization: " << debug;
     save_app_log(td_, "tdlib.auth", DialogId(static_cast<int64>(1)),
                  telegram_api::make_object<telegram_api::jsonString>(debug), Promise<Unit>());
     on_current_query_error(Status::Error(500, "Server didn't send proper authorization"));

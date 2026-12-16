@@ -3384,7 +3384,7 @@ void ChatManager::set_channel_emoji_sticker_set(ChannelId channel_id, StickerSet
     return promise.set_error(400, "Supergroup not found");
   }
   if (!c->is_megagroup) {
-    return promise.set_error(400, "Cuctom emoji sticker set can be set only for supergroups");
+    return promise.set_error(400, "Custom emoji sticker set can be set only for supergroups");
   }
   if (!get_channel_permissions(channel_id, c).can_change_info_and_settings_as_administrator()) {
     return promise.set_error(400, "Not enough rights to change custom emoji sticker set in the supergroup");

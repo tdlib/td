@@ -1046,7 +1046,7 @@ void BusinessConnectionManager::get_business_connection(
   }
 
   if (connection_id.is_empty()) {
-    return promise.set_error(400, "Connection iedntifier must be non-empty");
+    return promise.set_error(400, "Connection identifier must be non-empty");
   }
 
   auto &queries = get_business_connection_queries_[connection_id];
