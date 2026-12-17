@@ -72,7 +72,7 @@ if (GCC OR CLANG)
     target_compile_options(tdsqlite PRIVATE -Wno-return-local-addr -Wno-stringop-overflow)
   endif()
 elseif (MSVC)
-  target_compile_options(tdsqlite PRIVATE /wd4996)
+  target_compile_options(tdsqlite PRIVATE /wd4996 /wd4267)
 endif()
 
 if (TDSQLITE_ENABLE_INSTALL)
