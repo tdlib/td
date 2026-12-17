@@ -20,6 +20,7 @@
 #include "td/utils/algorithm.h"
 #include "td/utils/common.h"
 #include "td/utils/misc.h"
+#include "td/utils/Slice.h"
 #include "td/utils/tl_helpers.h"
 
 namespace td {
@@ -114,7 +115,12 @@ void FileData::parse(ParserT &parser, bool register_file_sources) {
   parse(url_, parser);
   encryption_key_.parse(encryption_key_is_secure ? FileEncryptionKey::Type::Secure : FileEncryptionKey::Type::Secret,
                         parser);
-  if (has_sources && register_file_sources) {
+  if (has_sources) {
+    if (!register_file_sources) {
+      // file sources are stored last and can't be parsed without registration
+      parser.template fetch_string_raw<Slice>(parser.get_left_len());
+      return;
+    }
     Td *td = G()->td().get_actor_unsafe();
     int32 file_source_count;
     parse(file_source_count, parser);
