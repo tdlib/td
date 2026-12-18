@@ -5008,25 +5008,29 @@ td_api::object_ptr<td_api::updateFreezeState> UserManager::get_update_freeze_sta
 }
 
 void UserManager::on_update_freeze_state(int32 freeze_since_date, int32 freeze_until_date, string freeze_appeal_url) {
-  if (freeze_since_date == freeze_since_date_ && freeze_until_date == freeze_until_date_ &&
-      freeze_appeal_url == freeze_appeal_url_) {
-    return;
-  }
-  freeze_since_date_ = freeze_since_date;
-  freeze_until_date_ = freeze_until_date;
-  freeze_appeal_url_ = std::move(freeze_appeal_url);
-  send_closure(G()->td(), &Td::send_update, get_update_freeze_state_object());
+  bool is_changed = freeze_since_date != freeze_since_date_ || freeze_until_date != freeze_until_date_ ||
+                    freeze_appeal_url != freeze_appeal_url_;
+  if (is_changed) {
+    freeze_since_date_ = freeze_since_date;
+    freeze_until_date_ = freeze_until_date;
+    freeze_appeal_url_ = std::move(freeze_appeal_url);
+    send_closure(G()->td(), &Td::send_update, get_update_freeze_state_object());
 
-  if (freeze_since_date_ > 0) {
-    G()->td_db()->get_binlog_pmc()->set(
-        "freeze_state", PSTRING() << freeze_since_date_ << ' ' << freeze_until_date_ << ' ' << freeze_appeal_url_);
-  } else {
-    G()->td_db()->get_binlog_pmc()->erase("freeze_state");
+    if (freeze_since_date_ > 0) {
+      G()->td_db()->get_binlog_pmc()->set(
+          "freeze_state", PSTRING() << freeze_since_date_ << ' ' << freeze_until_date_ << ' ' << freeze_appeal_url_);
+    } else {
+      G()->td_db()->get_binlog_pmc()->erase("freeze_state");
+    }
+  }
+  if (freeze_since_date_ <= 0 && (is_changed || has_frozen_held_queries_)) {
+    has_frozen_held_queries_ = false;
     G()->net_query_dispatcher().release_held_queries("FROZEN_METHOD_INVALID");
   }
 }
 
 void UserManager::on_frozen_method_invalid_error() {
+  has_frozen_held_queries_ = true;
   if (freeze_since_date_ > 0) {
     return;
   }
@@ -5058,6 +5062,10 @@ void UserManager::reload_freeze_state() {
 void UserManager::on_reload_freeze_state() {
   is_reloading_freeze_state_ = false;
   next_freeze_state_reload_time_ = Time::now() + FREEZE_STATE_RELOAD_DELAY;
+  if (freeze_since_date_ <= 0 && has_frozen_held_queries_) {
+    has_frozen_held_queries_ = false;
+    G()->net_query_dispatcher().release_held_queries("FROZEN_METHOD_INVALID");
+  }
 }
 
 void UserManager::on_reload_freeze_state_timeout(void *user_manager_ptr) {

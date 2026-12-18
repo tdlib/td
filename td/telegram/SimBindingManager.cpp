@@ -181,6 +181,7 @@ void SimBindingManager::on_online() {
 }
 
 void SimBindingManager::on_sim_bind_required_error() {
+  has_held_queries_ = true;
   reload_sim_binding_state();
 }
 
@@ -224,17 +225,19 @@ void SimBindingManager::on_update_sim_bind_state(telegram_api::object_ptr<telegr
     return;
   }
   SimBindingState new_state(std::move(state));
-  if (new_state != state_) {
+  bool is_changed = new_state != state_;
+  if (is_changed) {
     LOG(INFO) << "Receive " << new_state;
     state_ = std::move(new_state);
     save_sim_binding_state();
     send_update_sim_binding_state();
-    if (!state_.is_restricted()) {
-      G()->net_query_dispatcher().release_held_queries("SIM_BIND_REQUIRED");
-    }
   }
   if (state_.is_restricted()) {
     schedule_sim_binding_state_reload();
+  } else if (is_changed || has_held_queries_) {
+    has_held_queries_ = false;
+    G()->net_query_dispatcher().release_held_queries("SIM_BIND_REQUIRED");
+    send_closure_later(G()->updates_manager(), &UpdatesManager::get_difference, "on_update_sim_bind_state");
   }
 }
 

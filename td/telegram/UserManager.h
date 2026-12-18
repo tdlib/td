@@ -1426,6 +1426,7 @@ class UserManager final : public Actor {
   string freeze_appeal_url_;
   static constexpr double FREEZE_STATE_RELOAD_DELAY = 60.0;
   bool is_reloading_freeze_state_ = false;
+  bool has_frozen_held_queries_ = false;
   double next_freeze_state_reload_time_ = 0.0;
   Timeout reload_freeze_state_timeout_;
 
