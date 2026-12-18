@@ -431,7 +431,11 @@ std::string TD_TL_writer_cpp::gen_type_store(const std::string &field_name, cons
       pretty_field_name == "stream_key" || pretty_field_name == "new_nonce" || pretty_field_name == "iv" ||
       pretty_field_name == "auth_base64url" || pretty_field_name == "payment_data" ||
       pretty_field_name == "phone_code" || pretty_field_name == "recovery_code" || pretty_field_name == "codes" ||
-      pretty_field_name == "api_hash" || (pretty_field_name == "key" && name == "Bytes")) {
+      pretty_field_name == "api_hash" || (pretty_field_name == "key" && name == "Bytes") ||
+      (store_class_name_ == "webProxyCarrier" && pretty_field_name == "url") ||
+      (store_class_name_ == "webProxyCarrierMessageText" && pretty_field_name == "text") ||
+      (store_class_name_ == "webProxyCarrierMessageBinary" && pretty_field_name == "data") ||
+      (store_class_name_ == "updateWebProxyCarrierData" && pretty_field_name == "data")) {
     return "s.store_field(\"" + pretty_field_name + "\", \"[REDACTED]\");";
   } else if (name == "#" || name == "Int" || name == "Long" || name == "Int32" || name == "Int53" || name == "Int64" ||
              name == "Double" || name == "Bool" || name == "String" || name == "SecureString" || name == "Int128" ||
@@ -676,6 +680,7 @@ std::string TD_TL_writer_cpp::gen_store_function_begin(const std::string &storer
   }
 
   assert(arity == 0);
+  store_class_name_ = get_pretty_class_name(class_name);
   return "\n"
          "void " +
          class_name + "::store(" + storer_name + " &s" +

@@ -1424,15 +1424,6 @@ void Td::send_update(tl_object_ptr<td_api::Update> &&object) {
     case td_api::updateDefaultReactionType::ID / 2:
       LOG(ERROR) << "Sending update: " << oneline(to_string(object));
       break;
-    case td_api::updateWebProxyCarrierOpened::ID:
-      // the carrier URL contains the proxy capability, and the data is relay traffic
-      VLOG(td_requests) << "Sending update: updateWebProxyCarrierOpened "
-                        << static_cast<const td_api::updateWebProxyCarrierOpened *>(object.get())->carrier_->id_;
-      break;
-    case td_api::updateWebProxyCarrierData::ID:
-      VLOG(td_requests) << "Sending update: updateWebProxyCarrierData "
-                        << static_cast<const td_api::updateWebProxyCarrierData *>(object.get())->carrier_id_;
-      break;
     default:
       VLOG(td_requests) << "Sending update: " << to_string(object);
   }

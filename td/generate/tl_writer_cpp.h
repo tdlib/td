@@ -27,6 +27,8 @@ class TD_TL_writer_cpp : public TD_TL_writer {
 
   std::vector<std::string> ext_include;
 
+  mutable std::string store_class_name_;  // pretty name of the class, whose store function is being generated
+
  protected:
   std::string gen_vector_store(const std::string &field_name, const tl::tl_tree_type *t,
                                const std::vector<tl::var_description> &vars, int storer_type) const;
