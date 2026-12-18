@@ -505,8 +505,10 @@ Document DocumentsManager::on_get_document(RemoteDocument remote_document, Dialo
         UNREACHABLE();
     }
 
-    // do not allow web TGS stickers
-    // fix_tgs_sticker_type();
+    if (default_document_type == Document::Type::Sticker) {
+      // web TGS stickers are allowed only if a sticker is expected, i.e., the document isn't from an inline bot
+      fix_tgs_sticker_type();
+    }
   }
   if (document_type == Document::Type::Sticker && mime_type == "video/webm") {
     sticker_format = StickerFormat::Webm;
