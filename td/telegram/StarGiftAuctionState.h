@@ -14,6 +14,8 @@
 
 #include "td/utils/common.h"
 
+#include <utility>
+
 namespace td {
 
 class StarGiftAuctionUserState;
@@ -22,6 +24,7 @@ class Td;
 class StarGiftAuctionState {
   bool is_not_modified_ = false;
   bool is_active_ = false;
+  bool is_finished_ = false;
   int32 start_date_ = 0;
   int32 end_date_ = 0;
 
@@ -56,6 +59,11 @@ class StarGiftAuctionState {
 
   int32 get_version() const {
     return version_;
+  }
+
+  // the finished state has no version, but replaces any active state
+  std::pair<int32, int32> get_order() const {
+    return {is_finished_ ? 2 : (is_active_ ? 1 : 0), version_};
   }
 
   td_api::object_ptr<td_api::AuctionState> get_auction_state_object(Td *td,

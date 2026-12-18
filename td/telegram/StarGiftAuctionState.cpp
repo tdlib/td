@@ -63,6 +63,7 @@ StarGiftAuctionState::StarGiftAuctionState(
     case telegram_api::starGiftAuctionStateFinished::ID: {
       const auto *state = static_cast<const telegram_api::starGiftAuctionStateFinished *>(state_ptr.get());
       is_active_ = false;
+      is_finished_ = true;
       start_date_ = state->start_date_;
       end_date_ = state->end_date_;
       average_price_ = StarManager::get_star_count(state->average_price_);
