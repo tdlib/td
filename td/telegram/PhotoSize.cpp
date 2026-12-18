@@ -47,6 +47,9 @@ bool need_update_dialog_photo_minithumbnail(const string &from, const string &to
 }
 
 td_api::object_ptr<td_api::minithumbnail> get_minithumbnail_object(const string &packed) {
+  if (G()->get_option_boolean("disable_minithumbnails")) {
+    return nullptr;
+  }
   if (packed.size() < 3) {
     return nullptr;
   }
@@ -200,6 +203,9 @@ Variant<PhotoSize, string> get_photo_size(FileManager *file_manager, PhotoSizeSo
                    << format;
         return std::move(res);
       }
+      if (G()->get_option_boolean("disable_minithumbnails")) {
+        return std::string("");
+      }
       return size->bytes_.as_slice().str();
     }
     case telegram_api::photoSizeProgressive::ID: {
@@ -225,6 +231,9 @@ Variant<PhotoSize, string> get_photo_size(FileManager *file_manager, PhotoSizeSo
         LOG(ERROR) << "Receive unexpected SVG minithumbnail in photo " << id << " from " << source << " of format "
                    << format;
         return std::move(res);
+      }
+      if (G()->get_option_boolean("disable_minithumbnails")) {
+        return std::string("");
       }
       return size->bytes_.as_slice().str();
     }

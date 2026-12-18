@@ -123,6 +123,7 @@ FileId VideosManager::on_get_video(unique_ptr<Video> new_video, bool replace) {
   CHECK(file_id.is_valid());
   LOG(INFO) << "Receive video " << file_id;
   auto &v = videos_[file_id];
+  auto disable_minithumbnails = G()->get_option_boolean("disable_minithumbnails");
   if (v == nullptr) {
     v = std::move(new_video);
   } else if (replace) {
@@ -137,7 +138,6 @@ FileId VideosManager::on_get_video(unique_ptr<Video> new_video, bool replace) {
       LOG(DEBUG) << "Video " << file_id << " info has changed";
       v->mime_type = std::move(new_video->mime_type);
       v->file_name = std::move(new_video->file_name);
-      v->minithumbnail = std::move(new_video->minithumbnail);
       v->thumbnail = std::move(new_video->thumbnail);
       v->animated_thumbnail = std::move(new_video->animated_thumbnail);
       v->duration = new_video->duration;
@@ -148,6 +148,11 @@ FileId VideosManager::on_get_video(unique_ptr<Video> new_video, bool replace) {
       v->preload_prefix_size = new_video->preload_prefix_size;
       v->start_ts = new_video->start_ts;
       v->codec = std::move(new_video->codec);
+    }
+    if (!disable_minithumbnails) {
+      v->minithumbnail = std::move(new_video->minithumbnail);
+    } else {
+      v->minithumbnail.clear();
     }
     if (v->has_stickers != new_video->has_stickers && new_video->has_stickers) {
       v->has_stickers = new_video->has_stickers;
@@ -223,7 +228,7 @@ void VideosManager::create_video(FileId file_id, string minithumbnail, PhotoSize
   v->duration = max(duration, 0);
   v->precise_duration = duration == 0 ? 0.0 : clamp(precise_duration, duration - 1.0, duration + 0.0);
   v->dimensions = dimensions;
-  if (!td_->auth_manager_->is_bot()) {
+  if (!td_->auth_manager_->is_bot() && !G()->get_option_boolean("disable_minithumbnails")) {
     v->minithumbnail = std::move(minithumbnail);
   }
   v->thumbnail = std::move(thumbnail);

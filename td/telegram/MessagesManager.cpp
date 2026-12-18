@@ -4317,6 +4317,9 @@ void MessagesManager::on_update_service_notification(tl_object_ptr<telegram_api:
 }
 
 void MessagesManager::on_update_read_channel_inbox(tl_object_ptr<telegram_api::updateReadChannelInbox> &&update) {
+  if (G()->get_option_boolean("ignore_server_deletes_and_reads", false)) {
+    return;
+  }
   ChannelId channel_id(update->channel_id_);
   if (!channel_id.is_valid()) {
     LOG(ERROR) << "Receive invalid " << channel_id << " in updateReadChannelInbox";
@@ -4328,6 +4331,9 @@ void MessagesManager::on_update_read_channel_inbox(tl_object_ptr<telegram_api::u
 }
 
 void MessagesManager::on_update_read_channel_outbox(tl_object_ptr<telegram_api::updateReadChannelOutbox> &&update) {
+  if (G()->get_option_boolean("ignore_server_deletes_and_reads", false)) {
+    return;
+  }
   ChannelId channel_id(update->channel_id_);
   if (!channel_id.is_valid()) {
     LOG(ERROR) << "Receive invalid " << channel_id << " in updateReadChannelOutbox";
@@ -4340,6 +4346,9 @@ void MessagesManager::on_update_read_channel_outbox(tl_object_ptr<telegram_api::
 
 void MessagesManager::on_update_read_channel_messages_contents(
     tl_object_ptr<telegram_api::updateChannelReadMessagesContents> &&update) {
+  if (G()->get_option_boolean("ignore_server_deletes_and_reads", false)) {
+    return;
+  }
   ChannelId channel_id(update->channel_id_);
   if (!channel_id.is_valid()) {
     LOG(ERROR) << "Receive invalid " << channel_id << " in updateChannelReadMessagesContents";
@@ -4369,6 +4378,9 @@ void MessagesManager::on_update_read_channel_messages_contents(
 void MessagesManager::on_update_read_message_comments(DialogId dialog_id, MessageId top_thread_message_id,
                                                       MessageId max_message_id, MessageId last_read_inbox_message_id,
                                                       MessageId last_read_outbox_message_id, int32 unread_count) {
+  if (G()->get_option_boolean("ignore_server_deletes_and_reads", false)) {
+    return;
+  }
   if (td_->auth_manager_->is_bot()) {
     return;
   }
@@ -5330,6 +5342,9 @@ bool MessagesManager::remove_message_unread_poll_votes(Dialog *d, Message *m, co
 
 void MessagesManager::on_read_channel_inbox(ChannelId channel_id, MessageId max_message_id, int32 server_unread_count,
                                             int32 pts, const char *source) {
+  if (G()->get_option_boolean("ignore_server_deletes_and_reads", false)) {
+    return;
+  }
   if (td_->auth_manager_->is_bot()) {
     return;
   }
@@ -5391,6 +5406,9 @@ void MessagesManager::on_update_channel_max_unavailable_message_id(ChannelId cha
 
 void MessagesManager::on_update_delete_scheduled_messages(DialogId dialog_id,
                                                           vector<ScheduledServerMessageId> &&server_message_ids) {
+  if (G()->get_option_boolean("ignore_server_deletes_and_reads", false)) {
+    return;
+  }
   if (td_->auth_manager_->is_bot()) {
     // just in case
     return;
@@ -5656,6 +5674,9 @@ void MessagesManager::process_pts_update(tl_object_ptr<telegram_api::Update> &&u
     case telegram_api::updateReadHistoryInbox::ID: {
       auto update = move_tl_object_as<telegram_api::updateReadHistoryInbox>(update_ptr);
       LOG(INFO) << "Process updateReadHistoryInbox";
+      if (G()->get_option_boolean("ignore_server_deletes_and_reads", false)) {
+        break;
+      }
       DialogId dialog_id(update->peer_);
       auto last_read_inbox_message_id = MessageId(ServerMessageId(update->max_id_));
       on_update_dialog_folder_id(dialog_id, FolderId(update->folder_id_));
@@ -5671,6 +5692,9 @@ void MessagesManager::process_pts_update(tl_object_ptr<telegram_api::Update> &&u
     case telegram_api::updateReadHistoryOutbox::ID: {
       auto update = move_tl_object_as<telegram_api::updateReadHistoryOutbox>(update_ptr);
       LOG(INFO) << "Process updateReadHistoryOutbox";
+      if (G()->get_option_boolean("ignore_server_deletes_and_reads", false)) {
+        break;
+      }
       read_history_outbox(DialogId(update->peer_), MessageId(ServerMessageId(update->max_id_)));
       break;
     }
@@ -5720,6 +5744,9 @@ bool MessagesManager::process_channel_update(tl_object_ptr<telegram_api::Update>
     case telegram_api::updateDeleteChannelMessages::ID: {
       auto update = move_tl_object_as<telegram_api::updateDeleteChannelMessages>(update_ptr);
       LOG(INFO) << "Process updateDeleteChannelMessages";
+      if (G()->get_option_boolean("ignore_server_deletes_and_reads", false)) {
+        break;
+      }
       ChannelId channel_id(update->channel_id_);
       if (!channel_id.is_valid()) {
         LOG(ERROR) << "Receive invalid " << channel_id;
@@ -7823,6 +7850,9 @@ void MessagesManager::on_get_scheduled_server_messages(DialogId dialog_id, uint3
 }
 
 void MessagesManager::delete_messages_from_updates(const vector<MessageId> &message_ids, bool is_permanent) {
+  if (G()->get_option_boolean("ignore_server_deletes_and_reads", false)) {
+    return;
+  }
   FlatHashMap<DialogId, vector<int64>, DialogIdHash> deleted_message_ids;
   FlatHashMap<DialogId, bool, DialogIdHash> need_update_dialog_pos;
   vector<unique_ptr<Message>> deleted_messages;
@@ -9223,6 +9253,9 @@ void MessagesManager::read_all_dialog_poll_votes(DialogId dialog_id, ForumTopicI
 }
 
 void MessagesManager::read_message_content_from_updates(MessageId message_id, int32 read_date) {
+  if (G()->get_option_boolean("ignore_server_deletes_and_reads", false)) {
+    return;
+  }
   if (!message_id.is_server()) {
     LOG(ERROR) << "Incoming update tries to read content of " << message_id;
     return;
@@ -9239,6 +9272,9 @@ void MessagesManager::read_message_content_from_updates(MessageId message_id, in
 void MessagesManager::read_channel_message_content_from_updates(Dialog *d, MessageId message_id,
                                                                 ForumTopicId forum_topic_id,
                                                                 SavedMessagesTopicId saved_messages_topic_id) {
+  if (G()->get_option_boolean("ignore_server_deletes_and_reads", false)) {
+    return;
+  }
   CHECK(d != nullptr);
   if (!message_id.is_server()) {
     LOG(ERROR) << "Incoming update tries to read content of " << message_id << " in " << d->dialog_id;
@@ -13744,7 +13780,9 @@ void MessagesManager::on_message_deleted(Dialog *d, Message *m, bool is_permanen
     case DialogType::User:
     case DialogType::Chat:
       if (m->message_id.is_server()) {
-        message_id_to_dialog_id_.erase(m->message_id);
+        if (!G()->get_option_boolean("ignore_server_deletes_and_reads", false)) {
+          message_id_to_dialog_id_.erase(m->message_id);
+        }
       }
       break;
     case DialogType::Channel:
@@ -27244,6 +27282,9 @@ void MessagesManager::send_update_chat_last_message_impl(const Dialog *d, const 
   if (td_->auth_manager_->is_bot()) {
     return;
   }
+  if (G()->get_option_boolean("ignore_update_chat_last_message")) {
+    return;
+  }
 
   CHECK(d != nullptr);
   LOG_CHECK(d->is_update_new_chat_sent) << "Wrong " << d->dialog_id << " in send_update_chat_last_message from "
@@ -27392,10 +27433,12 @@ void MessagesManager::send_update_chat_read_inbox(const Dialog *d, bool force, c
     LOG(INFO) << "Send updateChatReadInbox in " << d->dialog_id << "("
               << td_->dialog_manager_->get_dialog_title(d->dialog_id) << ") to " << d->server_unread_count << " + "
               << d->local_unread_count << " from " << source;
-    send_closure(G()->td(), &Td::send_update,
-                 td_api::make_object<td_api::updateChatReadInbox>(
-                     get_chat_id_object(d->dialog_id, "updateChatReadInbox"), d->last_read_inbox_message_id.get(),
-                     d->server_unread_count + d->local_unread_count));
+    if (!G()->get_option_boolean("ignore_update_chat_read_inbox")) {
+      send_closure(G()->td(), &Td::send_update,
+                   td_api::make_object<td_api::updateChatReadInbox>(
+                       get_chat_id_object(d->dialog_id, "updateChatReadInbox"), d->last_read_inbox_message_id.get(),
+                       d->server_unread_count + d->local_unread_count));
+    }
   }
 }
 
@@ -36971,13 +37014,18 @@ void MessagesManager::get_current_state(vector<td_api::object_ptr<td_api::Update
   }
 
   vector<td_api::object_ptr<td_api::Update>> last_message_updates;
+  auto ignore_update_chat_last_message = G()->get_option_boolean("ignore_update_chat_last_message");
   dialogs_.foreach([&](const DialogId &dialog_id, const unique_ptr<Dialog> &dialog) {
     const Dialog *d = dialog.get();
     auto update = td_api::make_object<td_api::updateNewChat>(get_chat_object(d, "get_current_state"));
     if (update->chat_->last_message_ != nullptr) {
-      last_message_updates.push_back(td_api::make_object<td_api::updateChatLastMessage>(
-          get_chat_id_object(dialog_id, "updateChatLastMessage"), std::move(update->chat_->last_message_),
-          get_chat_positions_object(d)));
+      if (!ignore_update_chat_last_message) {
+        last_message_updates.push_back(td_api::make_object<td_api::updateChatLastMessage>(
+            get_chat_id_object(dialog_id, "updateChatLastMessage"), std::move(update->chat_->last_message_),
+            get_chat_positions_object(d)));
+      } else {
+        update->chat_->last_message_ = nullptr;
+      }
     }
     updates.push_back(std::move(update));
   });

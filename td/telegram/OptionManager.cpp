@@ -954,6 +954,12 @@ void OptionManager::set_option(const string &name, td_api::object_ptr<td_api::Op
       }
       break;
     case 'd':
+      if (set_boolean_option("disable_minithumbnails")) {
+        return;
+      }
+      if (set_boolean_option("disable_notifications")) {
+        return;
+      }
       if (!is_bot && set_boolean_option("disable_animated_emoji")) {
         return;
       }
@@ -982,6 +988,18 @@ void OptionManager::set_option(const string &name, td_api::object_ptr<td_api::Op
       }
       break;
     case 'i':
+      if (set_boolean_option("ignore_server_deletes_and_reads")) {
+        return;
+      }
+      if (set_boolean_option("ignore_update_chat_last_message")) {
+        return;
+      }
+      if (set_boolean_option("ignore_update_chat_read_inbox")) {
+        return;
+      }
+      if (set_boolean_option("ignore_update_user_chat_action")) {
+        return;
+      }
       if (set_boolean_option("ignore_background_updates")) {
         return;
       }
