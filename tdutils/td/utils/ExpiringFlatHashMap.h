@@ -34,6 +34,10 @@ class ExpiringFlatHashMap {
   FlatHashMap<KeyT, unique_ptr<Node>, HashT, EqT> map_;
   double expire_time_ = 0.0;
 
+  bool is_expired(const Node *node, double now) const {
+    return node->access_time_ + expire_time_ <= now;
+  }
+
   void on_access(Node *node, double now) {
     node->access_time_ = now;
     node->remove();
@@ -43,7 +47,7 @@ class ExpiringFlatHashMap {
   void drop_expired_items(double now) {
     for (size_t i = 0; i < max_dropped_item_count && !access_list_.empty(); i++) {
       auto *node = static_cast<Node *>(access_list_.get_next());
-      if (node->access_time_ + expire_time_ > now) {
+      if (!is_expired(node, now)) {
         break;
       }
       map_.erase(map_.find(node->key_));
@@ -64,13 +68,13 @@ class ExpiringFlatHashMap {
       return nullptr;
     }
     auto *node = it->second.get();
-    if (node->access_time_ + expire_time_ <= now) {
+    if (is_expired(node, now)) {
       return nullptr;
     }
     return &node->value_;
   }
 
-  // returns nullptr if the item isn't found; updates access time of the item
+  // returns nullptr if the item isn't found or has expired; updates access time of the item
   // the pointer is valid until the next call to a non-const method
   ValueT *access(const KeyT &key) {
     auto now = Time::now();
@@ -80,6 +84,10 @@ class ExpiringFlatHashMap {
       return nullptr;
     }
     auto *node = it->second.get();
+    if (is_expired(node, now)) {
+      map_.erase(it);
+      return nullptr;
+    }
     on_access(node, now);
     return &node->value_;
   }
@@ -96,6 +104,7 @@ class ExpiringFlatHashMap {
     on_access(node.get(), now);
   }
 
+  // returns a default value if the item isn't found or has expired; updates access time of the item
   // the reference is valid until the next call to a non-const method
   ValueT &operator[](const KeyT &key) {
     auto now = Time::now();
@@ -103,6 +112,8 @@ class ExpiringFlatHashMap {
     auto &node = map_[key];
     if (node == nullptr) {
       node = td::make_unique<Node>(key, ValueT());
+    } else if (is_expired(node.get(), now)) {
+      node->value_ = ValueT();
     }
     on_access(node.get(), now);
     return node->value_;

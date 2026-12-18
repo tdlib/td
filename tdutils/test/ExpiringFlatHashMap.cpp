@@ -124,3 +124,20 @@ TEST(ExpiringFlatHashMap, get) {
   ASSERT_EQ(1u, map.size());
   ASSERT_EQ(2, *map.get(2));
 }
+
+TEST(ExpiringFlatHashMap, expired_not_dropped_items) {
+  td::ExpiringFlatHashMap<int, int> map(10.0);
+  for (int i = 1; i <= 40; i++) {
+    map.set(i, i);
+  }
+  td::Time::jump_in_future(td::Time::now() + 11.0);
+  // all items are expired, but only 10 of them can be dropped during a call; the others must not be returned
+  ASSERT_TRUE(map.access(40) == nullptr);
+  ASSERT_TRUE(map.get(39) == nullptr);
+  ASSERT_EQ(0, map[38]);
+  map[38] = 5;
+  ASSERT_EQ(5, *map.access(38));
+  ASSERT_EQ(5, *map.get(38));
+  ASSERT_TRUE(map.access(37) == nullptr);
+  ASSERT_EQ(1u, map.size());
+}
