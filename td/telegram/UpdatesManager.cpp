@@ -2612,6 +2612,7 @@ void UpdatesManager::on_pending_updates(vector<tl_object_ptr<telegram_api::Updat
         case telegram_api::updateServiceNotification::ID:
         case telegram_api::updateLangPackTooLong::ID:
         case telegram_api::updateLangPack::ID:
+        case telegram_api::updateSimBindState::ID:
           short_update_date_ = date == 0 ? G()->unix_time() : date;
           LOG(INFO) << "Process short " << oneline(to_string(update));
           // don't need promise for short update
@@ -2786,10 +2787,6 @@ void UpdatesManager::on_pending_updates(vector<tl_object_ptr<telegram_api::Updat
       }
       if (is_secret_chat_creation_update(id, update.get())) {
         on_update(move_tl_object_as<telegram_api::updateEncryption>(update), get_promise());
-        update = nullptr;
-      }
-      if (id == telegram_api::updateSimBindState::ID) {
-        on_update(move_tl_object_as<telegram_api::updateSimBindState>(update), get_promise());
         update = nullptr;
       }
       // check that if getDifference wasn't run than it isn't run still
