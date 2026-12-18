@@ -2427,11 +2427,7 @@ unique_ptr<LinkManager::InternalLink> LinkManager::parse_tg_link_query(Slice que
     return url_encode(url_query.get_arg(name));
   };
   auto get_arg = [&](Slice name) {
-    auto arg = url_query.get_arg(name);
-    if (!check_utf8(arg)) {
-      return string();
-    }
-    return arg.str();
+    return url_query.get_arg(name).str();
   };
   auto has_arg = [&](Slice name) {
     return !url_query.get_arg(name).empty();
@@ -2502,7 +2498,8 @@ unique_ptr<LinkManager::InternalLink> LinkManager::parse_tg_link_query(Slice que
           // resolve?domain=<bot_username>&game=<short_name>
           return td::make_unique<InternalLinkGame>(std::move(username), arg.second);
         }
-        if (arg.first == "appname" && is_valid_web_app_name(arg.second)) {
+        if (arg.first == "appname" && is_valid_web_app_name(arg.second) &&
+            is_valid_start_parameter(url_query.get_arg("startapp"))) {
           // resolve?domain=<bot_username>&appname=<app_name>
           // resolve?domain=<bot_username>&appname=<app_name>&startapp=<start_parameter>&mode=compact
           return td::make_unique<InternalLinkWebApp>(std::move(username), arg.second, get_arg("startapp"),
@@ -2856,7 +2853,8 @@ unique_ptr<LinkManager::InternalLink> LinkManager::parse_tg_link_query(Slice que
     // newbot?manager=<manager_bot_username>&username=<new_bot_username>&name=<new_bot_name>
     auto manager_bot_username = get_arg("manager");
     auto new_bot_username = get_arg("username");
-    if (is_valid_username(manager_bot_username) && (new_bot_username.empty() || is_valid_username(new_bot_username))) {
+    if (is_valid_username(manager_bot_username) && (new_bot_username.empty() || is_valid_username(new_bot_username)) &&
+        check_utf8(url_query.get_arg("name"))) {
       return td::make_unique<InternalLinkRequestManagedBot>(std::move(manager_bot_username),
                                                             std::move(new_bot_username), get_arg("name"));
     }
@@ -2891,11 +2889,7 @@ unique_ptr<LinkManager::InternalLink> LinkManager::parse_t_me_link_query(Slice q
   };
 
   auto get_arg = [&](Slice name) {
-    auto arg = url_query.get_arg(name);
-    if (!check_utf8(arg)) {
-      return string();
-    }
-    return arg.str();
+    return url_query.get_arg(name).str();
   };
   auto has_arg = [&](Slice name) {
     return !url_query.get_arg(name).empty();
@@ -3124,16 +3118,17 @@ unique_ptr<LinkManager::InternalLink> LinkManager::parse_t_me_link_query(Slice q
       return get_internal_link_message_draft(get_arg("url"), get_arg("text"));
     }
   } else if (path[0] == "iv") {
-    if (path.size() == 1 && has_arg("url")) {
+    if (path.size() == 1 && has_arg("url") && check_utf8(url_query.get_arg("url"))) {
       // /iv?url=<url>&rhash=<rhash>
       return td::make_unique<InternalLinkInstantView>(
           PSTRING() << get_t_me_url() << "iv" << copy_arg("url") << copy_arg("rhash"), get_arg("url"));
     }
   } else if (path.size() >= 3u && path[0] == "newbot" && is_valid_username(path[1]) &&
-             (path[2].empty() || is_valid_username(path[2]))) {
+             (path[2].empty() || is_valid_username(path[2])) && check_utf8(url_query.get_arg("name"))) {
     // /newbot/<manager_bot_username>/<new_bot_username>?name=<new_bot_name>
     return td::make_unique<InternalLinkRequestManagedBot>(string(path[1]), string(path[2]), get_arg("name"));
-  } else if (path.size() == 2u && path[0] == "newbot" && is_valid_username(path[1])) {
+  } else if (path.size() == 2u && path[0] == "newbot" && is_valid_username(path[1]) &&
+             check_utf8(url_query.get_arg("name"))) {
     // /newbot/<manager_bot_username>?name=<new_bot_name>
     return td::make_unique<InternalLinkRequestManagedBot>(string(path[1]), string(), get_arg("name"));
   } else if (path.size() == 2u && path[0] == "botinvite" && is_valid_username(path[1])) {
@@ -3184,7 +3179,7 @@ unique_ptr<LinkManager::InternalLink> LinkManager::parse_t_me_link_query(Slice q
       // /<username>/a/<story_album_id>
       return td::make_unique<InternalLinkStoryAlbum>(std::move(username), StoryAlbumId(to_integer<int32>(path[2])));
     }
-    if (path.size() == 2 && is_valid_web_app_name(path[1])) {
+    if (path.size() == 2 && is_valid_web_app_name(path[1]) && is_valid_start_parameter(url_query.get_arg("startapp"))) {
       // /<username>/<web_app_name>
       // /<username>/<web_app_name>?startapp=<start_parameter>&mode=compact
       return td::make_unique<InternalLinkWebApp>(std::move(username), path[1], get_arg("startapp"), get_arg("mode"));
@@ -3329,20 +3324,25 @@ unique_ptr<LinkManager::InternalLink> LinkManager::get_internal_link_ton_connect
     return nullptr;
   }
   auto get_arg = [&](Slice name) {
-    auto arg = url_query.get_arg(name);
-    if (!check_utf8(arg)) {
-      return string();
-    }
-    return arg.str();
+    return url_query.get_arg(name).str();
   };
+  auto dapp_client_id = get_arg("id");
+  auto return_strategy = get_arg("ret");
+  auto rpc_request = get_arg("e");
+  auto trace_id = get_arg("trace_id");
+  if (!check_utf8(dapp_client_id) || !check_utf8(return_strategy) || !check_utf8(rpc_request) ||
+      !check_utf8(trace_id)) {
+    return nullptr;
+  }
   auto r = get_arg("r");
   auto r_connect_request = get_ton_connect_connect_request_object(r);
   if (r_connect_request.is_error()) {
     LOG(INFO) << r_connect_request.error();
     return nullptr;
   }
-  return td::make_unique<InternalLinkTonConnect>(r_version.move_as_ok(), get_arg("id"), std::move(r), get_arg("ret"),
-                                                 get_arg("e"), get_arg("trace_id"));
+  return td::make_unique<InternalLinkTonConnect>(r_version.move_as_ok(), std::move(dapp_client_id), std::move(r),
+                                                 std::move(return_strategy), std::move(rpc_request),
+                                                 std::move(trace_id));
 }
 
 unique_ptr<LinkManager::InternalLink> LinkManager::get_internal_link_passport(
