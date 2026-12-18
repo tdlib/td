@@ -98,6 +98,11 @@ void NetQueryDispatcher::dispatch(NetQueryPtr net_query) {
       try_fix_migrate(net_query);
     } else if (code == NetQuery::Resend) {
       net_query->resend();
+    } else if ((message == "SIM_BIND_REQUIRED" || message == "FROZEN_METHOD_INVALID") &&
+               is_bot_.load(std::memory_order_relaxed)) {
+      if (code == 420) {
+        net_query->set_error(Status::Error(406, message));
+      }
     } else if (code < 0 || code == 500 || message == "SIM_BIND_REQUIRED" ||
                (code == 420 && !begins_with(net_query->error().message(), "STORY_SEND_FLOOD_") &&
                 !begins_with(net_query->error().message(), "PREMIUM_SUB_ACTIVE_UNTIL_"))) {

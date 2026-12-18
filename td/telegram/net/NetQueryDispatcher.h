@@ -61,8 +61,13 @@ class NetQueryDispatcher {
 
   void release_held_queries(Slice error_message);
 
+  void set_is_bot(bool is_bot) {
+    is_bot_.store(is_bot, std::memory_order_relaxed);
+  }
+
  private:
   std::atomic<bool> stop_flag_{false};
+  std::atomic<bool> is_bot_{false};
   bool need_destroy_auth_key_{false};
   ActorOwn<NetQueryDelayer> delayer_;
   ActorOwn<NetQueryVerifier> verifier_;

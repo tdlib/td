@@ -342,6 +342,7 @@ AuthManager::AuthManager(int32 api_id, const string &api_hash, ActorShared<> par
     string is_bot_str = G()->td_db()->get_binlog_pmc()->get("auth_is_bot");
     if (is_bot_str == "true") {
       is_bot_ = true;
+      G()->net_query_dispatcher().set_is_bot(true);
     }
     auto my_id = UserManager::load_my_id();
     if (my_id.is_valid()) {
@@ -1518,6 +1519,7 @@ void AuthManager::on_get_authorization(tl_object_ptr<telegram_api::auth_Authoriz
   td_->option_manager_->set_option_integer("authorization_date", G()->unix_time());
   if (was_check_bot_token_) {
     is_bot_ = true;
+    G()->net_query_dispatcher().set_is_bot(true);
     G()->td_db()->get_binlog_pmc()->set("auth_is_bot", "true");
   }
   G()->td_db()->get_binlog_pmc()->set("auth", "ok");
