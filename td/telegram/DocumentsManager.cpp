@@ -505,8 +505,8 @@ Document DocumentsManager::on_get_document(RemoteDocument remote_document, Dialo
         UNREACHABLE();
     }
 
-    if (default_document_type == Document::Type::Sticker) {
-      // web TGS stickers are allowed only if a sticker is expected, i.e., the document isn't from an inline bot
+    if (document_subtype == Subtype::TrustedSticker) {
+      // web TGS stickers are allowed only from trusted sources; in particular, they aren't allowed from inline bots
       fix_tgs_sticker_type();
     }
   }

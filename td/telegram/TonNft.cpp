@@ -58,7 +58,8 @@ TonNft::TonNft(Td *td, telegram_api::object_ptr<telegram_api::wallet_nftItem> &&
   }
   if (item->lottie_ != nullptr) {
     auto parsed_document = td->documents_manager_->on_get_document({std::move(item->lottie_)}, DialogId(), false, false,
-                                                                   nullptr, Document::Type::Sticker);
+                                                                   nullptr, Document::Type::Sticker,
+                                                                   DocumentsManager::Subtype::TrustedSticker);
     if (parsed_document.file_id.is_valid() && parsed_document.type == Document::Type::Sticker) {
       lottie_file_id_ = parsed_document.file_id;
     }

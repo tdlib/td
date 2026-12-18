@@ -99,7 +99,7 @@ class DocumentsManager {
   td_api::object_ptr<td_api::videoStoryboard> get_video_storyboard_object(FileId file_id,
                                                                           const vector<FileId> &map_file_ids) const;
 
-  enum class Subtype : int32 { Background, Pattern, Ringtone, Story, Other };
+  enum class Subtype : int32 { Background, Pattern, Ringtone, Story, TrustedSticker, Other };
 
   Document on_get_document(RemoteDocument remote_document, DialogId owner_dialog_id, bool is_self_destructing,
                            bool is_live_photo, MultiPromiseActor *load_data_multipromise_ptr = nullptr,
