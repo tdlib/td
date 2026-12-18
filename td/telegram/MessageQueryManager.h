@@ -394,6 +394,7 @@ class MessageQueryManager final : public Actor {
   class ReadAllTopicReactionsOnServerLogEvent;
   class ReadMessageContentsOnServerLogEvent;
   class UnpinAllDialogMessagesOnServerLogEvent;
+  class UnpinAllTopicMessagesOnServerLogEvent;
 
   class UploadCoverCallback;
   class UploadMediaCallback;
@@ -611,6 +612,9 @@ class MessageQueryManager final : public Actor {
                                                                const vector<MessageId> &message_ids);
 
   static uint64 save_unpin_all_dialog_messages_on_server_log_event(DialogId dialog_id);
+
+  static uint64 save_unpin_all_topic_messages_on_server_log_event(DialogId dialog_id, ForumTopicId forum_topic_id,
+                                                                  SavedMessagesTopicId saved_messages_topic_id);
 
   FlatHashMap<FileUploadId, BeingUploadedCover, FileUploadIdHash> being_uploaded_covers_;
 

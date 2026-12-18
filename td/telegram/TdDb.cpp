@@ -121,6 +121,7 @@ Status init_binlog(Binlog &binlog, string path, BinlogKeyValue<Binlog> &binlog_p
       case LogEvent::HandlerType::DeleteDialogMessagesFromDatabase:
       case LogEvent::HandlerType::ReadAllTopicMentionsOnServer:
       case LogEvent::HandlerType::ReadAllTopicReactionsOnServer:
+      case LogEvent::HandlerType::UnpinAllTopicMessagesOnServer:
         events.to_message_query_manager.push_back(event.clone());
         break;
       case LogEvent::HandlerType::SendMessage:

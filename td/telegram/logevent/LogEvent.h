@@ -112,6 +112,7 @@ class LogEvent {
     DeleteDialogMessagesFromDatabase = 0x12d,
     ReadAllTopicMentionsOnServer = 0x12e,
     ReadAllTopicReactionsOnServer = 0x12f,
+    UnpinAllTopicMessagesOnServer = 0x130,
     GetChannelDifference = 0x140,
     AddMessagePushNotification = 0x200,
     EditMessagePushNotification = 0x201,

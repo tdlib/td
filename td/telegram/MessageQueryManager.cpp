@@ -5817,15 +5817,69 @@ void MessageQueryManager::read_all_dialog_poll_votes_on_server(DialogId dialog_i
                                             get_erase_log_event_promise(log_event_id, std::move(promise)));
 }
 
+class MessageQueryManager::UnpinAllTopicMessagesOnServerLogEvent {
+ public:
+  DialogId dialog_id_;
+  ForumTopicId forum_topic_id_;
+  SavedMessagesTopicId saved_messages_topic_id_;
+
+  template <class StorerT>
+  void store(StorerT &storer) const {
+    bool has_forum_topic_id = forum_topic_id_.is_valid();
+    bool has_saved_messages_topic_id = saved_messages_topic_id_.is_valid();
+    BEGIN_STORE_FLAGS();
+    STORE_FLAG(has_forum_topic_id);
+    STORE_FLAG(has_saved_messages_topic_id);
+    END_STORE_FLAGS();
+    td::store(dialog_id_, storer);
+    if (has_forum_topic_id) {
+      td::store(forum_topic_id_, storer);
+    }
+    if (has_saved_messages_topic_id) {
+      td::store(saved_messages_topic_id_, storer);
+    }
+  }
+
+  template <class ParserT>
+  void parse(ParserT &parser) {
+    bool has_forum_topic_id;
+    bool has_saved_messages_topic_id;
+    BEGIN_PARSE_FLAGS();
+    PARSE_FLAG(has_forum_topic_id);
+    PARSE_FLAG(has_saved_messages_topic_id);
+    END_PARSE_FLAGS();
+    td::parse(dialog_id_, parser);
+    if (has_forum_topic_id) {
+      td::parse(forum_topic_id_, parser);
+    }
+    if (has_saved_messages_topic_id) {
+      td::parse(saved_messages_topic_id_, parser);
+    }
+  }
+};
+
+uint64 MessageQueryManager::save_unpin_all_topic_messages_on_server_log_event(
+    DialogId dialog_id, ForumTopicId forum_topic_id, SavedMessagesTopicId saved_messages_topic_id) {
+  UnpinAllTopicMessagesOnServerLogEvent log_event{dialog_id, forum_topic_id, saved_messages_topic_id};
+  return binlog_add(G()->td_db()->get_binlog(), LogEvent::HandlerType::UnpinAllTopicMessagesOnServer,
+                    get_log_event_storer(log_event));
+}
+
 void MessageQueryManager::unpin_all_topic_messages_on_server(DialogId dialog_id, ForumTopicId forum_topic_id,
                                                              SavedMessagesTopicId saved_messages_topic_id,
                                                              uint64 log_event_id, Promise<Unit> &&promise) {
+  if (log_event_id == 0 && G()->use_message_database()) {
+    log_event_id =
+        save_unpin_all_topic_messages_on_server_log_event(dialog_id, forum_topic_id, saved_messages_topic_id);
+  }
+
   AffectedHistoryQuery query = [td = td_, forum_topic_id, saved_messages_topic_id](
                                    DialogId dialog_id, Promise<AffectedHistory> &&query_promise) {
     td->create_handler<UnpinAllMessagesQuery>(std::move(query_promise))
         ->send(dialog_id, forum_topic_id, saved_messages_topic_id);
   };
-  run_affected_history_query_until_complete(dialog_id, std::move(query), true, std::move(promise));
+  run_affected_history_query_until_complete(dialog_id, std::move(query), true,
+                                            get_erase_log_event_promise(log_event_id, std::move(promise)));
 }
 
 class MessageQueryManager::ReadMessageContentsOnServerLogEvent {
@@ -6600,6 +6654,31 @@ void MessageQueryManager::on_binlog_events(vector<BinlogEvent> &&events) {
         log_event_parse(log_event, event.get_data()).ensure();
 
         unpin_all_dialog_messages_on_server(log_event.dialog_id_, event.id_, Auto());
+        break;
+      }
+      case LogEvent::HandlerType::UnpinAllTopicMessagesOnServer: {
+        if (!have_old_message_database) {
+          binlog_erase(G()->td_db()->get_binlog(), event.id_);
+          break;
+        }
+
+        UnpinAllTopicMessagesOnServerLogEvent log_event;
+        if (log_event_parse(log_event, event.get_data()).is_error()) {
+          binlog_erase(G()->td_db()->get_binlog(), event.id_);
+          break;
+        }
+
+        auto dialog_id = log_event.dialog_id_;
+        auto saved_messages_topic_id = log_event.saved_messages_topic_id_;
+        if (!td_->dialog_manager_->have_dialog_force(dialog_id, "UnpinAllTopicMessagesOnServerLogEvent") ||
+            !td_->dialog_manager_->have_input_peer(dialog_id, false, AccessRights::Read) ||
+            (saved_messages_topic_id.is_valid() && saved_messages_topic_id.is_valid_in(td_, dialog_id).is_error())) {
+          binlog_erase(G()->td_db()->get_binlog(), event.id_);
+          break;
+        }
+
+        unpin_all_topic_messages_on_server(dialog_id, log_event.forum_topic_id_, saved_messages_topic_id, event.id_,
+                                           Auto());
         break;
       }
       case LogEvent::HandlerType::DeleteDialogMessagesFromDatabase: {
