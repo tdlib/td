@@ -391,6 +391,7 @@ class MessageQueryManager final : public Actor {
   class ReadAllDialogReactionsOnServerLogEvent;
   class ReadAllPollVotesOnServerLogEvent;
   class ReadAllTopicMentionsOnServerLogEvent;
+  class ReadAllTopicReactionsOnServerLogEvent;
   class ReadMessageContentsOnServerLogEvent;
   class UnpinAllDialogMessagesOnServerLogEvent;
 
@@ -598,6 +599,9 @@ class MessageQueryManager final : public Actor {
   static uint64 save_read_all_dialog_mentions_on_server_log_event(DialogId dialog_id);
 
   static uint64 save_read_all_topic_mentions_on_server_log_event(DialogId dialog_id, ForumTopicId forum_topic_id);
+
+  static uint64 save_read_all_topic_reactions_on_server_log_event(DialogId dialog_id, ForumTopicId forum_topic_id,
+                                                                  SavedMessagesTopicId saved_messages_topic_id);
 
   static uint64 save_read_all_dialog_reactions_on_server_log_event(DialogId dialog_id);
 

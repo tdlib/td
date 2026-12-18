@@ -120,6 +120,7 @@ Status init_binlog(Binlog &binlog, string path, BinlogKeyValue<Binlog> &binlog_p
       case LogEvent::HandlerType::DeleteEphemeralMessageOnServer:
       case LogEvent::HandlerType::DeleteDialogMessagesFromDatabase:
       case LogEvent::HandlerType::ReadAllTopicMentionsOnServer:
+      case LogEvent::HandlerType::ReadAllTopicReactionsOnServer:
         events.to_message_query_manager.push_back(event.clone());
         break;
       case LogEvent::HandlerType::SendMessage:
