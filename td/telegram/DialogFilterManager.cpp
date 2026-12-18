@@ -1627,6 +1627,7 @@ void DialogFilterManager::edit_dialog_filter(DialogFilterId dialog_filter_id,
     return promise.set_error(400, "Can't convert a shareable folder to a non-shareable");
   }
   new_dialog_filter->update_from(*old_dialog_filter);
+  TRY_STATUS_PROMISE(promise, new_dialog_filter->check_limits());  // hidden communities could have been added
   auto chat_folder_info = new_dialog_filter->get_chat_folder_info_object();
 
   if (*new_dialog_filter == *old_dialog_filter) {
