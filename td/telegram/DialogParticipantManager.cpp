@@ -2787,6 +2787,12 @@ void DialogParticipantManager::on_join_channel(
   CHECK(!promises.empty());
   join_channel_queries.erase(it);
 
+  bool is_joined = result.is_ok() && result.ok()->get_id() == telegram_api::messages_chatInviteJoinResultOk::ID;
+  if (!is_joined && was_speculatively_updated) {
+    // the chat wasn't joined, for example, because approval of the guard bot is required
+    speculative_add_channel_user(channel_id, td_->user_manager_->get_my_id(), old_status, new_status);
+  }
+
   if (result.is_ok()) {
     auto join_result_ptr = result.move_as_ok();
     switch (join_result_ptr->get_id()) {
@@ -2810,9 +2816,6 @@ void DialogParticipantManager::on_join_channel(
         UNREACHABLE();
     }
   } else {
-    if (was_speculatively_updated) {
-      speculative_add_channel_user(channel_id, td_->user_manager_->get_my_id(), old_status, new_status);
-    }
     auto status = result.move_as_error();
     auto chat_join_result = DialogParticipantManager::get_chat_join_result_object(status);
     if (chat_join_result != nullptr) {
