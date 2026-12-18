@@ -905,6 +905,9 @@ bool UpdatesManager::is_acceptable_message(const telegram_api::Message *message_
       if (!is_acceptable_peer(message->from_id_)) {
         return false;
       }
+      if (!is_acceptable_peer(message->guestchat_via_from_)) {
+        return false;
+      }
 
       if (!is_acceptable_message_reply_header(message->reply_to_)) {
         return false;
