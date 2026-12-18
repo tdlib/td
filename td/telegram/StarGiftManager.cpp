@@ -2995,6 +2995,8 @@ void StarGiftManager::on_get_active_gift_auctions(
       if (active_gift_auctions_ != new_active_auctions) {
         active_gift_auctions_ = std::move(new_active_auctions);
         send_update_active_gift_auctions();
+      } else if (!active_gift_auctions_.empty()) {
+        schedule_active_gift_auctions_reload();
       }
       break;
     }
