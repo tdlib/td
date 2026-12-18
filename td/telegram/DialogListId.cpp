@@ -31,10 +31,9 @@ DialogListId::DialogListId(const td_api::object_ptr<td_api::ChatList> &chat_list
       CHECK(id == FolderId::main().get());
       break;
     case td_api::chatListFolder::ID: {
-      DialogFilterId filter_id(static_cast<const td_api::chatListFolder *>(chat_list.get())->chat_folder_id_);
-      if (filter_id.is_valid()) {
-        *this = DialogListId(filter_id);
-      }
+      auto chat_folder_id = static_cast<const td_api::chatListFolder *>(chat_list.get())->chat_folder_id_;
+      // invalid chat folder identifiers are kept to fail requests with "Chat list not found"
+      *this = DialogListId(DialogFilterId(chat_folder_id));
       break;
     }
     default:
