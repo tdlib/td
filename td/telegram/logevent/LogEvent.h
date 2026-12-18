@@ -110,6 +110,7 @@ class LogEvent {
     DeleteEphemeralMessageOnServer = 0x12b,
     ReadNewsfeedOnServer = 0x12c,
     DeleteDialogMessagesFromDatabase = 0x12d,
+    ReadAllTopicMentionsOnServer = 0x12e,
     GetChannelDifference = 0x140,
     AddMessagePushNotification = 0x200,
     EditMessagePushNotification = 0x201,

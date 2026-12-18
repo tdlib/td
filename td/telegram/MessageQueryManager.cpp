@@ -5589,13 +5589,47 @@ void MessageQueryManager::get_personal_chat_history(UserId user_id, int32 limit,
   td_->create_handler<GetPersonalChannelHistoryQuery>(std::move(promise))->send(std::move(input_user), limit);
 }
 
+class MessageQueryManager::ReadAllTopicMentionsOnServerLogEvent {
+ public:
+  DialogId dialog_id_;
+  ForumTopicId forum_topic_id_;
+
+  template <class StorerT>
+  void store(StorerT &storer) const {
+    BEGIN_STORE_FLAGS();
+    END_STORE_FLAGS();
+    td::store(dialog_id_, storer);
+    td::store(forum_topic_id_, storer);
+  }
+
+  template <class ParserT>
+  void parse(ParserT &parser) {
+    BEGIN_PARSE_FLAGS();
+    END_PARSE_FLAGS();
+    td::parse(dialog_id_, parser);
+    td::parse(forum_topic_id_, parser);
+  }
+};
+
+uint64 MessageQueryManager::save_read_all_topic_mentions_on_server_log_event(DialogId dialog_id,
+                                                                             ForumTopicId forum_topic_id) {
+  ReadAllTopicMentionsOnServerLogEvent log_event{dialog_id, forum_topic_id};
+  return binlog_add(G()->td_db()->get_binlog(), LogEvent::HandlerType::ReadAllTopicMentionsOnServer,
+                    get_log_event_storer(log_event));
+}
+
 void MessageQueryManager::read_all_topic_mentions_on_server(DialogId dialog_id, ForumTopicId forum_topic_id,
                                                             uint64 log_event_id, Promise<Unit> &&promise) {
+  if (log_event_id == 0 && G()->use_message_database()) {
+    log_event_id = save_read_all_topic_mentions_on_server_log_event(dialog_id, forum_topic_id);
+  }
+
   AffectedHistoryQuery query = [td = td_, forum_topic_id](DialogId dialog_id,
                                                           Promise<AffectedHistory> &&query_promise) {
     td->create_handler<ReadMentionsQuery>(std::move(query_promise))->send(dialog_id, forum_topic_id);
   };
-  run_affected_history_query_until_complete(dialog_id, std::move(query), true, std::move(promise));
+  run_affected_history_query_until_complete(dialog_id, std::move(query), true,
+                                            get_erase_log_event_promise(log_event_id, std::move(promise)));
 }
 
 class MessageQueryManager::ReadAllDialogMentionsOnServerLogEvent {
@@ -6396,6 +6430,28 @@ void MessageQueryManager::on_binlog_events(vector<BinlogEvent> &&events) {
         }
 
         read_all_dialog_mentions_on_server(dialog_id, event.id_, Promise<Unit>());
+        break;
+      }
+      case LogEvent::HandlerType::ReadAllTopicMentionsOnServer: {
+        if (!have_old_message_database) {
+          binlog_erase(G()->td_db()->get_binlog(), event.id_);
+          break;
+        }
+
+        ReadAllTopicMentionsOnServerLogEvent log_event;
+        if (log_event_parse(log_event, event.get_data()).is_error()) {
+          binlog_erase(G()->td_db()->get_binlog(), event.id_);
+          break;
+        }
+
+        auto dialog_id = log_event.dialog_id_;
+        if (!td_->dialog_manager_->have_dialog_force(dialog_id, "ReadAllTopicMentionsOnServerLogEvent") ||
+            !td_->dialog_manager_->have_input_peer(dialog_id, false, AccessRights::Read)) {
+          binlog_erase(G()->td_db()->get_binlog(), event.id_);
+          break;
+        }
+
+        read_all_topic_mentions_on_server(dialog_id, log_event.forum_topic_id_, event.id_, Auto());
         break;
       }
       case LogEvent::HandlerType::ReadAllDialogReactionsOnServer: {
