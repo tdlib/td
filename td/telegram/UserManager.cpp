@@ -54,6 +54,7 @@
 #include "td/telegram/MessagesManager.h"
 #include "td/telegram/MessageTtl.h"
 #include "td/telegram/misc.h"
+#include "td/telegram/net/NetQueryDispatcher.h"
 #include "td/telegram/NotificationManager.h"
 #include "td/telegram/OnlineManager.h"
 #include "td/telegram/OptionManager.h"
@@ -5021,7 +5022,50 @@ void UserManager::on_update_freeze_state(int32 freeze_since_date, int32 freeze_u
         "freeze_state", PSTRING() << freeze_since_date_ << ' ' << freeze_until_date_ << ' ' << freeze_appeal_url_);
   } else {
     G()->td_db()->get_binlog_pmc()->erase("freeze_state");
+    G()->net_query_dispatcher().release_held_queries("FROZEN_METHOD_INVALID");
   }
+}
+
+void UserManager::on_frozen_method_invalid_error() {
+  if (freeze_since_date_ > 0) {
+    return;
+  }
+  reload_freeze_state();
+}
+
+void UserManager::reload_freeze_state() {
+  if (is_reloading_freeze_state_ || G()->close_flag() || !td_->auth_manager_->is_authorized() ||
+      td_->auth_manager_->is_bot()) {
+    return;
+  }
+  auto now = Time::now();
+  if (now < next_freeze_state_reload_time_) {
+    if (!reload_freeze_state_timeout_.has_timeout()) {
+      reload_freeze_state_timeout_.set_callback(UserManager::on_reload_freeze_state_timeout);
+      reload_freeze_state_timeout_.set_callback_data(static_cast<void *>(this));
+      reload_freeze_state_timeout_.set_timeout_at(next_freeze_state_reload_time_);
+    }
+    return;
+  }
+  reload_freeze_state_timeout_.cancel_timeout();
+  is_reloading_freeze_state_ = true;
+  send_closure(G()->config_manager(), &ConfigManager::reload_app_config,
+               PromiseCreator::lambda([actor_id = actor_id(this)](Result<Unit> result) {
+                 send_closure(actor_id, &UserManager::on_reload_freeze_state);
+               }));
+}
+
+void UserManager::on_reload_freeze_state() {
+  is_reloading_freeze_state_ = false;
+  next_freeze_state_reload_time_ = Time::now() + FREEZE_STATE_RELOAD_DELAY;
+}
+
+void UserManager::on_reload_freeze_state_timeout(void *user_manager_ptr) {
+  if (G()->close_flag()) {
+    return;
+  }
+  auto user_manager = static_cast<UserManager *>(user_manager_ptr);
+  send_closure_later(user_manager->actor_id(user_manager), &UserManager::reload_freeze_state);
 }
 
 void UserManager::invalidate_user_full(UserId user_id) {

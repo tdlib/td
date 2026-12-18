@@ -10,6 +10,7 @@
 #include "td/telegram/Global.h"
 #include "td/telegram/logevent/LogEvent.h"
 #include "td/telegram/misc.h"
+#include "td/telegram/net/NetQueryDispatcher.h"
 #include "td/telegram/OnlineManager.h"
 #include "td/telegram/SimBindingState.hpp"
 #include "td/telegram/StateManager.h"
@@ -180,7 +181,6 @@ void SimBindingManager::on_online() {
 }
 
 void SimBindingManager::on_sim_bind_required_error() {
-  need_get_difference_ = true;
   reload_sim_binding_state();
 }
 
@@ -229,13 +229,12 @@ void SimBindingManager::on_update_sim_bind_state(telegram_api::object_ptr<telegr
     state_ = std::move(new_state);
     save_sim_binding_state();
     send_update_sim_binding_state();
+    if (!state_.is_restricted()) {
+      G()->net_query_dispatcher().release_held_queries("SIM_BIND_REQUIRED");
+    }
   }
   if (state_.is_restricted()) {
-    need_get_difference_ = true;
     schedule_sim_binding_state_reload();
-  } else if (need_get_difference_) {
-    need_get_difference_ = false;
-    send_closure_later(G()->updates_manager(), &UpdatesManager::get_difference, "on_update_sim_bind_state");
   }
 }
 
@@ -256,7 +255,6 @@ void SimBindingManager::load_sim_binding_state() {
       state_ = SimBindingState();
     }
   }
-  need_get_difference_ = state_.is_restricted();
   send_update_sim_binding_state();
 }
 

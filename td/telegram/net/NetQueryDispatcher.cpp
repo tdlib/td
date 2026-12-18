@@ -98,9 +98,7 @@ void NetQueryDispatcher::dispatch(NetQueryPtr net_query) {
       try_fix_migrate(net_query);
     } else if (code == NetQuery::Resend) {
       net_query->resend();
-    } else if (code == 420 && message == "FROZEN_METHOD_INVALID") {
-      net_query->set_error(Status::Error(406, message));
-    } else if (code < 0 || code == 500 ||
+    } else if (code < 0 || code == 500 || message == "SIM_BIND_REQUIRED" ||
                (code == 420 && !begins_with(net_query->error().message(), "STORY_SEND_FLOOD_") &&
                 !begins_with(net_query->error().message(), "PREMIUM_SUB_ACTIVE_UNTIL_"))) {
       net_query->debug("sent to NetQueryDelayer");
@@ -461,6 +459,14 @@ void NetQueryDispatcher::set_verification_token(int64 verification_id, string &&
   }
   send_closure_later(verifier_, &NetQueryVerifier::set_verification_token, verification_id, std::move(token),
                      std::move(promise));
+}
+
+void NetQueryDispatcher::release_held_queries(Slice error_message) {
+  std::lock_guard<std::mutex> guard(mutex_);
+  if (stop_flag_.load(std::memory_order_relaxed)) {
+    return;
+  }
+  send_closure_later(delayer_, &NetQueryDelayer::release, error_message.str());
 }
 
 }  // namespace td

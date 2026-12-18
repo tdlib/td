@@ -11,7 +11,9 @@
 #include "td/actor/actor.h"
 #include "td/actor/SignalSlot.h"
 
+#include "td/utils/common.h"
 #include "td/utils/Container.h"
+#include "td/utils/FlatHashMap.h"
 
 namespace td {
 
@@ -21,12 +23,15 @@ class NetQueryDelayer final : public Actor {
   }
   void delay(NetQueryPtr query);
 
+  void release(const string &error_message);
+
  private:
   struct QuerySlot {
     NetQueryPtr query_;
     Slot timeout_;
   };
   Container<QuerySlot> container_;
+  FlatHashMap<string, vector<NetQueryPtr>> held_queries_;
   ActorShared<> parent_;
   void wakeup() final;
 

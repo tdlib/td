@@ -46,6 +46,7 @@
 #include "td/actor/actor.h"
 #include "td/actor/MultiPromise.h"
 #include "td/actor/MultiTimeout.h"
+#include "td/actor/Timeout.h"
 
 #include "td/utils/common.h"
 #include "td/utils/ExpiringFlatHashMap.h"
@@ -224,6 +225,8 @@ class UserManager final : public Actor {
   void on_ignored_restriction_reasons_changed();
 
   void on_update_freeze_state(int32 freeze_since_date, int32 freeze_until_date, string freeze_appeal_url);
+
+  void on_frozen_method_invalid_error();
 
   void invalidate_user_full(UserId user_id);
 
@@ -917,6 +920,12 @@ class UserManager final : public Actor {
 
   void tear_down() final;
 
+  static void on_reload_freeze_state_timeout(void *user_manager_ptr);
+
+  void reload_freeze_state();
+
+  void on_reload_freeze_state();
+
   static void on_user_online_timeout_callback(void *user_manager_ptr, int64 user_id_long);
 
   void on_user_online_timeout(UserId user_id);
@@ -1415,6 +1424,10 @@ class UserManager final : public Actor {
   int32 freeze_since_date_ = 0;
   int32 freeze_until_date_ = 0;
   string freeze_appeal_url_;
+  static constexpr double FREEZE_STATE_RELOAD_DELAY = 60.0;
+  bool is_reloading_freeze_state_ = false;
+  double next_freeze_state_reload_time_ = 0.0;
+  Timeout reload_freeze_state_timeout_;
 
   struct ContactBirthdates {
     vector<std::pair<UserId, Birthdate>> users_;

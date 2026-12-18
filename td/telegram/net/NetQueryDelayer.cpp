@@ -24,6 +24,14 @@ void NetQueryDelayer::delay(NetQueryPtr query) {
   CHECK(query->is_ready());
   CHECK(query->is_error());
   auto code = query->error().code();
+  if (query->error().message() == "SIM_BIND_REQUIRED" || query->error().message() == "FROZEN_METHOD_INVALID") {
+    auto error_message = query->error().message().str();
+    LOG(INFO) << "Hold " << query << " because of " << error_message;
+    query->debug(PSTRING() << "hold because of " << error_message);
+    query->resend();
+    held_queries_[error_message].push_back(std::move(query));
+    return;
+  }
   int32 timeout = 0;
   if (code < 0) {
     // skip
@@ -118,6 +126,22 @@ void NetQueryDelayer::delay(NetQueryPtr query) {
   query_slot->timeout_.set_timeout_in(timeout);
 }
 
+void NetQueryDelayer::release(const string &error_message) {
+  auto it = held_queries_.find(error_message);
+  if (it == held_queries_.end()) {
+    return;
+  }
+  auto queries = std::move(it->second);
+  held_queries_.erase(it);
+  LOG(INFO) << "Release " << queries.size() << " queries held because of " << error_message;
+  for (auto &query : queries) {
+    if (!query->invoke_after().empty()) {
+      query->set_error_resend_invoke_after();
+    }
+    G()->net_query_dispatcher().dispatch(std::move(query));
+  }
+}
+
 void NetQueryDelayer::wakeup() {
   auto link_token = get_link_token();
   if (link_token) {
@@ -147,6 +171,13 @@ void NetQueryDelayer::tear_down() {
     query_slot.query_->set_error(Global::request_aborted_error());
     G()->net_query_dispatcher().dispatch(std::move(query_slot.query_));
   });
+  for (auto &it : held_queries_) {
+    for (auto &query : it.second) {
+      query->set_error(Global::request_aborted_error());
+      G()->net_query_dispatcher().dispatch(std::move(query));
+    }
+  }
+  held_queries_.clear();
   parent_.reset();
 }
 

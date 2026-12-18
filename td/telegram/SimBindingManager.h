@@ -82,7 +82,6 @@ class SimBindingManager final : public Actor {
 
   SimBindingState state_;
   bool is_reloading_ = false;
-  bool need_get_difference_ = false;
   double next_reload_time_ = 0.0;
 };
 

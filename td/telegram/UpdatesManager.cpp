@@ -1332,11 +1332,6 @@ void UpdatesManager::on_failed_get_updates_state(Status &&error) {
   if (G()->close_flag() || !td_->auth_manager_->is_authorized()) {
     return;
   }
-  if (error.message() == Slice("SIM_BIND_REQUIRED")) {
-    // will be retried after the SIM card is verified
-    running_get_difference_ = false;
-    return;
-  }
   if (error.code() != 401) {
     LOG(ERROR) << "Receive updates.getState error: " << error;
   }
@@ -1347,11 +1342,6 @@ void UpdatesManager::on_failed_get_updates_state(Status &&error) {
 
 void UpdatesManager::on_failed_get_difference(Status &&error) {
   if (G()->close_flag() || !td_->auth_manager_->is_authorized()) {
-    return;
-  }
-  if (error.message() == Slice("SIM_BIND_REQUIRED")) {
-    // will be retried after the SIM card is verified
-    running_get_difference_ = false;
     return;
   }
   if (error.code() != 401) {

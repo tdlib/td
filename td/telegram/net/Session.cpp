@@ -18,6 +18,7 @@
 #include "td/telegram/StateManager.h"
 #include "td/telegram/telegram_api.h"
 #include "td/telegram/UniqueId.h"
+#include "td/telegram/UserManager.h"
 
 #include "td/mtproto/DhCallback.h"
 #include "td/mtproto/Handshake.h"
@@ -978,6 +979,9 @@ void Session::on_message_result_error(mtproto::MessageId message_id, int error_c
         on_session_failed(Status::OK());
       }
     }
+  }
+  if (error_code == 420 && message == "FROZEN_METHOD_INVALID") {
+    send_closure(G()->user_manager(), &UserManager::on_frozen_method_invalid_error);
   }
   if (error_code == 400 && (message == "CONNECTION_NOT_INITED" || message == "CONNECTION_LAYER_INVALID")) {
     LOG(WARNING) << "Receive " << message;
