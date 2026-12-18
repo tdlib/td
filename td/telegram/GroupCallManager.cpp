@@ -6796,7 +6796,7 @@ void GroupCallManager::set_group_call_participant_is_speaking(
   }
 
   if (is_speaking) {
-    on_user_speaking_in_group_call(group_call_id, dialog_id, date, false, is_recursive);
+    on_user_speaking_in_group_call(group_call_id, dialog_id, false, date, is_recursive);
   }
 
   if (group_call->audio_source == audio_source && group_call->is_speaking != is_speaking) {
