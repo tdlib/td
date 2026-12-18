@@ -5674,12 +5674,12 @@ void MessagesManager::process_pts_update(tl_object_ptr<telegram_api::Update> &&u
     case telegram_api::updateReadHistoryInbox::ID: {
       auto update = move_tl_object_as<telegram_api::updateReadHistoryInbox>(update_ptr);
       LOG(INFO) << "Process updateReadHistoryInbox";
+      DialogId dialog_id(update->peer_);
+      on_update_dialog_folder_id(dialog_id, FolderId(update->folder_id_));
       if (G()->get_option_boolean("ignore_server_deletes_and_reads", false)) {
         break;
       }
-      DialogId dialog_id(update->peer_);
       auto last_read_inbox_message_id = MessageId(ServerMessageId(update->max_id_));
-      on_update_dialog_folder_id(dialog_id, FolderId(update->folder_id_));
       if (update->top_msg_id_ != 0) {
         td_->forum_topic_manager_->on_update_forum_topic_unread(
             dialog_id, ForumTopicId(update->top_msg_id_), MessageId(), last_read_inbox_message_id, MessageId(), -1);
@@ -13780,9 +13780,7 @@ void MessagesManager::on_message_deleted(Dialog *d, Message *m, bool is_permanen
     case DialogType::User:
     case DialogType::Chat:
       if (m->message_id.is_server()) {
-        if (!G()->get_option_boolean("ignore_server_deletes_and_reads", false)) {
-          message_id_to_dialog_id_.erase(m->message_id);
-        }
+        message_id_to_dialog_id_.erase(m->message_id);
       }
       break;
     case DialogType::Channel:

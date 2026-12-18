@@ -631,6 +631,9 @@ FileId DocumentsManager::on_get_document(unique_ptr<GeneralDocument> new_documen
   auto &d = documents_[new_document->file_id];
   auto disable_minithumbnails = G()->get_option_boolean("disable_minithumbnails");
   if (d == nullptr) {
+    if (disable_minithumbnails) {
+      new_document->minithumbnail.clear();
+    }
     d = std::move(new_document);
   } else if (replace) {
     CHECK(d->file_id == new_document->file_id);

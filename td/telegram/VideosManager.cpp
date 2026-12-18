@@ -125,6 +125,9 @@ FileId VideosManager::on_get_video(unique_ptr<Video> new_video, bool replace) {
   auto &v = videos_[file_id];
   auto disable_minithumbnails = G()->get_option_boolean("disable_minithumbnails");
   if (v == nullptr) {
+    if (disable_minithumbnails) {
+      new_video->minithumbnail.clear();
+    }
     v = std::move(new_video);
   } else if (replace) {
     CHECK(v->file_id == new_video->file_id);
