@@ -5813,7 +5813,8 @@ void MessageQueryManager::read_all_dialog_poll_votes_on_server(DialogId dialog_i
                                                           Promise<AffectedHistory> &&query_promise) {
     td->create_handler<ReadPollVotesQuery>(std::move(query_promise))->send(dialog_id, forum_topic_id);
   };
-  run_affected_history_query_until_complete(dialog_id, std::move(query), false,
+  // only the topic and messages in memory were updated locally, so the updates about affected messages are needed
+  run_affected_history_query_until_complete(dialog_id, std::move(query), forum_topic_id.is_valid(),
                                             get_erase_log_event_promise(log_event_id, std::move(promise)));
 }
 
