@@ -878,7 +878,8 @@ CommunityManager::CommunityDialog::CommunityDialog(const telegram_api::object_pt
 }
 
 void CommunityManager::CommunityDialog::add_dependencies(Dependencies &dependencies) const {
-  dependencies.add_dialog_and_dependencies(dialog_id_);
+  // must not depend on the chat itself, because message database can be disabled
+  dependencies.add_dialog_dependencies(dialog_id_);
 }
 
 td_api::object_ptr<td_api::communityChat> CommunityManager::CommunityDialog::get_community_chat_object(
@@ -1676,6 +1677,9 @@ void CommunityManager::on_load_community_full_from_database(CommunityId communit
     communities_full_.erase(community_id);
     G()->td_db()->get_sqlite_pmc()->erase(get_community_full_database_key(community_id), Auto());
     return;
+  }
+  for (auto &dialog : community_full->dialogs) {
+    td_->dialog_manager_->force_create_dialog(dialog.get_dialog_id(), source, true);
   }
 
   Community *c = get_community(community_id);
