@@ -4245,8 +4245,6 @@ class CliClient final : public Actor {
         action = td_api::make_object<td_api::newsfeedActionOpenMedia>(td_api::make_object<td_api::fileTypeVideo>());
       } else if (action_type == "md") {
         action = td_api::make_object<td_api::newsfeedActionOpenMedia>(td_api::make_object<td_api::fileTypeDocument>());
-      } else if (action_type == "h") {
-        action = td_api::make_object<td_api::newsfeedActionHideChat>();
       } else if (action_type == "oc") {
         action = td_api::make_object<td_api::newsfeedActionOpenChat>();
       } else if (action_type == "iv") {

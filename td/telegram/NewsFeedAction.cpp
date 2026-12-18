@@ -46,8 +46,6 @@ Result<NewsFeedAction> NewsFeedAction::get_news_feed_action(const td_api::object
           return Status::Error(400, "Unsupported file type specified");
       }
     }
-    case td_api::newsfeedActionHideChat::ID:
-      return NewsFeedAction(Type::HideChat, Slice());
     case td_api::newsfeedActionOpenChat::ID:
       return NewsFeedAction(Type::OpenChat, Slice());
     case td_api::newsfeedActionOpenMessage::ID:
@@ -69,8 +67,6 @@ Slice NewsFeedAction::get_action() const {
       return Slice("open_link");
     case Type::OpenMedia:
       return Slice("open_media");
-    case Type::HideChat:
-      return Slice("hide_channel");
     case Type::OpenChat:
       return Slice("open_channel");
     case Type::OpenMessage:

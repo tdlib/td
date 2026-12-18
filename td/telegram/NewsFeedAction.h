@@ -16,7 +16,7 @@
 namespace td {
 
 class NewsFeedAction {
-  enum class Type : int32 { Share, CopyLink, OpenLink, OpenMedia, HideChat, OpenChat, OpenMessage, OpenInstantView };
+  enum class Type : int32 { Share, CopyLink, OpenLink, OpenMedia, OpenChat, OpenMessage, OpenInstantView };
   Type type_ = Type::Share;
   Slice kind_;
 
@@ -29,7 +29,7 @@ class NewsFeedAction {
   static Result<NewsFeedAction> get_news_feed_action(const td_api::object_ptr<td_api::NewsfeedAction> &action);
 
   bool is_chat_action() const {
-    return type_ == Type::HideChat || type_ == Type::OpenChat;
+    return type_ == Type::OpenChat;
   }
 
   Slice get_action() const;

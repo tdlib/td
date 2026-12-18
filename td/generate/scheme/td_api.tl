@@ -4166,9 +4166,6 @@ newsfeedActionOpenLink is_in_app:Bool = NewsfeedAction;
 //@file_type Type of the opened file; must be one of fileTypeAnimation, fileTypeAudio, fileTypeDocument, fileTypePhoto, fileTypeVideo, fileTypeVideoNote, or fileTypeVoiceNote
 newsfeedActionOpenMedia file_type:FileType = NewsfeedAction;
 
-//@description The chat was hidden in the newsfeed
-newsfeedActionHideChat = NewsfeedAction;
-
 //@description The chat was opened from the newsfeed
 newsfeedActionOpenChat = NewsfeedAction;
 
@@ -13692,12 +13689,13 @@ getNewsfeedHiddenChats query:string offset:string limit:int32 = NewsfeedHiddenCh
 
 //@description Changes whether a channel chat is hidden from the recommended newsfeed, including search results. The newsfeed returned by getNewsfeed isn't affected
 //@chat_id Chat identifier of the channel
-//@is_hidden Pass true to hide the chat; pass false to unhide the chat. Messages from an unhidden chat may not appear in the recommended newsfeed immediately
+//@is_hidden Pass true to hide the chat; pass false to unhide the chat. Messages from an unhidden chat may not appear in the recommended newsfeed immediately.
+//-There can be up to 1000 hidden chats
 setNewsfeedChatIsHidden chat_id:int53 is_hidden:Bool = Ok;
 
 //@description Extracts texts or captions of the given messages from channel chats and translates them to the given language. Returns translated texts in the same order;
 //-an empty text is returned for unavailable messages and messages without text. Use the method to translate messages from the recommended newsfeed
-//@message_full_ids Identifiers of the messages to translate; up to 20 messages. The messages can belong to different chats
+//@message_full_ids Identifiers of the messages to translate; up to 20 messages with up to 32000 characters in total. The messages can belong to different chats
 //@to_language_code Language code of the language to which the messages are translated. See translateText.to_language_code for the list of supported values
 translateNewsfeedMessages message_full_ids:vector<messageFullId> to_language_code:string = FormattedTexts;
 
@@ -13709,7 +13707,7 @@ setNewsfeedMessageInterest chat_id:int53 message_id:int53 is_interesting:Bool = 
 
 //@description Informs TDLib about an action with a message or a chat from the newsfeed that can't be observed by the server
 //@chat_id Identifier of the channel chat
-//@message_id Identifier of the message; pass 0 for newsfeedActionHideChat and newsfeedActionOpenChat if the action isn't related to a message
+//@message_id Identifier of the message; pass 0 for newsfeedActionOpenChat if the action isn't related to a message
 //@action The action
 //@duration_ms Duration of the action, in milliseconds; for example, the time before returning to the app after a link was opened or the duration of media viewing; 0 if unknown
 //@source Source of the action; pass null if unknown
