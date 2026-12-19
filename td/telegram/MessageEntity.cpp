@@ -716,7 +716,7 @@ static vector<Slice> match_tg_urls(Slice str) {
       } else if (ptr - begin >= 7 && to_lower(ptr[-7]) == 't' && to_lower(ptr[-6]) == 'o' && to_lower(ptr[-5]) == 'n' &&
                  to_lower(ptr[-4]) == 's' && to_lower(ptr[-3]) == 'i' && to_lower(ptr[-2]) == 't' &&
                  to_lower(ptr[-1]) == 'e') {
-        url_begin = ptr - 3;
+        url_begin = ptr - 7;
       }
     }
     if (url_begin == nullptr) {

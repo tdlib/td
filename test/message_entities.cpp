@@ -342,6 +342,10 @@ TEST(MessageEntities, tg_url) {
   check_tg_url("tg://a", {"tg://a"});
   check_tg_url("a", {});
   check_tg_url("stg://a", {"tg://a"});
+  check_tg_url("tonsite://a", {"tonsite://a"});
+  check_tg_url("atonsite://a", {"tonsite://a"});
+  check_tg_url("TonSite://abc/def?g=h#i", {"TonSite://abc/def?g=h#i"});
+  check_tg_url("site://a tonsit://a onsite://a", {});
   check_tg_url("asd  asdas das ton:asd tg:test ton://resolve tg://resolve TON://_-RESOLVE_- TG://-_RESOLVE-_",
                {"ton://resolve", "tg://resolve", "TON://_-RESOLVE_-", "TG://-_RESOLVE-_"});
   check_tg_url("tg:test/", {});
