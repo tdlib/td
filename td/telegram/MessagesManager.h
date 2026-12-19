@@ -877,6 +877,10 @@ class MessagesManager final : public Actor {
                                                            const vector<MessageFullId> &message_full_ids,
                                                            bool skip_not_found, const char *source);
 
+  static td_api::object_ptr<td_api::messages> get_messages_object(int32 total_count,
+                                                                  vector<tl_object_ptr<td_api::message>> &&messages,
+                                                                  bool skip_not_found);
+
   void process_pts_update(tl_object_ptr<telegram_api::Update> &&update_ptr);
 
   void skip_old_pending_pts_update(tl_object_ptr<telegram_api::Update> &&update, int32 new_pts, int32 old_pts,
@@ -2597,10 +2601,6 @@ class MessagesManager final : public Actor {
 
   td_api::object_ptr<td_api::message> get_message_object(DialogId dialog_id, const Message *m,
                                                          const char *source) const;
-
-  static td_api::object_ptr<td_api::messages> get_messages_object(int32 total_count,
-                                                                  vector<tl_object_ptr<td_api::message>> &&messages,
-                                                                  bool skip_not_found);
 
   td_api::object_ptr<td_api::updateActiveLiveLocationMessages> get_update_active_live_location_messages_object() const;
 
