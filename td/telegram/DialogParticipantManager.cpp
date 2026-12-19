@@ -2397,6 +2397,14 @@ void DialogParticipantManager::set_dialog_participant_rank(DialogId dialog_id, U
       return promise.set_error(400, "Chat member tag can't be changed in private chats");
     case DialogType::Chat:
     case DialogType::Channel: {
+      if (td_->dialog_manager_->is_broadcast_channel(dialog_id)) {
+        return promise.set_error(400, "Chat member tag can't be changed in channels");
+      }
+      if (user_id != td_->user_manager_->get_my_id() &&
+          !td_->dialog_manager_->get_dialog_permissions(dialog_id).can_manage_ranks()) {
+        return promise.set_error(400, "Not enough rights to change tags of other members");
+      }
+      rank = strip_empty_characters(std::move(rank), 16);
       const auto *administrator = get_dialog_administrator(dialog_id, user_id);
       if (administrator != nullptr && administrator->get_rank() != rank) {
         auto old_rank = administrator->get_rank();
