@@ -2191,7 +2191,7 @@ starTransactionTypeBotPaidMediaPurchase user_id:int53 media:vector<PaidMedia> = 
 //@media The bought media
 //@payload Bot-provided payload
 //@affiliate Information about the affiliate that received commission from the transaction; may be null if none
-starTransactionTypeBotPaidMediaSale user_id:int53 media:vector<PaidMedia> payload:string affiliate:affiliateInfo = StarTransactionType;
+starTransactionTypeBotPaidMediaSale user_id:int53 media:vector<PaidMedia> payload:bytes affiliate:affiliateInfo = StarTransactionType;
 
 //@description The transaction is a purchase of paid media from a channel by the current user; relevant for regular users only
 //@chat_id Identifier of the channel chat that sent the paid media
