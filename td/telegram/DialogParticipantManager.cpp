@@ -2779,11 +2779,19 @@ void DialogParticipantManager::add_channel_participant(
     join_channel(channel_id, false,
                  [promise = std::move(promise)](Result<td_api::object_ptr<td_api::ChatJoinResult>> result) mutable {
                    if (result.is_error()) {
-                     promise.set_error(result.move_as_error());
-                   } else if (result.ok()->get_id() != td_api::chatJoinResultSuccess::ID) {
-                     promise.set_error(400, "INVITE_REQUEST_SENT");
-                   } else {
-                     promise.set_value(MissingInvitees().get_failed_to_add_members_object(nullptr));
+                     return promise.set_error(result.move_as_error());
+                   }
+                   switch (result.ok()->get_id()) {
+                     case td_api::chatJoinResultSuccess::ID:
+                       return promise.set_value(MissingInvitees().get_failed_to_add_members_object(nullptr));
+                     case td_api::chatJoinResultRequestSent::ID:
+                       return promise.set_error(400, "INVITE_REQUEST_SENT");
+                     case td_api::chatJoinResultGuardBotApprovalRequired::ID:
+                       return promise.set_error(400, "Guard bot approval is required; use joinChat instead");
+                     case td_api::chatJoinResultDeclined::ID:
+                       return promise.set_error(400, "INVITE_REQUEST_DECLINED");
+                     default:
+                       UNREACHABLE();
                    }
                  });
     return;
