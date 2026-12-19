@@ -237,6 +237,7 @@ bool Td::is_preauthentication_request(int32 id) {
     case td_api::resetNetworkStatistics::ID:
     case td_api::setApplicationVerificationToken::ID:
     case td_api::getCountries::ID:
+    case td_api::getCountry::ID:
     case td_api::getCountryCode::ID:
     case td_api::getPhoneNumberInfo::ID:
     case td_api::getDeepLinkInfo::ID:
