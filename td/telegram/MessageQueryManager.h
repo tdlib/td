@@ -406,6 +406,8 @@ class MessageQueryManager final : public Actor {
 
   static constexpr int32 MAX_DATABASE_MESSAGE_DELETION_BATCH_SIZE = 100;
 
+  static constexpr int32 MAX_TIME_IN_VIEW_MS = 1000000000;
+
   // deletion of messages sent by sender_dialog_id_ or of all messages if sender_dialog_id_ is invalid
   struct DatabaseMessageDeletionKey {
     DialogId dialog_id_;

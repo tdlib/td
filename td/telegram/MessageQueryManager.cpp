@@ -4231,9 +4231,9 @@ void MessageQueryManager::send_message_view_metrics(DialogId dialog_id, MessageI
                                                     Promise<Unit> &&promise) {
   TRY_STATUS_PROMISE(promise, td_->dialog_manager_->check_dialog_access(dialog_id, true, AccessRights::Read,
                                                                         "send_message_view_metrics"));
-  if (time_in_view_ms < 0 || time_in_view_ms > 1000000000 || active_time_in_view_ms < 0 ||
-      active_time_in_view_ms > 1000000000 || height_to_viewport_ratio_per_mille < 0 || seen_range_ratio_per_mille < 0 ||
-      seen_range_ratio_per_mille > 1000) {
+  if (time_in_view_ms < 0 || time_in_view_ms > MAX_TIME_IN_VIEW_MS || active_time_in_view_ms < 0 ||
+      active_time_in_view_ms > time_in_view_ms || height_to_viewport_ratio_per_mille < 0 ||
+      seen_range_ratio_per_mille < 0 || seen_range_ratio_per_mille > 1000) {
     return promise.set_error(400, "Invalid metrics specified");
   }
   TRY_STATUS_PROMISE(promise, NewsFeedManager::check_news_feed_recommendation(recommendation));
@@ -4297,8 +4297,12 @@ void MessageQueryManager::send_message_view_metrics_timeout(DialogId dialog_id) 
       continue;
     }
     auto &metric = *metric_it;
-    metric.time_in_view_ms_ += input_metric.time_in_view_ms_;
-    metric.active_time_in_view_ms_ += input_metric.active_time_in_view_ms_;
+    auto add_time = [](int32 &time, int32 added_time) {
+      // both times are at most MAX_TIME_IN_VIEW_MS, so the sum fits in int32
+      time = min(time + added_time, MAX_TIME_IN_VIEW_MS);
+    };
+    add_time(metric.time_in_view_ms_, input_metric.time_in_view_ms_);
+    add_time(metric.active_time_in_view_ms_, input_metric.active_time_in_view_ms_);
     metric.height_to_viewport_ratio_per_mille_ =
         max(metric.height_to_viewport_ratio_per_mille_, input_metric.height_to_viewport_ratio_per_mille_);
     metric.seen_range_ratio_per_mille_ =
