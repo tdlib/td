@@ -1451,12 +1451,13 @@ void CommunityManager::on_get_community(telegram_api::community &community, cons
   }();
   Community *c = add_community(community_id, "on_get_community");
   if (c->access_hash != access_hash && (!is_min || c->access_hash == 0)) {
-    c->access_hash = access_hash;
     if (access_hash == 0 || c->access_hash == 0) {
+      // have_access has changed
       c->is_changed = true;
     } else {
       c->need_save_to_database = true;
     }
+    c->access_hash = access_hash;
   }
   if (c->date != community.date_ && (!is_min || c->date == 0)) {
     c->date = community.date_;
@@ -1506,12 +1507,13 @@ void CommunityManager::on_get_community_forbidden(telegram_api::communityForbidd
   auto access_hash = community.access_hash_;
   Community *c = add_community(community_id, "on_get_community_forbidden");
   if (c->access_hash != access_hash) {
-    c->access_hash = access_hash;
     if (access_hash == 0 || c->access_hash == 0) {
+      // have_access has changed
       c->is_changed = true;
     } else {
       c->need_save_to_database = true;
     }
+    c->access_hash = access_hash;
   }
   if (c->date != 0) {
     c->date = 0;
