@@ -3366,7 +3366,37 @@ void StarGiftManager::buy_gift_upgrade(DialogId dialog_id, const string &prepaid
 void StarGiftManager::craft_gift(const vector<StarGiftId> &star_gift_ids,
                                  Promise<td_api::object_ptr<td_api::CraftGiftResult>> &&promise) {
   TRY_STATUS_PROMISE(promise, check_star_gift_ids(star_gift_ids, td_->dialog_manager_->get_my_dialog_id()));
-  td_->create_handler<CraftStarGiftQuery>(std::move(promise))->send(star_gift_ids);
+  auto query_promise = PromiseCreator::lambda(
+      [actor_id = actor_id(this), used_gift_count = narrow_cast<int32>(star_gift_ids.size()),
+       promise = std::move(promise)](Result<td_api::object_ptr<td_api::CraftGiftResult>> &&result) mutable {
+        if (result.is_error()) {
+          return promise.set_error(result.move_as_error());
+        }
+        send_closure(actor_id, &StarGiftManager::on_gift_crafted, used_gift_count, result.move_as_ok(),
+                     std::move(promise));
+      });
+  td_->create_handler<CraftStarGiftQuery>(std::move(query_promise))->send(star_gift_ids);
+}
+
+void StarGiftManager::on_gift_crafted(int32 used_gift_count, td_api::object_ptr<td_api::CraftGiftResult> &&result,
+                                      Promise<td_api::object_ptr<td_api::CraftGiftResult>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
+  CHECK(result != nullptr);
+  switch (result->get_id()) {
+    case td_api::craftGiftResultSuccess::ID:
+      // the used gifts are lost, but the crafted gift is received
+      td_->user_manager_->on_update_my_gift_count(1 - used_gift_count);
+      break;
+    case td_api::craftGiftResultFail::ID:
+      td_->user_manager_->on_update_my_gift_count(-used_gift_count);
+      break;
+    case td_api::craftGiftResultTooEarly::ID:
+    case td_api::craftGiftResultInvalidGift::ID:
+      break;
+    default:
+      UNREACHABLE();
+  }
+  promise.set_value(std::move(result));
 }
 
 void StarGiftManager::transfer_gift(BusinessConnectionId business_connection_id, StarGiftId star_gift_id,

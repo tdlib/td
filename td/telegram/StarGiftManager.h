@@ -246,6 +246,9 @@ class StarGiftManager final : public Actor {
 
   void on_dialog_gift_transferred(DialogId from_dialog_id, DialogId to_dialog_id, Promise<Unit> &&promise);
 
+  void on_gift_crafted(int32 used_gift_count, td_api::object_ptr<td_api::CraftGiftResult> &&result,
+                       Promise<td_api::object_ptr<td_api::CraftGiftResult>> &&promise);
+
   static td_api::object_ptr<td_api::tonWalletMessage> get_ton_wallet_message_object(
       telegram_api::object_ptr<telegram_api::payments_starGiftOnchainOfferTxMessage> &&message);
 
