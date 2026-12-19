@@ -3173,7 +3173,7 @@ Slice ChatManager::get_channel_first_username(ChannelId channel_id) const {
 Slice ChatManager::get_channel_editable_username(ChannelId channel_id) const {
   auto c = get_channel(channel_id);
   if (c == nullptr) {
-    return string();
+    return Slice();
   }
   return c->usernames.get_editable_username();
 }
