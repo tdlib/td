@@ -1239,6 +1239,7 @@ void ThemeManager::on_get_profile_accent_colors(
 
 void ThemeManager::get_unique_gift_chat_themes(const string &offset, int32 limit,
                                                Promise<td_api::object_ptr<td_api::giftChatThemes>> &&promise) {
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   td_->create_handler<GetUniqueGiftChatThemesQuery>(std::move(promise))->send(offset, limit);
 }
 

@@ -7,6 +7,7 @@
 #include "td/telegram/HashtagHints.h"
 
 #include "td/telegram/Global.h"
+#include "td/telegram/misc.h"
 #include "td/telegram/TdDb.h"
 
 #include "td/db/SqliteKeyValueAsync.h"
@@ -69,6 +70,7 @@ void HashtagHints::clear(Promise<Unit> promise) {
 }
 
 void HashtagHints::query(const string &prefix, int32 limit, Promise<vector<string>> promise) {
+  TRY_STATUS_PROMISE(promise, check_limit(limit, true));
   if (!sync_with_db_) {
     promise.set_value(vector<string>());
     return;

@@ -2068,6 +2068,7 @@ void TonWalletManager::on_get_wallet_state(Result<Unit> &&result) {
 void TonWalletManager::get_ton_wallet_transactions(
     const string &offset, int32 limit, td_api::object_ptr<td_api::TransactionDirection> &&direction,
     Promise<td_api::object_ptr<td_api::tonWalletTransactions>> &&promise) {
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   td_->user_manager_->get_me(
       PromiseCreator::lambda([actor_id = actor_id(this), offset, limit, direction = std::move(direction),
                               promise = std::move(promise)](Unit) mutable {
@@ -2177,7 +2178,7 @@ void TonWalletManager::get_ton_wallet_stake_transaction(
     int64 amount, bool stake_all, Promise<td_api::object_ptr<td_api::tonWalletStakingTransaction>> &&promise) {
   if (stake_all) {
     amount = 0;
-  } else if (amount <= 0) {
+  } else if (amount <= 1000000000) {
     return promise.set_error(400, "Invalid amount specified");
   }
   td_->create_handler<StakeWalletQuery>(std::move(promise))->send(amount, stake_all);

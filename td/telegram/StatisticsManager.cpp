@@ -823,6 +823,7 @@ void StatisticsManager::get_dialog_revenue_transactions(
     Promise<td_api::object_ptr<td_api::chatRevenueTransactions>> &&promise) {
   TRY_STATUS_PROMISE(promise, td_->dialog_manager_->check_dialog_access(dialog_id, false, AccessRights::Read,
                                                                         "get_dialog_revenue_transactions"));
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   td_->create_handler<GetTonRevenueTransactionsQuery>(std::move(promise))->send(dialog_id, offset, limit);
 }
 

@@ -4766,12 +4766,10 @@ void StickersManager::on_find_custom_emojis_fail(const string &emoji, Status &&e
 
 void StickersManager::get_premium_stickers(int32 limit, Promise<td_api::object_ptr<td_api::stickers>> &&promise) {
   TRY_STATUS_PROMISE(promise, G()->close_status());
+  TRY_STATUS_PROMISE(promise, check_limit(limit, true, MAX_FOUND_STICKERS, true));
 
   if (limit == 0) {
     return promise.set_value(get_stickers_object({}));
-  }
-  if (limit > MAX_FOUND_STICKERS) {
-    limit = MAX_FOUND_STICKERS;
   }
 
   MultiPromiseActorSafe mpas{"GetPremiumStickersMultiPromiseActor"};

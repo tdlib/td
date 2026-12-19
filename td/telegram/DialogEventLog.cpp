@@ -25,6 +25,7 @@
 #include "td/telegram/MessageSender.h"
 #include "td/telegram/MessagesManager.h"
 #include "td/telegram/MessageTtl.h"
+#include "td/telegram/misc.h"
 #include "td/telegram/PeerColor.h"
 #include "td/telegram/Photo.h"
 #include "td/telegram/StickersManager.h"
@@ -666,6 +667,7 @@ void get_dialog_event_log(Td *td, DialogId dialog_id, const string &query, int64
     return promise.set_error(400, "Not enough rights to get event log");
   }
 
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   TRY_RESULT_PROMISE(promise, input_users, td->user_manager_->get_input_users(user_ids));
   td->create_handler<GetChannelAdminLogQuery>(std::move(promise))
       ->send(channel_id, query, from_event_id, limit, get_input_channel_admin_log_events_filter(filters),
