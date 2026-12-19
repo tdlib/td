@@ -422,8 +422,6 @@ class Td final : public Actor {
 
   vector<std::pair<uint64, td_api::object_ptr<td_api::Function>>> pending_set_parameters_requests_;
 
-  vector<std::pair<uint64, td_api::object_ptr<td_api::Function>>> pending_init_requests_;
-
   template <class T>
   void complete_pending_preauthentication_requests(const T &func);
 

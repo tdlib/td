@@ -232,7 +232,6 @@ class NotificationSettingsManager final : public Actor {
 
   bool is_inited_ = false;
   bool are_saved_ringtones_loaded_ = false;
-  bool are_saved_ringtones_reloaded_ = false;
 
   ScopeNotificationSettings users_notification_settings_;
   ScopeNotificationSettings chats_notification_settings_;

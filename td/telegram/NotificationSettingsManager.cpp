@@ -1440,7 +1440,6 @@ void NotificationSettingsManager::reload_saved_ringtones(Promise<Unit> &&promise
   }
   reload_saved_ringtones_queries_.push_back(std::move(promise));
   if (reload_saved_ringtones_queries_.size() == 1) {
-    are_saved_ringtones_reloaded_ = true;
     auto query_promise = PromiseCreator::lambda(
         [actor_id = actor_id(this)](Result<telegram_api::object_ptr<telegram_api::account_SavedRingtones>> &&result) {
           send_closure(actor_id, &NotificationSettingsManager::on_reload_saved_ringtones, false, std::move(result));
@@ -1456,7 +1455,6 @@ void NotificationSettingsManager::repair_saved_ringtones(Promise<Unit> &&promise
 
   repair_saved_ringtones_queries_.push_back(std::move(promise));
   if (repair_saved_ringtones_queries_.size() == 1u) {
-    are_saved_ringtones_reloaded_ = true;
     auto query_promise = PromiseCreator::lambda(
         [actor_id = actor_id(this)](Result<telegram_api::object_ptr<telegram_api::account_SavedRingtones>> &&result) {
           send_closure(actor_id, &NotificationSettingsManager::on_reload_saved_ringtones, true, std::move(result));

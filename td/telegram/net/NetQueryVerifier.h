@@ -38,7 +38,6 @@ class NetQueryVerifier final : public Actor {
     enum class Type : int32 { Verification, Recaptcha };
     Type type_ = Type::Verification;
     string nonce_or_action_;
-    string recaptcha_key_id_;
   };
 
   FlatHashMap<int64, std::pair<NetQueryPtr, Query>> queries_;

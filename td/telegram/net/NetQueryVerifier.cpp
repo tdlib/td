@@ -76,7 +76,6 @@ void NetQueryVerifier::check_recaptcha(NetQueryPtr query, string action, string 
   Query verification_query;
   verification_query.type_ = Query::Type::Recaptcha;
   verification_query.nonce_or_action_ = action;
-  verification_query.recaptcha_key_id_ = recaptcha_key_id;
   queries_.emplace(query_id, std::make_pair(std::move(query), std::move(verification_query)));
 
   send_closure(
