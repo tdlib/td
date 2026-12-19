@@ -11694,7 +11694,7 @@ unique_ptr<MessageContent> get_action_message_content(Td *td, tl_object_ptr<tele
         }
       }
       if (shared_dialogs.size() > 1) {
-        for (auto shared_dialog : shared_dialogs) {
+        for (const auto &shared_dialog : shared_dialogs) {
           if (!shared_dialog.is_user()) {
             shared_dialogs.clear();
             break;

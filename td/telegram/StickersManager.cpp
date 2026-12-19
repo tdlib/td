@@ -2231,7 +2231,7 @@ td_api::object_ptr<td_api::emojis> StickersManager::get_sticker_emojis_object(co
       if (sticker_set != nullptr) {
         auto it = sticker_set->sticker_emojis_map_.find(sticker_id);
         if (it != sticker_set->sticker_emojis_map_.end()) {
-          for (auto emoji : it->second) {
+          for (const auto &emoji : it->second) {
             add_emoji(emoji);
           }
         }

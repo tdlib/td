@@ -1738,7 +1738,7 @@ void TonWalletManager::do_get_ton_wallet_secret_phrase_with_parts(
   TRY_STATUS_PROMISE(promise, G()->close_status());
   CHECK(!backup_holder_dcs_.dcs_.empty());
   auto query_id = ++current_get_secret_phrase_query_id_;
-  for (auto dc : backup_holder_dcs_.dcs_) {
+  for (const auto &dc : backup_holder_dcs_.dcs_) {
     auto r_private_key_id = tde2e_api::key_generate_temporary_private_key();
     if (r_private_key_id.is_error()) {
       return promise.set_error(400, "Failed to generate encryption key");
