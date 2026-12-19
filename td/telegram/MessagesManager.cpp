@@ -15656,7 +15656,7 @@ Result<std::pair<string, bool>> MessagesManager::get_message_link(MessageFullId 
     return Status::Error(400, "Invalid checklist task identifier specified");
   }
   if (!poll_option_id.empty() && m->content->get_type() != MessageContentType::Poll) {
-    return Status::Error(400, "Message isn't a poll");
+    return Status::Error(400, "Message is not a poll");
   }
   if (!check_utf8(poll_option_id)) {
     return Status::Error(400, "Invalid poll option identifier specified");

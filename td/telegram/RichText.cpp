@@ -451,7 +451,7 @@ Result<RichText> RichText::get_rich_text(const Td *td, td_api::object_ptr<td_api
       break;
     }
     case td_api::richTextIcon::ID:
-      return Status::Error(400, "Block is not allowed");
+      return Status::Error(400, "Rich text icon is not allowed");
     case td_api::richTextMathematicalExpression::ID: {
       auto text = td_api::move_object_as<td_api::richTextMathematicalExpression>(rich_text);
       if (!clean_input_string(text->expression_)) {
@@ -535,7 +535,7 @@ Result<RichText> RichText::get_rich_text(const Td *td, td_api::object_ptr<td_api
       break;
     }
     case td_api::richTextDiff::ID:
-      return Status::Error(400, "Block is not allowed");
+      return Status::Error(400, "Rich text diff is not allowed");
     default:
       UNREACHABLE();
       break;

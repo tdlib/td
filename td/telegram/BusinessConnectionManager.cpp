@@ -1744,7 +1744,7 @@ void BusinessConnectionManager::edit_business_message_text(
   int32 new_message_content_type = input_message_content->get_id();
   if (new_message_content_type != td_api::inputMessageText::ID &&
       new_message_content_type != td_api::inputMessageRichMessage::ID) {
-    return promise.set_error(400, "Input message content type must be InputMessageText or inputMessageRichMessage");
+    return promise.set_error(400, "Input message content type must be inputMessageText or inputMessageRichMessage");
   }
 
   auto is_bot = td_->auth_manager_->is_bot();

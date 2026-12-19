@@ -5836,7 +5836,7 @@ Result<unique_ptr<MessageContent>> get_input_poll_media(DialogId dialog_id,
   if (input_poll_media_id == td_api::inputPollMediaLink::ID) {
     auto content = td_api::move_object_as<td_api::inputPollMediaLink>(input_poll_media);
     if (!for_option) {
-      return Status::Error(400, "Invalid poll option media content specified");
+      return Status::Error(400, "Invalid poll media content specified");
     }
     if (!clean_input_string(content->url_)) {
       return Status::Error(400, "Poll option link must be encoded in UTF-8");

@@ -5740,7 +5740,7 @@ void GroupCallManager::toggle_group_call_are_messages_enabled(GroupCallId group_
     return;
   }
   if (!group_call->is_active || !group_call->can_be_managed || !group_call->allowed_toggle_are_messages_enabled) {
-    return promise.set_error(400, "Can't change are_messages_enabled setting");
+    return promise.set_error(400, "Can't change are_messages_allowed setting");
   }
 
   if (are_messages_enabled == get_group_call_are_messages_enabled(group_call)) {

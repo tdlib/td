@@ -1907,7 +1907,7 @@ void TonWalletManager::enable_ton_wallet_backup(const string &secret_phrase,
   }
   for (auto c : secret_phrase) {
     if (!is_alpha(c) && c != ' ') {
-      return promise.set_error(400, "Receive invalid secret phrase");
+      return promise.set_error(400, "Invalid secret phrase specified");
     }
   }
 

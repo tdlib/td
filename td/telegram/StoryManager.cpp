@@ -2680,7 +2680,7 @@ void StoryManager::load_active_stories(StoryListId story_list_id, Promise<Unit> 
   }
   auto &story_list = get_story_list(story_list_id);
   if (story_list.list_last_story_date_ == MAX_DIALOG_DATE) {
-    return promise.set_error(404, "Not found");
+    return promise.set_error(404, "Not Found");
   }
 
   if (story_list.database_has_more_) {
@@ -2714,7 +2714,7 @@ void StoryManager::load_active_stories(StoryListId story_list_id, Promise<Unit> 
       }
       update_story_list_sent_total_count(story_list_id, story_list, "load_active_stories");
     }
-    return promise.set_error(404, "Not found");
+    return promise.set_error(404, "Not Found");
   }
 
   load_active_stories_from_server(story_list_id, story_list, !story_list.state_.empty(), std::move(promise));
