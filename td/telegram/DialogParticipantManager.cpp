@@ -1362,6 +1362,12 @@ void DialogParticipantManager::get_dialog_join_requests(
 void DialogParticipantManager::set_join_chat_result(int64 query_id,
                                                     const td_api::object_ptr<td_api::ChatJoinRequestResult> &result,
                                                     const string &url, Promise<Unit> &&promise) {
+  if (result != nullptr && !url.empty()) {
+    return promise.set_error(400, "Result must be empty if URL is specified");
+  }
+  if (result == nullptr && url.empty()) {
+    return promise.set_error(400, "Result or URL must be specified");
+  }
   td_->create_handler<SetJoinChatResultsQuery>(std::move(promise))->send(query_id, JoinChatBotResult(result), url);
 }
 
