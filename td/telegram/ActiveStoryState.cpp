@@ -27,6 +27,9 @@ td_api::object_ptr<td_api::ActiveStoryState> ActiveStoryState::get_active_story_
 }
 
 bool operator==(const ActiveStoryState &lhs, const ActiveStoryState &rhs) {
+  if (lhs.max_active_story_id_.is_server() != rhs.max_active_story_id_.is_server()) {
+    return false;
+  }
   if (lhs.has_live_story_ != rhs.has_live_story_) {
     return false;
   }
