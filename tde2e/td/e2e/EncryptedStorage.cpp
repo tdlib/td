@@ -140,11 +140,11 @@ bool reduce(std::optional<api::Entry<T>> &a, const std::optional<api::Entry<T>> 
 
 bool reduce(Update &a, const Update &b) {
   bool changed = false;
-  changed = reduce(a.o_user_id, b.o_user_id);
-  changed = reduce(a.o_name, b.o_name);
-  changed = reduce(a.o_phone_number, b.o_phone_number);
-  changed = reduce(a.o_emoji_nonces, b.o_emoji_nonces);
-  changed = reduce(a.o_contact_state, b.o_contact_state);
+  changed |= reduce(a.o_user_id, b.o_user_id);
+  changed |= reduce(a.o_name, b.o_name);
+  changed |= reduce(a.o_phone_number, b.o_phone_number);
+  changed |= reduce(a.o_emoji_nonces, b.o_emoji_nonces);
+  changed |= reduce(a.o_contact_state, b.o_contact_state);
   return changed;
 }
 
