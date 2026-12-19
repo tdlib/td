@@ -12802,7 +12802,7 @@ updateNewBotProfileWidgetQuery id:int64 sender_user_id:int53 query_type:WidgetQu
 //@sender_user_id Identifier of the user who sent the query
 //@invoice_payload Invoice payload
 //@shipping_address User shipping address
-updateNewShippingQuery id:int64 sender_user_id:int53 invoice_payload:string shipping_address:address = Update;
+updateNewShippingQuery id:int64 sender_user_id:int53 invoice_payload:bytes shipping_address:address = Update;
 
 //@description A new incoming pre-checkout query; for bots only. Contains full information about a checkout
 //@id Unique query identifier
