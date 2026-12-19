@@ -3751,6 +3751,15 @@ void StarGiftManager::withdraw_star_gift(StarGiftId star_gift_id, bool keep_on_p
   if (!temp_password_state.has_temp_password) {
     return promise.set_error(400, "Temporary password required to mint the gift");
   }
+  if (!keep_on_profile) {
+    promise = PromiseCreator::lambda([actor_id = actor_id(this), dialog_id = star_gift_id.get_dialog_id(td_),
+                                      promise = std::move(promise)](Result<Unit> &&result) mutable {
+      if (result.is_error()) {
+        return promise.set_error(result.move_as_error());
+      }
+      send_closure(actor_id, &StarGiftManager::on_dialog_gift_transferred, dialog_id, DialogId(), std::move(promise));
+    });
+  }
   td_->create_handler<WithdrawStarGiftQuery>(std::move(promise))
       ->send(star_gift_id, keep_on_profile, temp_password_state.temp_password);
 }
