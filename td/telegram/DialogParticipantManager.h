@@ -289,7 +289,10 @@ class DialogParticipantManager final : public Actor {
                                                 const DialogParticipantStatus &new_status,
                                                 const DialogParticipantStatus &old_status);
 
-  void speculative_update_dialog_administrator_rank(DialogId dialog_id, UserId user_id, const string &new_rank);
+  const DialogAdministrator *get_dialog_administrator(DialogId dialog_id, UserId user_id) const;
+
+  void speculative_update_dialog_administrator_rank(DialogId dialog_id, UserId user_id, const string &old_rank,
+                                                    const string &new_rank);
 
   void update_channel_participant_status_cache(ChannelId channel_id, DialogId participant_dialog_id,
                                                DialogParticipantStatus &&dialog_participant_status);

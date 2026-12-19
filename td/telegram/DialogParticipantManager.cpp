@@ -841,12 +841,14 @@ class EditChannelNewsQuery final : public Td::ResultHandler {
 
 class EditChatParticipantRankQuery final : public Td::ResultHandler {
   Promise<Unit> promise_;
+  DialogId dialog_id_;
 
  public:
   explicit EditChatParticipantRankQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
   }
 
   void send(DialogId dialog_id, UserId user_id, const string &rank) {
+    dialog_id_ = dialog_id;
     auto input_peer = td_->dialog_manager_->get_input_peer(dialog_id, AccessRights::Read);
     CHECK(input_peer != nullptr);
     auto participant_input_peer = td_->dialog_manager_->get_input_peer(DialogId(user_id), AccessRights::Know);
@@ -870,6 +872,7 @@ class EditChatParticipantRankQuery final : public Td::ResultHandler {
 
   void on_error(Status status) final {
     LOG(INFO) << "Receive error for EditChatParticipantRankQuery: " << status;
+    td_->dialog_manager_->on_get_dialog_error(dialog_id_, status, "EditChatParticipantRankQuery");
     promise_.set_error(std::move(status));
   }
 };
@@ -1420,8 +1423,27 @@ void DialogParticipantManager::speculative_update_dialog_administrators(DialogId
   }
 }
 
+const DialogAdministrator *DialogParticipantManager::get_dialog_administrator(DialogId dialog_id,
+                                                                              UserId user_id) const {
+  auto it = dialog_administrators_.find(dialog_id);
+  if (it == dialog_administrators_.end()) {
+    return nullptr;
+  }
+  for (const auto &administrator : it->second) {
+    if (administrator.get_user_id() == user_id) {
+      return &administrator;
+    }
+  }
+  return nullptr;
+}
+
 void DialogParticipantManager::speculative_update_dialog_administrator_rank(DialogId dialog_id, UserId user_id,
+                                                                            const string &old_rank,
                                                                             const string &new_rank) {
+  if (G()->close_flag()) {
+    return;
+  }
+
   auto it = dialog_administrators_.find(dialog_id);
   if (it == dialog_administrators_.end()) {
     return;
@@ -1429,7 +1451,7 @@ void DialogParticipantManager::speculative_update_dialog_administrator_rank(Dial
   auto administrators = it->second;
   for (auto &administrator : administrators) {
     if (administrator.get_user_id() == user_id) {
-      if (administrator.get_rank() != new_rank) {
+      if (administrator.get_rank() == old_rank && old_rank != new_rank) {
         administrator.set_rank(new_rank);
         on_update_dialog_administrators(dialog_id, std::move(administrators), true, false);
       }
@@ -2374,10 +2396,23 @@ void DialogParticipantManager::set_dialog_participant_rank(DialogId dialog_id, U
     case DialogType::User:
       return promise.set_error(400, "Chat member tag can't be changed in private chats");
     case DialogType::Chat:
-    case DialogType::Channel:
-      speculative_update_dialog_administrator_rank(dialog_id, user_id, rank);
+    case DialogType::Channel: {
+      const auto *administrator = get_dialog_administrator(dialog_id, user_id);
+      if (administrator != nullptr && administrator->get_rank() != rank) {
+        auto old_rank = administrator->get_rank();
+        speculative_update_dialog_administrator_rank(dialog_id, user_id, old_rank, rank);
+        promise = PromiseCreator::lambda([actor_id = actor_id(this), dialog_id, user_id, old_rank, rank,
+                                          promise = std::move(promise)](Result<Unit> result) mutable {
+          if (result.is_error()) {
+            send_closure(actor_id, &DialogParticipantManager::speculative_update_dialog_administrator_rank, dialog_id,
+                         user_id, rank, old_rank);
+          }
+          promise.set_result(std::move(result));
+        });
+      }
       td_->create_handler<EditChatParticipantRankQuery>(std::move(promise))->send(dialog_id, user_id, rank);
       break;
+    }
     case DialogType::SecretChat:
     case DialogType::None:
     default:
