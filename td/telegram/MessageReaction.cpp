@@ -1174,11 +1174,8 @@ void get_message_added_reactions(Td *td, MessageFullId message_full_id, Reaction
     return promise.set_value(td_api::make_object<td_api::addedReactions>(0, Auto(), string()));
   }
 
-  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   static constexpr int32 MAX_GET_ADDED_REACTIONS = 100;  // server-side limit
-  if (limit > MAX_GET_ADDED_REACTIONS) {
-    limit = MAX_GET_ADDED_REACTIONS;
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false, MAX_GET_ADDED_REACTIONS, true));
 
   td->create_handler<GetMessageReactionsListQuery>(std::move(promise))
       ->send(message_full_id, std::move(reaction_type), std::move(offset), limit);

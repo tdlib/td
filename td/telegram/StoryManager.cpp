@@ -3247,10 +3247,7 @@ void StoryManager::on_get_dialog_expiring_stories(DialogId owner_dialog_id,
 
 void StoryManager::search_hashtag_posts(DialogId dialog_id, string hashtag, string offset, int32 limit,
                                         Promise<td_api::object_ptr<td_api::foundStories>> &&promise) {
-  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
-  if (limit > MAX_SEARCH_STORIES) {
-    limit = MAX_SEARCH_STORIES;
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false, MAX_SEARCH_STORIES, true));
   if (dialog_id != DialogId()) {
     TRY_STATUS_PROMISE(promise, td_->dialog_manager_->check_dialog_access(dialog_id, false, AccessRights::Read,
                                                                           "search_hashtag_posts"));
@@ -3273,20 +3270,14 @@ void StoryManager::search_hashtag_posts(DialogId dialog_id, string hashtag, stri
 
 void StoryManager::search_location_posts(td_api::object_ptr<td_api::locationAddress> &&address, string offset,
                                          int32 limit, Promise<td_api::object_ptr<td_api::foundStories>> &&promise) {
-  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
-  if (limit > MAX_SEARCH_STORIES) {
-    limit = MAX_SEARCH_STORIES;
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false, MAX_SEARCH_STORIES, true));
 
   td_->create_handler<SearchStoriesQuery>(std::move(promise))->send(std::move(address), offset, limit);
 }
 
 void StoryManager::search_venue_posts(string venue_provider, string venue_id, string offset, int32 limit,
                                       Promise<td_api::object_ptr<td_api::foundStories>> &&promise) {
-  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
-  if (limit > MAX_SEARCH_STORIES) {
-    limit = MAX_SEARCH_STORIES;
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false, MAX_SEARCH_STORIES, true));
 
   td_->create_handler<SearchStoriesQuery>(std::move(promise))->send(venue_provider, venue_id, offset, limit);
 }

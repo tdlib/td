@@ -7103,10 +7103,7 @@ void UserManager::get_user_profile_photos(UserId user_id, int32 offset, int32 li
   if (offset < 0) {
     return promise.set_error(400, "Parameter offset must be non-negative");
   }
-  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
-  if (limit > MAX_GET_PROFILE_PHOTOS) {
-    limit = MAX_GET_PROFILE_PHOTOS;
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false, MAX_GET_PROFILE_PHOTOS, true));
 
   TRY_STATUS_PROMISE(promise, get_input_user(user_id));
 
@@ -7564,10 +7561,7 @@ void UserManager::get_user_saved_music(UserId user_id, int32 offset, int32 limit
   if (offset < 0) {
     return promise.set_error(400, "Parameter offset must be non-negative");
   }
-  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
-  if (limit > MAX_GET_SAVED_MUSIC) {
-    limit = MAX_GET_SAVED_MUSIC;
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false, MAX_GET_SAVED_MUSIC, true));
 
   TRY_STATUS_PROMISE(promise, get_input_user(user_id));
 

@@ -2390,10 +2390,7 @@ void CommunityManager::get_community_administrators(
 void CommunityManager::get_community_banned_participants(
     CommunityId community_id, const string &query, int32 offset, int32 limit,
     Promise<td_api::object_ptr<td_api::communityBannedMembers>> &&promise) {
-  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
-  if (limit > MAX_GET_COMMUNITY_BANNED_PARTICIPANTS) {
-    limit = MAX_GET_COMMUNITY_BANNED_PARTICIPANTS;
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false, MAX_GET_COMMUNITY_BANNED_PARTICIPANTS, true));
   if (offset < 0) {
     return promise.set_error(400, "Parameter offset must be non-negative");
   }

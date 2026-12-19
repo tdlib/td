@@ -3533,13 +3533,10 @@ vector<DialogId> DialogManager::search_dialogs_on_server(
   LOG(INFO) << "Search chats on server with query \"" << query << "\" and limit " << limit;
   auto type_filter = get_dialog_type_filter(chat_type_filter);
 
-  auto limit_status = check_limit(limit, true);
+  auto limit_status = check_limit(limit, true, MAX_GET_DIALOGS, true);
   if (limit_status.is_error()) {
     promise.set_error(std::move(limit_status));
     return {};
-  }
-  if (limit > MAX_GET_DIALOGS) {
-    limit = MAX_GET_DIALOGS;
   }
 
   if (query.empty()) {

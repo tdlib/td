@@ -3513,10 +3513,7 @@ void MessageQueryManager::search_messages(DialogListId dialog_list_id, bool igno
   if (!dialog_list_id.is_folder()) {
     return promise.set_error(400, "Wrong chat list specified");
   }
-  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
-  if (limit > MAX_SEARCH_MESSAGES) {
-    limit = MAX_SEARCH_MESSAGES;
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false, MAX_SEARCH_MESSAGES, true));
 
   TRY_RESULT_PROMISE(promise, offset, MessageSearchOffset::from_string(offset_str));
 
@@ -3576,10 +3573,7 @@ void MessageQueryManager::on_get_messages_search_result(
 
 void MessageQueryManager::search_outgoing_document_messages(
     const string &query, int32 limit, Promise<td_api::object_ptr<td_api::foundMessages>> &&promise) {
-  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
-  if (limit > MAX_SEARCH_MESSAGES) {
-    limit = MAX_SEARCH_MESSAGES;
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false, MAX_SEARCH_MESSAGES, true));
 
   td_->create_handler<SearchSentMediaQuery>(std::move(promise))->send(query, limit);
 }
@@ -3691,10 +3685,7 @@ void MessageQueryManager::update_call_message_count_by_index(DialogId dialog_id,
 
 void MessageQueryManager::search_call_messages(const string &offset, int32 limit, bool only_missed,
                                                Promise<td_api::object_ptr<td_api::foundMessages>> &&promise) {
-  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
-  if (limit > MAX_SEARCH_MESSAGES) {
-    limit = MAX_SEARCH_MESSAGES;
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false, MAX_SEARCH_MESSAGES, true));
 
   MessageId offset_message_id;
   if (!offset.empty()) {
@@ -3860,10 +3851,7 @@ void MessageQueryManager::check_search_posts_flood(
 void MessageQueryManager::search_public_posts(const string &query, const string &offset_str, int32 limit,
                                               int64 star_count,
                                               Promise<td_api::object_ptr<td_api::foundPublicPosts>> &&promise) {
-  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
-  if (limit > MAX_SEARCH_MESSAGES) {
-    limit = MAX_SEARCH_MESSAGES;
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false, MAX_SEARCH_MESSAGES, true));
   if (star_count < 0) {
     return promise.set_error(400, "Invalid number of Telegram Stars specified");
   }
@@ -3911,10 +3899,7 @@ void MessageQueryManager::on_get_public_post_search_result(
 
 void MessageQueryManager::search_hashtag_posts(string hashtag, string offset_str, int32 limit,
                                                Promise<td_api::object_ptr<td_api::foundMessages>> &&promise) {
-  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
-  if (limit > MAX_SEARCH_MESSAGES) {
-    limit = MAX_SEARCH_MESSAGES;
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false, MAX_SEARCH_MESSAGES, true));
 
   TRY_RESULT_PROMISE(promise, offset, MessageSearchOffset::from_string(offset_str));
 
@@ -3972,10 +3957,7 @@ void MessageQueryManager::search_dialog_recent_location_messages(
     DialogId dialog_id, int32 limit, Promise<td_api::object_ptr<td_api::messages>> &&promise) {
   LOG(INFO) << "Search recent location messages in " << dialog_id << " with limit " << limit;
 
-  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
-  if (limit > MAX_SEARCH_MESSAGES) {
-    limit = MAX_SEARCH_MESSAGES;
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false, MAX_SEARCH_MESSAGES, true));
 
   TRY_STATUS_PROMISE(promise, td_->dialog_manager_->check_dialog_access(dialog_id, true, AccessRights::Read,
                                                                         "search_dialog_recent_location_messages"));

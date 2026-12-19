@@ -1558,10 +1558,7 @@ void PollManager::get_poll_voters(MessageFullId message_full_id, int32 option_id
   if (offset < 0) {
     return promise.set_error(400, "Invalid offset specified");
   }
-  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
-  if (limit > MAX_GET_POLL_VOTERS) {
-    limit = MAX_GET_POLL_VOTERS;
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false, MAX_GET_POLL_VOTERS, true));
 
   auto poll = get_poll(poll_id);
   if ((!poll->subscribers_only_ && !can_get_poll_voters(poll_id, poll, DialogId(), 0)) || poll->is_anonymous_ ||

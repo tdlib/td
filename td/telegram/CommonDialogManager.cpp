@@ -107,13 +107,10 @@ std::pair<int32, vector<DialogId>> CommonDialogManager::get_common_dialogs(UserI
     promise.set_error(400, "Can't get common chats with self");
     return {};
   }
-  auto limit_status = check_limit(limit, false);
+  auto limit_status = check_limit(limit, false, MAX_GET_DIALOGS, true);
   if (limit_status.is_error()) {
     promise.set_error(std::move(limit_status));
     return {};
-  }
-  if (limit > MAX_GET_DIALOGS) {
-    limit = MAX_GET_DIALOGS;
   }
 
   int64 offset_chat_id = 0;

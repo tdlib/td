@@ -2043,10 +2043,7 @@ void DialogParticipantManager::do_search_chat_participants(ChatId chat_id, const
 void DialogParticipantManager::get_channel_participants(ChannelId channel_id, ChannelParticipantFilter &&filter,
                                                         string additional_query, int32 offset, int32 limit,
                                                         int32 additional_limit, Promise<DialogParticipants> &&promise) {
-  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
-  if (limit > MAX_GET_CHANNEL_PARTICIPANTS) {
-    limit = MAX_GET_CHANNEL_PARTICIPANTS;
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false, MAX_GET_CHANNEL_PARTICIPANTS, true));
 
   if (offset < 0) {
     return promise.set_error(400, "Parameter offset must be non-negative");

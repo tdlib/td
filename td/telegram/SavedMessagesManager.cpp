@@ -2047,10 +2047,7 @@ void SavedMessagesManager::get_topic_history(DialogId dialog_id, SavedMessagesTo
     return promise.set_error(400, "Chat has no topics");
   }
 
-  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
-  if (limit > MAX_GET_HISTORY) {
-    limit = MAX_GET_HISTORY;
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false, MAX_GET_HISTORY, true));
   if (offset > 0) {
     return promise.set_error(400, "Parameter offset must be non-positive");
   }

@@ -4473,10 +4473,7 @@ void StickersManager::search_stickers(StickerType sticker_type, string emoji, co
   if (limit == 0) {
     return promise.set_value(get_stickers_object({}));
   }
-  TRY_STATUS_PROMISE(promise, check_limit(limit, true));
-  if (limit > MAX_FOUND_STICKERS) {
-    limit = MAX_FOUND_STICKERS;
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, true, MAX_FOUND_STICKERS, true));
 
   remove_emoji_modifiers_in_place(emoji, false);
   if (!query.empty() || offset > 0) {

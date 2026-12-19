@@ -393,7 +393,7 @@ bool check_currency_amount(int64 amount) {
   return -MAX_AMOUNT <= amount && amount <= MAX_AMOUNT;
 }
 
-Status check_limit(int32 limit, bool allow_zero, int32 max_limit) {
+Status check_limit(int32 &limit, bool allow_zero, int32 max_limit, bool clamp_to_max_limit) {
   if (limit < 0 || (limit == 0 && !allow_zero)) {
     if (allow_zero) {
       return Status::Error(400, "Parameter limit must be non-negative");
@@ -401,7 +401,11 @@ Status check_limit(int32 limit, bool allow_zero, int32 max_limit) {
     return Status::Error(400, "Parameter limit must be positive");
   }
   if (limit > max_limit) {
-    return Status::Error(400, PSLICE() << "Parameter limit must not be greater than " << max_limit);
+    if (clamp_to_max_limit) {
+      limit = max_limit;
+    } else {
+      return Status::Error(400, PSLICE() << "Parameter limit must not be greater than " << max_limit);
+    }
   }
   return Status::OK();
 }

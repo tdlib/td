@@ -53,9 +53,10 @@ vector<string> get_emoji_fingerprints(const unsigned char *buffer);
 // checks whether currency amount is valid
 bool check_currency_amount(int64 amount);
 
-// checks that limit is positive or, if allow_zero, non-negative, and isn't greater than max_limit
-Status check_limit(int32 limit, bool allow_zero,
-                   int32 max_limit = std::numeric_limits<int32>::max()) TD_WARN_UNUSED_RESULT;
+// checks that limit is positive or, if allow_zero, non-negative, and isn't greater than max_limit;
+// if clamp_to_max_limit, then a bigger limit is replaced with max_limit instead
+Status check_limit(int32 &limit, bool allow_zero, int32 max_limit = std::numeric_limits<int32>::max(),
+                   bool clamp_to_max_limit = false) TD_WARN_UNUSED_RESULT;
 
 // checks whether language code is valid for bot settings
 Status validate_bot_language_code(const string &language_code);

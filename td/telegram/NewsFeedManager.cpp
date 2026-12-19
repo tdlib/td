@@ -324,10 +324,7 @@ void NewsFeedManager::get_news_feed(int32 chat_folder_id, td_api::object_ptr<td_
                                     bool from_read_position, int32 offset, int32 limit,
                                     Promise<td_api::object_ptr<td_api::messages>> &&promise) {
   TRY_STATUS_PROMISE(promise, check_chat_folder_id(chat_folder_id));
-  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
-  if (limit > MAX_GET_NEWS_FEED) {
-    limit = MAX_GET_NEWS_FEED;
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false, MAX_GET_NEWS_FEED, true));
   if (offset > 0) {
     return promise.set_error(400, "Parameter offset must be non-positive");
   }
@@ -455,10 +452,7 @@ void NewsFeedManager::on_binlog_events(vector<BinlogEvent> &&events) {
 
 void NewsFeedManager::get_recommended_news_feed(
     int32 limit, bool refresh, Promise<td_api::object_ptr<td_api::newsfeedRecommendations>> &&promise) {
-  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
-  if (limit > MAX_GET_RECOMMENDED_NEWS_FEED) {
-    limit = MAX_GET_RECOMMENDED_NEWS_FEED;
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false, MAX_GET_RECOMMENDED_NEWS_FEED, true));
   td_->create_handler<GetForYouQuery>(std::move(promise))->send(refresh, string(), limit);
 }
 
@@ -467,10 +461,7 @@ void NewsFeedManager::search_recommended_news_feed(
   if (query.empty()) {
     return promise.set_error(400, "Query must be non-empty");
   }
-  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
-  if (limit > MAX_GET_RECOMMENDED_NEWS_FEED) {
-    limit = MAX_GET_RECOMMENDED_NEWS_FEED;
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false, MAX_GET_RECOMMENDED_NEWS_FEED, true));
   td_->create_handler<GetForYouQuery>(std::move(promise))->send(false, query, limit);
 }
 
