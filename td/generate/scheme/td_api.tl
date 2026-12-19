@@ -6117,7 +6117,7 @@ encryptedCredentials data:bytes hash:bytes secret:bytes = EncryptedCredentials;
 //@files List of attached files
 //@value Unencrypted data, phone number or email address
 //@hash Hash of the entire element
-encryptedPassportElement type:PassportElementType data:bytes front_side:datedFile reverse_side:datedFile selfie:datedFile translation:vector<datedFile> files:vector<datedFile> value:string hash:string = EncryptedPassportElement;
+encryptedPassportElement type:PassportElementType data:bytes front_side:datedFile reverse_side:datedFile selfie:datedFile translation:vector<datedFile> files:vector<datedFile> value:string hash:bytes = EncryptedPassportElement;
 
 
 //@class InputPassportElementErrorSource @description Contains the description of an error in a Telegram Passport element; for bots only
