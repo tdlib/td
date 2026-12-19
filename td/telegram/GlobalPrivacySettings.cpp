@@ -8,6 +8,7 @@
 
 #include "td/telegram/Global.h"
 #include "td/telegram/net/NetQueryCreator.h"
+#include "td/telegram/OptionManager.h"
 #include "td/telegram/StarManager.h"
 #include "td/telegram/SuggestedAction.h"
 #include "td/telegram/SuggestedActionManager.h"
@@ -102,9 +103,7 @@ GlobalPrivacySettings::GlobalPrivacySettings(td_api::object_ptr<td_api::readDate
 GlobalPrivacySettings::GlobalPrivacySettings(td_api::object_ptr<td_api::newChatPrivacySettings> &&settings)
     : set_type_(SetType::NewChat) {
   new_noncontact_peers_require_premium_ = settings == nullptr || !settings->allow_new_chats_from_unknown_users_;
-  noncontact_peers_paid_star_count_ = settings == nullptr ? 0
-                                                          : clamp(settings->incoming_paid_message_star_count_,
-                                                                  static_cast<int64>(0), static_cast<int64>(1000000));
+  noncontact_peers_paid_star_count_ = settings == nullptr ? 0 : settings->incoming_paid_message_star_count_;
 }
 
 GlobalPrivacySettings::GlobalPrivacySettings(td_api::object_ptr<td_api::giftSettings> &&settings)
@@ -176,6 +175,16 @@ void GlobalPrivacySettings::get_global_privacy_settings(Td *td, Promise<GlobalPr
 void GlobalPrivacySettings::set_global_privacy_settings(Td *td, GlobalPrivacySettings settings,
                                                         Promise<Unit> &&promise) {
   CHECK(settings.set_type_ != SetType::None);
+  if (settings.set_type_ == SetType::NewChat) {
+    if (settings.noncontact_peers_paid_star_count_ < 0 ||
+        settings.noncontact_peers_paid_star_count_ >
+            td->option_manager_->get_option_integer("paid_message_star_count_max")) {
+      return promise.set_error(400, "Invalid number of Telegram Stars specified");
+    }
+    if (settings.noncontact_peers_paid_star_count_ > 0 && settings.new_noncontact_peers_require_premium_) {
+      return promise.set_error(400, "New chats from unknown users must be allowed to charge for messages");
+    }
+  }
   if (settings.archive_and_mute_new_noncontact_peers_) {
     send_closure(td->suggested_action_manager_actor_, &SuggestedActionManager::hide_suggested_action,
                  SuggestedAction{SuggestedAction::Type::EnableArchiveAndMuteNewChats});

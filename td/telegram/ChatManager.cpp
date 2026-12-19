@@ -3814,7 +3814,8 @@ void ChatManager::set_channel_monoforum_group(DialogId dialog_id, bool is_enable
   }
   if (!is_enabled) {
     paid_message_star_count = 0;
-  } else if (paid_message_star_count < 0 || paid_message_star_count > 1000000) {
+  } else if (paid_message_star_count < 0 ||
+             paid_message_star_count > td_->option_manager_->get_option_integer("paid_message_star_count_max")) {
     return promise.set_error(400, "Invalid number of Telegram Stars specified");
   }
 
@@ -4040,7 +4041,8 @@ void ChatManager::set_channel_send_paid_message_star_count(DialogId dialog_id, i
   if (!get_channel_status(c).can_restrict_members()) {
     return promise.set_error(400, "Not enough rights in the supergroup");
   }
-  if (send_paid_message_star_count < 0 || send_paid_message_star_count > 1000000) {
+  if (send_paid_message_star_count < 0 ||
+      send_paid_message_star_count > td_->option_manager_->get_option_integer("paid_message_star_count_max")) {
     return promise.set_error(400, "Invalid number of Telegram Stars specified");
   }
 
