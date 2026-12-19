@@ -27,10 +27,6 @@ class NetQueryCreator {
  public:
   explicit NetQueryCreator(std::shared_ptr<NetQueryStats> net_query_stats);
 
-  void stop_check() {
-    object_pool_.set_check_empty(false);
-  }
-
   NetQueryPtr create(const telegram_api::Function &function, vector<ChainId> chain_ids = {}, DcId dc_id = DcId::main(),
                      NetQuery::Type type = NetQuery::Type::Common);
 

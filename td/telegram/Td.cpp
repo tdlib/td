@@ -670,7 +670,6 @@ void Td::clear() {
     }
   }
 
-  G()->net_query_creator().stop_check();
   result_handlers_.clear();
   LOG(DEBUG) << "Handlers were cleared" << timer;
   G()->net_query_dispatcher().stop();

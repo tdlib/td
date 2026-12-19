@@ -25,7 +25,6 @@ namespace td {
 NetQueryCreator::NetQueryCreator(std::shared_ptr<NetQueryStats> net_query_stats)
     : net_query_stats_(std::move(net_query_stats))
     , current_scheduler_id_(Scheduler::instance() == nullptr ? -2 : Scheduler::instance()->sched_id()) {
-  object_pool_.set_check_empty(true);
 }
 
 NetQueryPtr NetQueryCreator::create(const telegram_api::Function &function, vector<ChainId> chain_ids, DcId dc_id,

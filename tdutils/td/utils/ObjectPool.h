@@ -166,10 +166,6 @@ class ObjectPool {
     return OwnerPtr(storage, this);
   }
 
-  void set_check_empty(bool flag) {
-    check_empty_flag_ = flag;
-  }
-
   void release(OwnerPtr &&owner_ptr) {
     Storage *storage = owner_ptr.release();
     storage->destroy_data();
@@ -213,7 +209,6 @@ class ObjectPool {
 
   std::atomic<int32> storage_count_{0};
   std::atomic<Storage *> head_{static_cast<Storage *>(nullptr)};
-  bool check_empty_flag_ = false;
 
   // TODO(perf): allocation Storages in chunks? Anyway, we won't be able to release them.
   // TODO(perf): memory order
