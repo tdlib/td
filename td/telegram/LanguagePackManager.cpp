@@ -1330,7 +1330,7 @@ void LanguagePackManager::save_strings_to_database(SqliteKeyValue *kv, int32 new
   }
   auto old_version = load_database_language_version(kv);
   if (old_version > new_version || (old_version == new_version && strings.empty())) {
-    LOG(DEBUG) << "Language pack version doesn't increased from " << old_version;
+    LOG(DEBUG) << "Language pack version doesn't increase from " << old_version;
     return;
   }
 

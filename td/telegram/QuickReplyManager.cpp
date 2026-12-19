@@ -2223,7 +2223,7 @@ Result<td_api::object_ptr<td_api::quickReplyMessages>> QuickReplyManager::resend
       return Status::Error(400, "Message not found");
     }
     if (!m->is_failed_to_send) {
-      return Status::Error(400, "Message is not failed to send");
+      return Status::Error(400, "Message has not failed to be sent");
     }
     if (!can_resend_quick_reply_message(m)) {
       return Status::Error(400, "Message can't be re-sent");

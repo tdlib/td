@@ -1711,7 +1711,7 @@ void DialogFilterManager::delete_dialog_filter(DialogFilterId dialog_filter_id, 
   }
   for (auto &leave_dialog_id : leave_dialog_ids) {
     if (!dialog_filter->is_dialog_included(leave_dialog_id)) {
-      return promise.set_error(400, "The chat doesn't included in the folder");
+      return promise.set_error(400, "The chat isn't included in the folder");
     }
   }
   if (!leave_dialog_ids.empty()) {

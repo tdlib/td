@@ -148,7 +148,7 @@ Result<MessageSendOptions> MessageSendOptions::get_message_send_options(
         return Status::Error(400, "Messages can be scheduled till online only in private chats");
       }
       if (dialog_id == td->dialog_manager_->get_my_dialog_id()) {
-        return Status::Error(400, "Can't scheduled till online messages in chat with self");
+        return Status::Error(400, "Can't schedule messages till online in the chat with self");
       }
     }
     if (result.paid_message_star_count > 0) {

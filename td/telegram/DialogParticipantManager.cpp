@@ -897,7 +897,7 @@ class CanEditChatCreatorQuery final : public Td::ResultHandler {
 
     auto ptr = result_ptr.move_as_ok();
     LOG(ERROR) << "Receive result for CanEditChatCreatorQuery: " << to_string(ptr);
-    promise_.set_error(500, "Server doesn't returned error");
+    promise_.set_error(500, "Server didn't return an error");
   }
 
   void on_error(Status status) final {
