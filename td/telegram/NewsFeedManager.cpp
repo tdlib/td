@@ -4,6 +4,7 @@
 // Distributed under the Boost Software License, Version 1.0. (See accompanying
 // file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 //
+#include "td/telegram/misc.h"
 #include "td/telegram/NewsFeedManager.h"
 
 #include "td/telegram/AccessRights.h"
@@ -323,9 +324,7 @@ void NewsFeedManager::get_news_feed(int32 chat_folder_id, td_api::object_ptr<td_
                                     bool from_read_position, int32 offset, int32 limit,
                                     Promise<td_api::object_ptr<td_api::messages>> &&promise) {
   TRY_STATUS_PROMISE(promise, check_chat_folder_id(chat_folder_id));
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if (limit > MAX_GET_NEWS_FEED) {
     limit = MAX_GET_NEWS_FEED;
   }
@@ -456,9 +455,7 @@ void NewsFeedManager::on_binlog_events(vector<BinlogEvent> &&events) {
 
 void NewsFeedManager::get_recommended_news_feed(
     int32 limit, bool refresh, Promise<td_api::object_ptr<td_api::newsfeedRecommendations>> &&promise) {
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if (limit > MAX_GET_RECOMMENDED_NEWS_FEED) {
     limit = MAX_GET_RECOMMENDED_NEWS_FEED;
   }
@@ -470,9 +467,7 @@ void NewsFeedManager::search_recommended_news_feed(
   if (query.empty()) {
     return promise.set_error(400, "Query must be non-empty");
   }
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if (limit > MAX_GET_RECOMMENDED_NEWS_FEED) {
     limit = MAX_GET_RECOMMENDED_NEWS_FEED;
   }

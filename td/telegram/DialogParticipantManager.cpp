@@ -1344,9 +1344,7 @@ void DialogParticipantManager::get_dialog_join_requests(
     Promise<td_api::object_ptr<td_api::chatJoinRequests>> &&promise) {
   TRY_STATUS_PROMISE(promise, can_manage_dialog_join_requests(dialog_id));
 
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
 
   UserId offset_user_id;
   int32 offset_date = 0;
@@ -1996,9 +1994,7 @@ DialogParticipants DialogParticipantManager::search_private_chat_participants(Us
 void DialogParticipantManager::search_chat_participants(ChatId chat_id, const string &query, int32 limit,
                                                         DialogParticipantFilter filter,
                                                         Promise<DialogParticipants> &&promise) {
-  if (limit < 0) {
-    return promise.set_error(400, "Parameter limit must be non-negative");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, true));
 
   auto load_chat_full_promise = PromiseCreator::lambda([actor_id = actor_id(this), chat_id, query, limit, filter,
                                                         promise = std::move(promise)](Result<Unit> &&result) mutable {
@@ -2047,9 +2043,7 @@ void DialogParticipantManager::do_search_chat_participants(ChatId chat_id, const
 void DialogParticipantManager::get_channel_participants(ChannelId channel_id, ChannelParticipantFilter &&filter,
                                                         string additional_query, int32 offset, int32 limit,
                                                         int32 additional_limit, Promise<DialogParticipants> &&promise) {
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if (limit > MAX_GET_CHANNEL_PARTICIPANTS) {
     limit = MAX_GET_CHANNEL_PARTICIPANTS;
   }
@@ -2239,9 +2233,7 @@ void DialogParticipantManager::search_dialog_participants(DialogId dialog_id, co
   if (!td_->dialog_manager_->have_dialog_force(dialog_id, "search_dialog_participants")) {
     return promise.set_error(400, "Chat not found");
   }
-  if (limit < 0) {
-    return promise.set_error(400, "Parameter limit must be non-negative");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, true));
 
   switch (dialog_id.get_type()) {
     case DialogType::User:

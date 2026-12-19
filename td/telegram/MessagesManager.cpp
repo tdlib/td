@@ -13939,8 +13939,9 @@ vector<DialogId> MessagesManager::get_dialogs(DialogListId dialog_list_id, Dialo
             << ", last_pinned_dialog_date_ = " << list.last_pinned_dialog_date_
             << ", are_pinned_dialogs_inited_ = " << list.are_pinned_dialogs_inited_;
 
-  if (limit <= 0) {
-    promise.set_error(400, "Parameter limit must be positive");
+  auto limit_status = check_limit(limit, false);
+  if (limit_status.is_error()) {
+    promise.set_error(std::move(limit_status));
     return {};
   }
 
@@ -14354,9 +14355,7 @@ void MessagesManager::get_dialogs_from_list(DialogListId dialog_list_id, int32 l
     return promise.set_error(400, "Chat list not found");
   }
 
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
 
   auto task_id = ++current_get_dialogs_task_id_;
   auto &task = get_dialogs_tasks_[task_id];
@@ -17616,8 +17615,9 @@ void MessagesManager::reset_all_dialog_notification_settings() {
 tl_object_ptr<td_api::messages> MessagesManager::get_dialog_history(DialogId dialog_id, MessageId from_message_id,
                                                                     int32 offset, int32 limit, int left_tries,
                                                                     bool only_local, Promise<Unit> &&promise) {
-  if (limit <= 0) {
-    promise.set_error(400, "Parameter limit must be positive");
+  auto limit_status = check_limit(limit, false);
+  if (limit_status.is_error()) {
+    promise.set_error(std::move(limit_status));
     return nullptr;
   }
   if (limit > MAX_GET_HISTORY) {
@@ -18033,8 +18033,9 @@ std::pair<DialogId, vector<MessageId>> MessagesManager::get_message_thread_histo
 std::pair<DialogId, vector<MessageId>> MessagesManager::get_message_thread_history(
     DialogId dialog_id, MessageTopic topic, MessageFullId top_thread_message_full_id, MessageId from_message_id,
     int32 offset, int32 limit, int64 &random_id, Promise<Unit> &&promise) {
-  if (limit <= 0) {
-    promise.set_error(400, "Parameter limit must be positive");
+  auto limit_status = check_limit(limit, false);
+  if (limit_status.is_error()) {
+    promise.set_error(std::move(limit_status));
     return {};
   }
   if (limit > MAX_GET_HISTORY) {
@@ -18331,8 +18332,9 @@ MessagesManager::FoundDialogMessages MessagesManager::search_dialog_messages(
   }
 
   FoundDialogMessages result;
-  if (limit <= 0) {
-    promise.set_error(400, "Parameter limit must be positive");
+  auto limit_status = check_limit(limit, false);
+  if (limit_status.is_error()) {
+    promise.set_error(std::move(limit_status));
     return result;
   }
   if (limit > MAX_SEARCH_MESSAGES) {
@@ -19005,9 +19007,7 @@ void MessagesManager::offline_search_messages(DialogId dialog_id, const string &
   if (dialog_id != DialogId() && !have_dialog_force(dialog_id, "offline_search_messages")) {
     return promise.set_error(400, "Chat not found");
   }
-  if (limit <= 0) {
-    return promise.set_error(400, "Limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if (limit > MAX_SEARCH_MESSAGES) {
     limit = MAX_SEARCH_MESSAGES;
   }

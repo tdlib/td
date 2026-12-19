@@ -4,6 +4,7 @@
 // Distributed under the Boost Software License, Version 1.0. (See accompanying
 // file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 //
+#include "td/telegram/misc.h"
 #include "td/telegram/SavedMessagesManager.h"
 
 #include "td/telegram/AccessRights.h"
@@ -1449,9 +1450,7 @@ void SavedMessagesManager::load_saved_messages_topics(int32 limit, Promise<Unit>
 
 void SavedMessagesManager::load_topics(TopicList *topic_list, int32 limit, Promise<Unit> &&promise) {
   CHECK(topic_list != nullptr);
-  if (limit < 0) {
-    return promise.set_error(400, "Limit must be non-negative");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, true));
   if (limit == 0) {
     return promise.set_value(Unit());
   }
@@ -2048,9 +2047,7 @@ void SavedMessagesManager::get_topic_history(DialogId dialog_id, SavedMessagesTo
     return promise.set_error(400, "Chat has no topics");
   }
 
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if (limit > MAX_GET_HISTORY) {
     limit = MAX_GET_HISTORY;
   }

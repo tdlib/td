@@ -983,9 +983,7 @@ void ForumTopicManager::get_forum_topics(DialogId dialog_id, string query, Custo
   if (offset_forum_topic_id != ForumTopicId()) {
     TRY_STATUS_PROMISE(promise, can_be_forum_topic_id(offset_forum_topic_id));
   }
-  if (limit <= 0) {
-    return promise.set_error(400, "Invalid limit specified");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if ((icon_custom_emoji_id.is_valid() || exclude_open || exclude_closed) &&
       dialog_id.get_type() != DialogType::Channel) {
     return promise.set_error(400, "Topic filters can't be used in chats with bots");

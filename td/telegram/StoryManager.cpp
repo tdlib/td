@@ -4,6 +4,7 @@
 // Distributed under the Boost Software License, Version 1.0. (See accompanying
 // file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 //
+#include "td/telegram/misc.h"
 #include "td/telegram/StoryManager.h"
 
 #include "td/telegram/AccessRights.h"
@@ -3050,9 +3051,7 @@ void StoryManager::toggle_dialog_stories_hidden(DialogId dialog_id, StoryListId 
 
 void StoryManager::get_dialog_pinned_stories(DialogId owner_dialog_id, StoryId from_story_id, int32 limit,
                                              Promise<td_api::object_ptr<td_api::stories>> &&promise) {
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   TRY_STATUS_PROMISE(promise, td_->dialog_manager_->check_dialog_access(owner_dialog_id, false, AccessRights::Read,
                                                                         "get_dialog_pinned_stories"));
 
@@ -3090,9 +3089,7 @@ void StoryManager::on_get_dialog_pinned_stories(DialogId owner_dialog_id,
 
 void StoryManager::get_story_archive(DialogId owner_dialog_id, StoryId from_story_id, int32 limit,
                                      Promise<td_api::object_ptr<td_api::stories>> &&promise) {
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if (from_story_id != StoryId() && !from_story_id.is_server()) {
     return promise.set_error(400, "Invalid value of parameter from_story_id specified");
   }
@@ -3250,9 +3247,7 @@ void StoryManager::on_get_dialog_expiring_stories(DialogId owner_dialog_id,
 
 void StoryManager::search_hashtag_posts(DialogId dialog_id, string hashtag, string offset, int32 limit,
                                         Promise<td_api::object_ptr<td_api::foundStories>> &&promise) {
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if (limit > MAX_SEARCH_STORIES) {
     limit = MAX_SEARCH_STORIES;
   }
@@ -3278,9 +3273,7 @@ void StoryManager::search_hashtag_posts(DialogId dialog_id, string hashtag, stri
 
 void StoryManager::search_location_posts(td_api::object_ptr<td_api::locationAddress> &&address, string offset,
                                          int32 limit, Promise<td_api::object_ptr<td_api::foundStories>> &&promise) {
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if (limit > MAX_SEARCH_STORIES) {
     limit = MAX_SEARCH_STORIES;
   }
@@ -3290,9 +3283,7 @@ void StoryManager::search_location_posts(td_api::object_ptr<td_api::locationAddr
 
 void StoryManager::search_venue_posts(string venue_provider, string venue_id, string offset, int32 limit,
                                       Promise<td_api::object_ptr<td_api::foundStories>> &&promise) {
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if (limit > MAX_SEARCH_STORIES) {
     limit = MAX_SEARCH_STORIES;
   }
@@ -3746,9 +3737,7 @@ void StoryManager::get_story_interactions(StoryId story_id, const string &query,
   if (story == nullptr) {
     return promise.set_error(400, "Story not found");
   }
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if (!story_id.is_server()) {
     return promise.set_value(td_api::make_object<td_api::storyInteractions>());
   }
@@ -3850,9 +3839,7 @@ void StoryManager::get_dialog_story_interactions(StoryFullId story_full_id, Reac
   if (story == nullptr) {
     return promise.set_error(400, "Story not found");
   }
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if (!story_full_id.get_story_id().is_server()) {
     return promise.set_value(td_api::make_object<td_api::storyInteractions>());
   }
@@ -3920,9 +3907,7 @@ void StoryManager::get_story_albums(DialogId owner_dialog_id,
 
 void StoryManager::get_story_album_stories(DialogId owner_dialog_id, StoryAlbumId story_album_id, int32 offset,
                                            int32 limit, Promise<td_api::object_ptr<td_api::stories>> &&promise) {
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   TRY_STATUS_PROMISE(promise, td_->dialog_manager_->check_dialog_access(owner_dialog_id, false, AccessRights::Read,
                                                                         "get_story_album_stories"));
   TRY_STATUS_PROMISE(promise, check_story_album_id(story_album_id));

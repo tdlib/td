@@ -4,6 +4,7 @@
 // Distributed under the Boost Software License, Version 1.0. (See accompanying
 // file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 //
+#include "td/telegram/misc.h"
 #include "td/telegram/StarGiftManager.h"
 
 #include "td/telegram/AccessRights.h"
@@ -3639,9 +3640,7 @@ void StarGiftManager::get_saved_star_gifts(BusinessConnectionId business_connect
                                            bool exclude_unique, bool peer_color_available, bool exclude_hosted,
                                            bool sort_by_value, const string &offset, int32 limit,
                                            Promise<td_api::object_ptr<td_api::receivedGifts>> &&promise) {
-  if (limit < 0) {
-    return promise.set_error(400, "Limit must be non-negative");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, true));
   if (business_connection_id.is_valid()) {
     TRY_STATUS_PROMISE(promise, td_->business_connection_manager_->check_business_connection(business_connection_id));
   }
@@ -3661,9 +3660,7 @@ void StarGiftManager::get_saved_star_gift(StarGiftId star_gift_id,
 
 void StarGiftManager::get_craft_star_gifts(int64 gift_id, const string &offset, int32 limit,
                                            Promise<td_api::object_ptr<td_api::giftsForCrafting>> &&promise) {
-  if (limit < 0) {
-    return promise.set_error(400, "Limit must be non-negative");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, true));
   td_->create_handler<GetCraftStarGiftsQuery>(std::move(promise))->send(gift_id, offset, limit);
 }
 
@@ -3740,9 +3737,7 @@ void StarGiftManager::get_resale_star_gifts(
     bool reverse_order, bool for_craft, bool for_stars, bool for_ton, bool for_fragment,
     const vector<td_api::object_ptr<td_api::UpgradedGiftAttributeId>> &attributes, const string &offset, int32 limit,
     Promise<td_api::object_ptr<td_api::giftsForResale>> &&promise) {
-  if (limit < 0) {
-    return promise.set_error(400, "Limit must be non-negative");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, true));
   if (order == nullptr) {
     return promise.set_error(400, "Gift sort order must be non-empty");
   }

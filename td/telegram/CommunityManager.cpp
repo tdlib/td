@@ -2286,9 +2286,7 @@ void CommunityManager::get_community_add_dialog_requests(
   if (!have_community(community_id)) {
     return promise.set_error(400, "Community not found");
   }
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   td_->create_handler<GetCommunityPeerLinkRequestsQuery>(std::move(promise))->send(community_id, offset, limit);
 }
 
@@ -2392,9 +2390,7 @@ void CommunityManager::get_community_administrators(
 void CommunityManager::get_community_banned_participants(
     CommunityId community_id, const string &query, int32 offset, int32 limit,
     Promise<td_api::object_ptr<td_api::communityBannedMembers>> &&promise) {
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if (limit > MAX_GET_COMMUNITY_BANNED_PARTICIPANTS) {
     limit = MAX_GET_COMMUNITY_BANNED_PARTICIPANTS;
   }

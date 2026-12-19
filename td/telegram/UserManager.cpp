@@ -7103,9 +7103,7 @@ void UserManager::get_user_profile_photos(UserId user_id, int32 offset, int32 li
   if (offset < 0) {
     return promise.set_error(400, "Parameter offset must be non-negative");
   }
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if (limit > MAX_GET_PROFILE_PHOTOS) {
     limit = MAX_GET_PROFILE_PHOTOS;
   }
@@ -7566,9 +7564,7 @@ void UserManager::get_user_saved_music(UserId user_id, int32 offset, int32 limit
   if (offset < 0) {
     return promise.set_error(400, "Parameter offset must be non-negative");
   }
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if (limit > MAX_GET_SAVED_MUSIC) {
     limit = MAX_GET_SAVED_MUSIC;
   }
@@ -8896,8 +8892,9 @@ std::pair<int32, vector<UserId>> UserManager::search_contacts(const string &quer
                                                               Promise<Unit> &&promise) {
   LOG(INFO) << "Search contacts with query = \"" << query << "\" and limit = " << limit;
 
-  if (limit < 0) {
-    promise.set_error(400, "Limit must be non-negative");
+  auto limit_status = check_limit(limit, true);
+  if (limit_status.is_error()) {
+    promise.set_error(std::move(limit_status));
     return {};
   }
 

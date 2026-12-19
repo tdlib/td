@@ -2158,6 +2158,7 @@ void TonWalletManager::on_get_currency_rates(
 
 void TonWalletManager::get_nfts(const string &offset, int32 limit,
                                 Promise<td_api::object_ptr<td_api::tonNfts>> &&promise) {
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false, 20));
   td_->create_handler<GetTonNftsQuery>(std::move(promise))->send(offset, limit);
 }
 

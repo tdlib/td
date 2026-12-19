@@ -1034,9 +1034,7 @@ void DialogInviteLinkManager::get_dialog_invite_links(DialogId dialog_id, UserId
                      can_manage_dialog_invite_links(dialog_id, creator_user_id != td_->user_manager_->get_my_id()));
   TRY_RESULT_PROMISE(promise, input_user, td_->user_manager_->get_input_user(creator_user_id));
 
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
 
   td_->create_handler<GetExportedChatInvitesQuery>(std::move(promise))
       ->send(dialog_id, std::move(input_user), is_revoked, offset_date, offset_invite_link, limit);
@@ -1048,9 +1046,7 @@ void DialogInviteLinkManager::get_dialog_invite_link_users(
     Promise<td_api::object_ptr<td_api::chatInviteLinkMembers>> &&promise) {
   TRY_STATUS_PROMISE(promise, can_manage_dialog_invite_links(dialog_id));
 
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
 
   if (invite_link.empty()) {
     return promise.set_error(400, "Invite link must be non-empty");

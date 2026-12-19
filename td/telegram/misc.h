@@ -10,6 +10,8 @@
 #include "td/utils/Slice.h"
 #include "td/utils/Status.h"
 
+#include <limits>
+
 namespace td {
 
 // cleans user name/dialog title
@@ -50,6 +52,10 @@ vector<string> get_emoji_fingerprints(const unsigned char *buffer);
 
 // checks whether currency amount is valid
 bool check_currency_amount(int64 amount);
+
+// checks that limit is positive or, if allow_zero, non-negative, and isn't greater than max_limit
+Status check_limit(int32 limit, bool allow_zero,
+                   int32 max_limit = std::numeric_limits<int32>::max()) TD_WARN_UNUSED_RESULT;
 
 // checks whether language code is valid for bot settings
 Status validate_bot_language_code(const string &language_code);

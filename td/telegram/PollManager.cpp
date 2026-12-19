@@ -4,6 +4,7 @@
 // Distributed under the Boost Software License, Version 1.0. (See accompanying
 // file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 //
+#include "td/telegram/misc.h"
 #include "td/telegram/PollManager.h"
 
 #include "td/telegram/AccessRights.h"
@@ -1557,9 +1558,7 @@ void PollManager::get_poll_voters(MessageFullId message_full_id, int32 option_id
   if (offset < 0) {
     return promise.set_error(400, "Invalid offset specified");
   }
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if (limit > MAX_GET_POLL_VOTERS) {
     limit = MAX_GET_POLL_VOTERS;
   }

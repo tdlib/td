@@ -9,6 +9,7 @@
 #include "td/telegram/ChatManager.h"
 #include "td/telegram/DialogManager.h"
 #include "td/telegram/Global.h"
+#include "td/telegram/misc.h"
 #include "td/telegram/Td.h"
 #include "td/telegram/telegram_api.h"
 #include "td/telegram/UserManager.h"
@@ -106,8 +107,9 @@ std::pair<int32, vector<DialogId>> CommonDialogManager::get_common_dialogs(UserI
     promise.set_error(400, "Can't get common chats with self");
     return {};
   }
-  if (limit <= 0) {
-    promise.set_error(400, "Parameter limit must be positive");
+  auto limit_status = check_limit(limit, false);
+  if (limit_status.is_error()) {
+    promise.set_error(std::move(limit_status));
     return {};
   }
   if (limit > MAX_GET_DIALOGS) {

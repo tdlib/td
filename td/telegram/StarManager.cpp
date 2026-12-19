@@ -4,6 +4,7 @@
 // Distributed under the Boost Software License, Version 1.0. (See accompanying
 // file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 //
+#include "td/telegram/misc.h"
 #include "td/telegram/StarManager.h"
 
 #include "td/telegram/AccessRights.h"
@@ -1618,9 +1619,7 @@ void StarManager::get_star_transactions(td_api::object_ptr<td_api::MessageSender
                                         Promise<td_api::object_ptr<td_api::starTransactions>> &&promise) {
   TRY_RESULT_PROMISE(promise, dialog_id, get_message_sender_dialog_id(td_, owner_id, true, false));
   TRY_STATUS_PROMISE(promise, can_manage_stars(dialog_id, true));
-  if (limit < 0) {
-    return promise.set_error(400, "Limit must be non-negative");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, true));
   td_->stickers_manager_->load_premium_gift_sticker_set(PromiseCreator::lambda(
       [actor_id = actor_id(this), dialog_id, subscription_id, offset, limit, direction = std::move(direction),
        promise = std::move(promise)](Result<Unit> &&result) mutable {
@@ -1646,9 +1645,7 @@ void StarManager::do_get_star_transactions(DialogId dialog_id, const string &sub
 void StarManager::get_ton_transactions(const string &offset, int32 limit,
                                        td_api::object_ptr<td_api::TransactionDirection> &&direction,
                                        Promise<td_api::object_ptr<td_api::tonTransactions>> &&promise) {
-  if (limit < 0) {
-    return promise.set_error(400, "Limit must be non-negative");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, true));
   td_->stickers_manager_->load_ton_gift_sticker_set(
       PromiseCreator::lambda([actor_id = actor_id(this), offset, limit, direction = std::move(direction),
                               promise = std::move(promise)](Result<Unit> &&result) mutable {

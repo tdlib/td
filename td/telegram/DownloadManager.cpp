@@ -10,6 +10,7 @@
 #include "td/telegram/files/FileSourceId.hpp"
 #include "td/telegram/Global.h"
 #include "td/telegram/logevent/LogEvent.h"
+#include "td/telegram/misc.h"
 #include "td/telegram/TdDb.h"
 
 #include "td/actor/MultiPromise.h"
@@ -223,9 +224,7 @@ class DownloadManagerImpl final : public DownloadManager {
       return;
     }
 
-    if (limit <= 0) {
-      return promise.set_error(400, "Limit must be positive");
-    }
+    TRY_STATUS_PROMISE(promise, check_limit(limit, false));
     int64 offset_int64 = std::numeric_limits<int64>::max();
     if (!offset.empty()) {
       auto r_offset = to_integer_safe<int64>(offset);

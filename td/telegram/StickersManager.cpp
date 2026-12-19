@@ -4181,8 +4181,9 @@ vector<FileId> StickersManager::get_stickers(StickerType sticker_type, string qu
     return {};
   }
 
-  if (limit <= 0) {
-    promise.set_error(400, "Parameter limit must be positive");
+  auto limit_status = check_limit(limit, false);
+  if (limit_status.is_error()) {
+    promise.set_error(std::move(limit_status));
     return {};
   }
 
@@ -4472,9 +4473,7 @@ void StickersManager::search_stickers(StickerType sticker_type, string emoji, co
   if (limit == 0) {
     return promise.set_value(get_stickers_object({}));
   }
-  if (limit < 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, true));
   if (limit > MAX_FOUND_STICKERS) {
     limit = MAX_FOUND_STICKERS;
   }
@@ -4942,8 +4941,9 @@ std::pair<int32, vector<StickerSetId>> StickersManager::search_installed_sticker
   LOG(INFO) << "Search installed " << sticker_type << " sticker sets with query = \"" << query
             << "\" and limit = " << limit;
 
-  if (limit < 0) {
-    promise.set_error(400, "Limit must be non-negative");
+  auto limit_status = check_limit(limit, true);
+  if (limit_status.is_error()) {
+    promise.set_error(std::move(limit_status));
     return {};
   }
 
@@ -7136,8 +7136,9 @@ std::pair<int32, vector<StickerSetId>> StickersManager::get_archived_sticker_set
                                                                                   StickerSetId offset_sticker_set_id,
                                                                                   int32 limit, bool force,
                                                                                   Promise<Unit> &&promise) {
-  if (limit <= 0) {
-    promise.set_error(400, "Parameter limit must be positive");
+  auto limit_status = check_limit(limit, false);
+  if (limit_status.is_error()) {
+    promise.set_error(std::move(limit_status));
     return {};
   }
 
@@ -7228,8 +7229,9 @@ td_api::object_ptr<td_api::trendingStickerSets> StickersManager::get_featured_st
     return {};
   }
 
-  if (limit < 0) {
-    promise.set_error(400, "Parameter limit must be non-negative");
+  auto limit_status = check_limit(limit, true);
+  if (limit_status.is_error()) {
+    promise.set_error(std::move(limit_status));
     return {};
   }
   if (limit == 0) {
@@ -8702,9 +8704,7 @@ void StickersManager::set_sticker_mask_position(const td_api::object_ptr<td_api:
 
 void StickersManager::get_created_sticker_sets(StickerSetId offset_sticker_set_id, int32 limit,
                                                Promise<td_api::object_ptr<td_api::stickerSets>> &&promise) {
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   auto query_promise = PromiseCreator::lambda(
       [actor_id = actor_id(this), promise = std::move(promise)](
           Result<telegram_api::object_ptr<telegram_api::messages_myStickers>> r_my_stickers) mutable {

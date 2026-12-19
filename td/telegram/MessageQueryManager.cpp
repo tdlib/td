@@ -43,6 +43,7 @@
 #include "td/telegram/MessageSender.h"
 #include "td/telegram/MessagesInfo.h"
 #include "td/telegram/MessagesManager.h"
+#include "td/telegram/misc.h"
 #include "td/telegram/NewsFeedManager.h"
 #include "td/telegram/ReplyMarkup.h"
 #include "td/telegram/RequestedDialogType.h"
@@ -3512,9 +3513,7 @@ void MessageQueryManager::search_messages(DialogListId dialog_list_id, bool igno
   if (!dialog_list_id.is_folder()) {
     return promise.set_error(400, "Wrong chat list specified");
   }
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if (limit > MAX_SEARCH_MESSAGES) {
     limit = MAX_SEARCH_MESSAGES;
   }
@@ -3577,9 +3576,7 @@ void MessageQueryManager::on_get_messages_search_result(
 
 void MessageQueryManager::search_outgoing_document_messages(
     const string &query, int32 limit, Promise<td_api::object_ptr<td_api::foundMessages>> &&promise) {
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if (limit > MAX_SEARCH_MESSAGES) {
     limit = MAX_SEARCH_MESSAGES;
   }
@@ -3694,9 +3691,7 @@ void MessageQueryManager::update_call_message_count_by_index(DialogId dialog_id,
 
 void MessageQueryManager::search_call_messages(const string &offset, int32 limit, bool only_missed,
                                                Promise<td_api::object_ptr<td_api::foundMessages>> &&promise) {
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if (limit > MAX_SEARCH_MESSAGES) {
     limit = MAX_SEARCH_MESSAGES;
   }
@@ -3865,9 +3860,7 @@ void MessageQueryManager::check_search_posts_flood(
 void MessageQueryManager::search_public_posts(const string &query, const string &offset_str, int32 limit,
                                               int64 star_count,
                                               Promise<td_api::object_ptr<td_api::foundPublicPosts>> &&promise) {
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if (limit > MAX_SEARCH_MESSAGES) {
     limit = MAX_SEARCH_MESSAGES;
   }
@@ -3918,9 +3911,7 @@ void MessageQueryManager::on_get_public_post_search_result(
 
 void MessageQueryManager::search_hashtag_posts(string hashtag, string offset_str, int32 limit,
                                                Promise<td_api::object_ptr<td_api::foundMessages>> &&promise) {
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if (limit > MAX_SEARCH_MESSAGES) {
     limit = MAX_SEARCH_MESSAGES;
   }
@@ -3981,9 +3972,7 @@ void MessageQueryManager::search_dialog_recent_location_messages(
     DialogId dialog_id, int32 limit, Promise<td_api::object_ptr<td_api::messages>> &&promise) {
   LOG(INFO) << "Search recent location messages in " << dialog_id << " with limit " << limit;
 
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if (limit > MAX_SEARCH_MESSAGES) {
     limit = MAX_SEARCH_MESSAGES;
   }
@@ -5582,9 +5571,7 @@ void MessageQueryManager::delete_reaction_by_sender(DialogId dialog_id, MessageI
 void MessageQueryManager::get_personal_chat_history(UserId user_id, int32 limit,
                                                     Promise<td_api::object_ptr<td_api::messages>> &&promise) {
   TRY_RESULT_PROMISE(promise, input_user, td_->user_manager_->get_input_user(user_id));
-  if (limit <= 0) {
-    return promise.set_error(400, "Limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false, 20));
 
   td_->create_handler<GetPersonalChannelHistoryQuery>(std::move(promise))->send(std::move(input_user), limit);
 }

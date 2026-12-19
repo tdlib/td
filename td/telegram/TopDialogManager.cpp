@@ -280,9 +280,7 @@ void TopDialogManager::get_top_dialogs(TopDialogCategory category, int32 limit,
   if (category == TopDialogCategory::Size) {
     return promise.set_error(400, "Top chat category must be non-empty");
   }
-  if (limit <= 0) {
-    return promise.set_error(400, "Limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   if (!is_enabled_) {
     return promise.set_error(400, "Top chat computation is disabled");
   }

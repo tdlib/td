@@ -1882,8 +1882,9 @@ std::pair<int32, vector<DialogId>> DialogManager::search_dialogs(
   LOG(INFO) << "Search chats with query \"" << query << "\" and limit " << limit;
   CHECK(!td_->auth_manager_->is_bot());
 
-  if (limit < 0) {
-    promise.set_error(400, "Limit must be non-negative");
+  auto limit_status = check_limit(limit, true);
+  if (limit_status.is_error()) {
+    promise.set_error(std::move(limit_status));
     return {};
   }
   if (query.empty()) {
@@ -1913,8 +1914,9 @@ std::pair<int32, vector<DialogId>> DialogManager::search_dialogs(
 std::pair<int32, vector<DialogId>> DialogManager::search_recently_found_dialogs(
     const string &query, const td_api::object_ptr<td_api::SearchChatTypeFilter> &chat_type_filter, int32 limit,
     Promise<Unit> &&promise) {
-  if (limit < 0) {
-    promise.set_error(400, "Limit must be non-negative");
+  auto limit_status = check_limit(limit, true);
+  if (limit_status.is_error()) {
+    promise.set_error(std::move(limit_status));
     return {};
   }
   auto type_filter = get_dialog_type_filter(chat_type_filter);
@@ -1966,8 +1968,9 @@ void DialogManager::clear_recently_found_dialogs() {
 
 std::pair<int32, vector<DialogId>> DialogManager::get_recently_opened_dialogs(int32 limit, Promise<Unit> &&promise) {
   CHECK(!td_->auth_manager_->is_bot());
-  if (limit < 0) {
-    promise.set_error(400, "Limit must be non-negative");
+  auto limit_status = check_limit(limit, true);
+  if (limit_status.is_error()) {
+    promise.set_error(std::move(limit_status));
     return {};
   }
   return recently_opened_dialogs_.get_dialogs(limit, std::move(promise));
@@ -3530,8 +3533,9 @@ vector<DialogId> DialogManager::search_dialogs_on_server(
   LOG(INFO) << "Search chats on server with query \"" << query << "\" and limit " << limit;
   auto type_filter = get_dialog_type_filter(chat_type_filter);
 
-  if (limit < 0) {
-    promise.set_error(400, "Limit must be non-negative");
+  auto limit_status = check_limit(limit, true);
+  if (limit_status.is_error()) {
+    promise.set_error(std::move(limit_status));
     return {};
   }
   if (limit > MAX_GET_DIALOGS) {
@@ -3705,9 +3709,7 @@ void DialogManager::get_blocked_dialogs(const td_api::object_ptr<td_api::BlockLi
     return promise.set_error(400, "Parameter offset must be non-negative");
   }
 
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
 
   auto block_list_id = BlockListId(block_list);
   if (!block_list_id.is_valid()) {

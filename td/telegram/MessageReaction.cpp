@@ -14,6 +14,7 @@
 #include "td/telegram/MessageId.h"
 #include "td/telegram/MessageSender.h"
 #include "td/telegram/MessagesManager.h"
+#include "td/telegram/misc.h"
 #include "td/telegram/ReactionManager.h"
 #include "td/telegram/StarManager.h"
 #include "td/telegram/Td.h"
@@ -1173,9 +1174,7 @@ void get_message_added_reactions(Td *td, MessageFullId message_full_id, Reaction
     return promise.set_value(td_api::make_object<td_api::addedReactions>(0, Auto(), string()));
   }
 
-  if (limit <= 0) {
-    return promise.set_error(400, "Parameter limit must be positive");
-  }
+  TRY_STATUS_PROMISE(promise, check_limit(limit, false));
   static constexpr int32 MAX_GET_ADDED_REACTIONS = 100;  // server-side limit
   if (limit > MAX_GET_ADDED_REACTIONS) {
     limit = MAX_GET_ADDED_REACTIONS;

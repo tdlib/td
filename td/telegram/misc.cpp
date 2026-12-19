@@ -14,6 +14,7 @@
 #include "td/utils/Hints.h"
 #include "td/utils/misc.h"
 #include "td/utils/Slice.h"
+#include "td/utils/SliceBuilder.h"
 #include "td/utils/utf8.h"
 
 #include <cstring>
@@ -390,6 +391,19 @@ vector<string> get_emoji_fingerprints(const unsigned char *buffer) {
 bool check_currency_amount(int64 amount) {
   constexpr int64 MAX_AMOUNT = 9999'9999'9999;
   return -MAX_AMOUNT <= amount && amount <= MAX_AMOUNT;
+}
+
+Status check_limit(int32 limit, bool allow_zero, int32 max_limit) {
+  if (limit < 0 || (limit == 0 && !allow_zero)) {
+    if (allow_zero) {
+      return Status::Error(400, "Parameter limit must be non-negative");
+    }
+    return Status::Error(400, "Parameter limit must be positive");
+  }
+  if (limit > max_limit) {
+    return Status::Error(400, PSLICE() << "Parameter limit must not be greater than " << max_limit);
+  }
+  return Status::OK();
 }
 
 Status validate_bot_language_code(const string &language_code) {
