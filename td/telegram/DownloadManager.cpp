@@ -229,7 +229,7 @@ class DownloadManagerImpl final : public DownloadManager {
     if (!offset.empty()) {
       auto r_offset = to_integer_safe<int64>(offset);
       if (r_offset.is_error()) {
-        return promise.set_error(400, "Invalid offset");
+        return promise.set_error(400, "Invalid offset specified");
       }
       offset_int64 = r_offset.move_as_ok();
     }
