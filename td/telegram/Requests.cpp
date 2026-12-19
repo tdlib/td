@@ -2222,6 +2222,8 @@ void Requests::on_request(uint64 id, const td_api::getCurrentState &request) {
 
     td_->background_manager_->get_current_state(updates);
 
+    td_->theme_manager_->get_current_state(updates);
+
     td_->animations_manager_->get_current_state(updates);
 
     td_->attach_menu_manager_->get_current_state(updates);
