@@ -461,8 +461,11 @@ WelcomeMessageManager::WelcomeMessageInfo WelcomeMessageManager::parse_welcome_m
 void WelcomeMessageManager::on_new_welcome_message(telegram_api::object_ptr<telegram_api::ephemeralMessage> &&message) {
   auto message_info = parse_welcome_message(td_, std::move(message), "on_new_welcome_message");
   auto dialog_id = message_info.dialog_id_;
-  if (!dialog_id.is_valid() || can_access_welcome_messages(dialog_id).is_error() ||
-      loaded_welcome_messages_.count(dialog_id) == 0) {
+  if (!dialog_id.is_valid() || can_access_welcome_messages(dialog_id).is_error()) {
+    return;
+  }
+  if (loaded_welcome_messages_.count(dialog_id) == 0) {
+    td_->messages_manager_->on_update_dialog_has_welcome_messages(dialog_id, true);
     return;
   }
 
