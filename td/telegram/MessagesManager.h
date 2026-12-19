@@ -1893,7 +1893,7 @@ class MessagesManager final : public Actor {
                                             vector<MessageId> message_ids, vector<int64> random_ids,
                                             Promise<Unit> &&promise);
 
-  void send_forward_message_query(int32 flags, DialogId to_dialog_id, MessageTopic messages_topic,
+  void send_forward_message_query(int32 flags, DialogId to_dialog_id, MessageTopic message_topic,
                                   const MessageInputReplyTo input_reply_to, DialogId from_dialog_id,
                                   telegram_api::object_ptr<telegram_api::InputPeer> as_input_peer, vector<int32> ids,
                                   bool is_ephemeral, MessageId single_message_id, vector<int64> random_ids,

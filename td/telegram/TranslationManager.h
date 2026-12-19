@@ -129,7 +129,7 @@ class TranslationManager final : public Actor {
 
   Result<InputText> get_input_text(td_api::object_ptr<td_api::formattedText> &&text) const;
 
-  Result<InputRichMessage> get_input_rich_message(td_api::object_ptr<td_api::inputRichMessage> &&text) const;
+  Result<InputRichMessage> get_input_rich_message(td_api::object_ptr<td_api::inputRichMessage> &&message) const;
 
   void on_get_translated_texts(vector<telegram_api::object_ptr<telegram_api::textWithEntities>> texts,
                                bool skip_bot_commands, int32 max_media_timestamp,

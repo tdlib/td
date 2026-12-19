@@ -44,7 +44,7 @@ class StatisticsManager final : public Actor {
   void get_channel_message_statistics(MessageFullId message_full_id, bool is_dark,
                                       Promise<td_api::object_ptr<td_api::messageStatistics>> &&promise);
 
-  void get_channel_story_statistics(StoryFullId message_full_id, bool is_dark,
+  void get_channel_story_statistics(StoryFullId story_full_id, bool is_dark,
                                     Promise<td_api::object_ptr<td_api::storyStatistics>> &&promise);
 
   void get_poll_statistics(MessageFullId message_full_id, bool is_dark,

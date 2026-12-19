@@ -36,7 +36,7 @@ class EmojiStatus {
 
   friend bool operator==(const EmojiStatus &lhs, const EmojiStatus &rhs);
 
-  friend StringBuilder &operator<<(StringBuilder &string_builder, const EmojiStatus &contact);
+  friend StringBuilder &operator<<(StringBuilder &string_builder, const EmojiStatus &emoji_status);
 
  public:
   EmojiStatus() = default;
