@@ -186,7 +186,7 @@ class NetQuery final : public TsListNode<NetQueryDebug> {
     invoke_after_ = std::move(refs);
   }
   uint32 session_rand() const {
-    if (in_sequence_dispacher_ && !chain_ids_.empty()) {
+    if (in_sequence_dispatcher_ && !chain_ids_.empty()) {
       return static_cast<uint32>(chain_ids_[0] >> 10);
     }
     return 0;
@@ -245,11 +245,11 @@ class NetQuery final : public TsListNode<NetQueryDebug> {
     return chain_ids_;
   }
 
-  void set_in_sequence_dispatcher(bool in_sequence_dispacher) {
-    in_sequence_dispacher_ = in_sequence_dispacher;
+  void set_in_sequence_dispatcher(bool in_sequence_dispatcher) {
+    in_sequence_dispatcher_ = in_sequence_dispatcher;
   }
   bool in_sequence_dispatcher() const {
-    return in_sequence_dispacher_;
+    return in_sequence_dispatcher_;
   }
 
   void add_verification_prefix(const string &prefix);
@@ -276,7 +276,7 @@ class NetQuery final : public TsListNode<NetQueryDebug> {
   vector<NetQueryRef> invoke_after_;
   vector<uint64> chain_ids_;
 
-  bool in_sequence_dispacher_ = false;
+  bool in_sequence_dispatcher_ = false;
   bool may_be_lost_ = false;
   bool is_high_priority_ = false;
 

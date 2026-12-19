@@ -107,7 +107,7 @@ unique_ptr<MessageContent> create_empty_text_message_content();
 
 unique_ptr<MessageContent> create_text_message_content(string text, vector<MessageEntity> entities,
                                                        WebPageId web_page_id, bool force_small_media,
-                                                       bool force_large_media, bool skip_confitmation,
+                                                       bool force_large_media, bool skip_confirmation,
                                                        string &&web_page_url);
 
 unique_ptr<MessageContent> create_rich_message_content(RichMessage &&rich_message);

@@ -320,7 +320,7 @@ class TonWalletManager final : public Actor {
 
   static Result<BufferSlice> encrypt_secret_phrase_part(Slice data, tde2e_api::PublicKeyId dc_public_key_id);
 
-  static Result<string> descrypt_secret_phrase_part(Slice data, tde2e_api::PrivateKeyId private_key_id);
+  static Result<string> decrypt_secret_phrase_part(Slice data, tde2e_api::PrivateKeyId private_key_id);
 
   void on_get_ton_wallet_secret_phrase_part(
       Result<telegram_api::object_ptr<telegram_api::wallet_encryptedSecretPhrasePart>> r_part, uint64 query_id,

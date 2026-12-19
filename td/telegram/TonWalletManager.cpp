@@ -1785,7 +1785,7 @@ Result<BufferSlice> TonWalletManager::encrypt_secret_phrase_part(Slice data, tde
   return BufferSlice(PSLICE() << public_key << r_encrypted_part.value());
 }
 
-Result<string> TonWalletManager::descrypt_secret_phrase_part(Slice data, tde2e_api::PrivateKeyId private_key_id) {
+Result<string> TonWalletManager::decrypt_secret_phrase_part(Slice data, tde2e_api::PrivateKeyId private_key_id) {
   if (data.size() != 288) {
     return Status::Error(400, "Receive secret phrase of invalid length");
   }
@@ -1831,7 +1831,7 @@ void TonWalletManager::on_get_ton_wallet_secret_phrase_part(
   auto &query = it->second;
   string data;
   if (r_part.is_ok()) {
-    auto r_data = descrypt_secret_phrase_part(r_part.ok()->data_.as_slice(), private_key_id);
+    auto r_data = decrypt_secret_phrase_part(r_part.ok()->data_.as_slice(), private_key_id);
     if (r_data.is_error()) {
       r_part = r_data.move_as_error();
     } else {

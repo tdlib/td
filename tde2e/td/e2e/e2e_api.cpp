@@ -93,7 +93,7 @@ class KeyChain {
   }
 
   td::Result<api::PrivateKeyId> from_words(td::Slice words) {
-    auto hash = to_hash("private ed25519 key from menemonic", words);
+    auto hash = to_hash("private ed25519 key from mnemonic", words);
     return container_.try_build<Key>(hash, [&]() -> td::Result<PrivateKeyWithMnemonic> {
       TRY_RESULT(mnemonic, Mnemonic::create(td::SecureString(words), td::SecureString("")));
       TRY_RESULT(private_key, mnemonic_to_private_key(mnemonic));

@@ -688,7 +688,7 @@ vector<int32> PollManager::get_vote_percentage(const vector<int32> &voter_counts
     return lhs.pos < rhs.pos;  // prefer the first encountered option
   });
 
-  // dynamic programming or brute force can give perfect result, but for now we use simple gready approach
+  // dynamic programming or brute force can give perfect result, but for now we use simple greedy approach
   int32 left_percent = 100 - percent_sum;
   for (auto option : sorted_options) {
     if (option.count <= left_percent) {
@@ -2431,15 +2431,15 @@ PollId PollManager::on_get_poll(PollId poll_id, tl_object_ptr<telegram_api::poll
     if (!poll->is_creator_) {
       LOG(ERROR) << "Have unread votes for a non-created " << poll_id;
     } else {
-      bool has_penqing_query = false;
+      bool has_pending_query = false;
       if (server_poll_messages_.count(poll_id) > 0) {
         server_poll_messages_[poll_id].foreach([&](const MessageFullId &message_full_id) {
           if (td_->message_query_manager_->has_message_pending_read_poll_votes(message_full_id)) {
-            has_penqing_query = true;
+            has_pending_query = true;
           }
         });
       }
-      if (!has_penqing_query) {
+      if (!has_pending_query) {
         poll->has_unread_votes_ = poll_results->has_unread_votes_;
         need_save_to_database = true;
         notify_on_poll_has_unread_votes_update(poll_id, poll->has_unread_votes_);

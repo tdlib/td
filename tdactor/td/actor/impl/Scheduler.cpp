@@ -118,7 +118,7 @@ void Scheduler::ServiceActor::tear_down() {
 #endif
 }
 
-/*** SchedlerGuard ***/
+/*** SchedulerGuard ***/
 SchedulerGuard::SchedulerGuard(Scheduler *scheduler, bool lock) : scheduler_(scheduler) {
   if (lock) {
     // the next check can fail if OS killed the scheduler's thread without releasing the guard

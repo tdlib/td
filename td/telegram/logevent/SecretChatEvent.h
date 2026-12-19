@@ -362,7 +362,7 @@ class OutboundSecretMessage final : public SecretChatLogEventBase<OutboundSecret
   uint64 crc = 0;  // DEBUG;
 
   // Flags:
-  // 2. can_fail = !file.empty() // send of other messages can't fail if chat is ok. It is usless to rewrite them with
+  // 2. can_fail = !file.empty() // send of other messages can't fail if chat is ok. It is useless to rewrite them with
   // empty
   // 3. can_rewrite_with_empty // false for almost all service messages
 

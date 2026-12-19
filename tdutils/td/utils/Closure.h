@@ -25,7 +25,7 @@
 //   actor->func(a1, a2, ..., an)
 // }
 //
-// But there are some difficulties with elimitation on unnecessary copies.
+// But there are some difficulties with elimination on unnecessary copies.
 // We want to use move constructor when it is possible
 //
 // We may pass

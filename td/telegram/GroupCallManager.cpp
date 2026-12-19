@@ -1471,7 +1471,7 @@ class EditGroupCallParticipantQuery final : public Td::ResultHandler {
   explicit EditGroupCallParticipantQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
   }
 
-  void send(InputGroupCallId input_group_call_id, DialogId dialog_id, bool set_is_mited, bool is_muted,
+  void send(InputGroupCallId input_group_call_id, DialogId dialog_id, bool set_is_muted, bool is_muted,
             int32 volume_level, bool set_raise_hand, bool raise_hand, bool set_video_is_stopped, bool video_is_stopped,
             bool set_video_is_paused, bool video_is_paused, bool set_presentation_is_paused,
             bool presentation_is_paused) {
@@ -1485,7 +1485,7 @@ class EditGroupCallParticipantQuery final : public Td::ResultHandler {
       flags |= telegram_api::phone_editGroupCallParticipant::RAISE_HAND_MASK;
     } else if (volume_level) {
       flags |= telegram_api::phone_editGroupCallParticipant::VOLUME_MASK;
-    } else if (set_is_mited) {
+    } else if (set_is_muted) {
       flags |= telegram_api::phone_editGroupCallParticipant::MUTED_MASK;
     } else if (set_video_is_stopped) {
       flags |= telegram_api::phone_editGroupCallParticipant::VIDEO_STOPPED_MASK;

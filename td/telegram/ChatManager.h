@@ -269,7 +269,7 @@ class ChatManager final : public Actor {
   void toggle_channel_sign_messages(ChannelId channel_id, bool sign_messages, bool show_message_sender,
                                     Promise<Unit> &&promise);
 
-  void toggle_channel_join_to_send(ChannelId channel_id, bool joint_to_send, Promise<Unit> &&promise);
+  void toggle_channel_join_to_send(ChannelId channel_id, bool join_to_send, Promise<Unit> &&promise);
 
   void toggle_channel_join_request(ChannelId channel_id, bool join_request, UserId guard_bot_user_id,
                                    bool apply_to_invite_links, Promise<Unit> &&promise);

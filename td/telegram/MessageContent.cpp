@@ -8031,7 +8031,7 @@ static bool need_message_text_changed_warning(const MessageText *old_content, co
       old_content->text.entities[0].offset == 0 &&
       (new_content->text.entities.empty() || new_content->text.entities[0] != old_content->text.entities[0]) &&
       old_content->text.text != new_content->text.text && ends_with(old_content->text.text, new_content->text.text)) {
-    // server has deleted first entity and left-trimed the message
+    // server has deleted first entity and left-trimmed the message
     return false;
   }
   return true;

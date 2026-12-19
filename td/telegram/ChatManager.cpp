@@ -5790,8 +5790,8 @@ void ChatManager::on_get_chat(tl_object_ptr<telegram_api::Chat> &&chat, const ch
 
 void ChatManager::on_get_chats(vector<tl_object_ptr<telegram_api::Chat>> &&chats, const char *source) {
   for (auto &chat : chats) {
-    auto constuctor_id = chat->get_id();
-    if (constuctor_id == telegram_api::community::ID || constuctor_id == telegram_api::communityForbidden::ID) {
+    auto constructor_id = chat->get_id();
+    if (constructor_id == telegram_api::community::ID || constructor_id == telegram_api::communityForbidden::ID) {
       // apply info about communities before the corresponding channels
       on_get_chat(std::move(chat), source);
       chat = nullptr;
@@ -5799,8 +5799,8 @@ void ChatManager::on_get_chats(vector<tl_object_ptr<telegram_api::Chat>> &&chats
   }
   for (auto &chat : chats) {
     if (chat != nullptr) {
-      auto constuctor_id = chat->get_id();
-      if (constuctor_id == telegram_api::channel::ID || constuctor_id == telegram_api::channelForbidden::ID) {
+      auto constructor_id = chat->get_id();
+      if (constructor_id == telegram_api::channel::ID || constructor_id == telegram_api::channelForbidden::ID) {
         // apply info about megagroups before the corresponding chats
         on_get_chat(std::move(chat), source);
         chat = nullptr;
@@ -6632,7 +6632,7 @@ void ChatManager::speculative_add_channel_user(ChannelId channel_id, UserId user
                                                const DialogParticipantStatus &old_status) {
   auto c = get_channel_force(channel_id, "speculative_add_channel_user");
   // channel full must be loaded before c->participant_count is updated, because on_load_channel_full_from_database
-  // must copy the initial c->participant_count before it is speculatibely updated
+  // must copy the initial c->participant_count before it is speculatively updated
   auto channel_full = get_channel_full_force(channel_id, true, "speculative_add_channel_user");
   int32 min_count = 0;
   LOG(INFO) << "Speculatively change status of " << user_id << " in " << channel_id << " from " << old_status << " to "

@@ -112,7 +112,7 @@ class UnsafeSharedSlice {
   }
 
   static UnsafeSharedSlice create(size_t size) {
-    static_assert(std::is_standard_layout<HeaderT>::value, "HeaderT must have statdard layout");
+    static_assert(std::is_standard_layout<HeaderT>::value, "HeaderT must have standard layout");
     auto ptr = std::make_unique<char[]>(sizeof(HeaderT) + size);
     auto header_ptr = new (ptr.get()) HeaderT(size);
     CHECK(header_ptr == reinterpret_cast<HeaderT *>(ptr.get()));

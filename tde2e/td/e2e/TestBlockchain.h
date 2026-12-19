@@ -107,7 +107,7 @@ struct BlockBuilder {
   static Change make_set_value(std::string key, std::string value);
 
   static GroupSharedKeyRef make_shared_key(const std::vector<td::int64> &user_ids);
-  static GroupStateRef make_group_state(std::vector<GroupParticipant> users, td::int32 extrernal_permissions = 0);
+  static GroupStateRef make_group_state(std::vector<GroupParticipant> users, td::int32 external_permissions = 0);
 
   Block finish();
   Block build(const PrivateKey &private_key);

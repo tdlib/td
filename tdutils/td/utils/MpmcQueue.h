@@ -232,7 +232,7 @@ class MpmcQueueOld {
     //stat_ = detail::MpmcStat();
   }
 
-  size_t hazard_pointers_to_delele_size_unsafe() const {
+  size_t hazard_pointers_to_delete_size_unsafe() const {
     return hazard_pointers_.to_delete_size_unsafe();
   }
   void gc(size_t thread_id) {
@@ -355,7 +355,7 @@ class MpmcQueue {
     }
   }
 
-  size_t hazard_pointers_to_delele_size_unsafe() const {
+  size_t hazard_pointers_to_delete_size_unsafe() const {
     return hazard_pointers_.to_delete_size_unsafe();
   }
   void gc(size_t thread_id) {

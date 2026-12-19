@@ -23368,7 +23368,7 @@ MessageTopic MessagesManager::get_send_message_topic(DialogId dialog_id, const M
   CHECK(m->message_id.is_yet_unsent() || m->is_failed_to_send);
   if (m->saved_messages_topic_id.is_valid() &&
       (m->sender_dialog_id == DialogId() || dialog_id.get_type() != DialogType::Channel)) {
-    // saved_peer_id must be passed only in administered monororums
+    // saved_peer_id must be passed only in administered monoforums
     return MessageTopic();
   }
   if (!m->initial_is_topic_message && m->initial_top_thread_message_id == MessageId() &&

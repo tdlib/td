@@ -153,7 +153,7 @@ namespace mtproto {
  * 12. States of messages in answer
  *  output:
  *   - msgs_state_info#04deb57d req_msg_id:long info:string = MsgsStateInfo;
- *  info contain one byte for each queired msg_id
+ *  info contain one byte for each queried msg_id
  *  bytes:
  *    1: unknown message_id
  *    2: message not received (msg_id in stored range)

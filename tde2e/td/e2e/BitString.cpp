@@ -322,8 +322,8 @@ BitString fetch_bit_string(ParserT &parser, BitString &base_bs) {
 template void store<td::TlStorerUnsafe>(const BitString &bs, td::TlStorerUnsafe &storer);
 template void store<td::TlStorerCalcLength>(const BitString &bs, td::TlStorerCalcLength &storer);
 
-template BitString fetch_bit_string<td::TlParser>(td::TlParser &fetch_bit_stringr);
-template BitString fetch_bit_string<td::TlParser>(td::TlParser &fetch_bit_stringr, BitString &base_bs);
+template BitString fetch_bit_string<td::TlParser>(td::TlParser &parser);
+template BitString fetch_bit_string<td::TlParser>(td::TlParser &parser, BitString &base_bs);
 
 td::Result<std::string> BitString::serialize_for_network(const BitString &bs) {
   td::TlStorerCalcLength calc_length;
