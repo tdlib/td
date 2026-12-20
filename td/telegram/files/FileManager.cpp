@@ -4235,9 +4235,9 @@ Result<FileId> FileManager::get_input_thumbnail_file_id(const tl_object_ptr<td_a
           owner_dialog_id, 0, false);
     }
     case td_api::inputFileId::ID:
-      return Status::Error(400, "InputFileId is not supported for thumbnails");
+      return Status::Error(400, "Can't use inputFileId for thumbnails");
     case td_api::inputFileRemote::ID:
-      return Status::Error(400, "InputFileRemote is not supported for thumbnails");
+      return Status::Error(400, "Can't use inputFileRemote for thumbnails");
     case td_api::inputFileGenerated::ID: {
       auto *generated_thumbnail = static_cast<const td_api::inputFileGenerated *>(thumbnail_input_file.get());
       if (!check_utf8(generated_thumbnail->original_path_)) {
