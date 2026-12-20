@@ -247,7 +247,7 @@ bool merge_message_content_file_id(Td *td, MessageContent *message_content, File
 
 bool are_message_contents_same(Td *td, const MessageContent *lhs_content, const MessageContent *rhs_content);
 
-void compare_message_contents(Td *td, const MessageContent *lhs_content, const MessageContent *rhs_content,
+void compare_message_contents(Td *td, const MessageContent *old_content, const MessageContent *new_content,
                               bool &is_content_changed, bool &need_update);
 
 void merge_and_compare_message_contents(Td *td, MessageContent *old_content, MessageContent *new_content,

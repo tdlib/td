@@ -186,7 +186,7 @@ class StickersManager final : public Actor {
   void create_sticker(FileId file_id, FileId premium_animation_file_id, string minithumbnail, PhotoSize thumbnail,
                       Dimensions dimensions, telegram_api::object_ptr<telegram_api::documentAttributeSticker> sticker,
                       telegram_api::object_ptr<telegram_api::documentAttributeCustomEmoji> custom_emoji,
-                      StickerFormat sticker_format, MultiPromiseActor *load_data_multipromise_ptr);
+                      StickerFormat format, MultiPromiseActor *load_data_multipromise_ptr);
 
   bool has_secret_input_media(FileId sticker_file_id) const;
 

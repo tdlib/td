@@ -283,7 +283,8 @@ void CallEncryption::forget_shared_key(td::int32 epoch, td::UInt256 epoch_hash) 
   epochs_to_forget_.emplace(td::Timestamp::in(FORGET_EPOCH_DELAY), epoch);
 }
 
-td::Result<std::string> CallEncryption::decrypt(td::int64 user_id, td::int32 channel_id, td::Slice packet) {
+td::Result<std::string> CallEncryption::decrypt(td::int64 expected_user_id, td::int32 expected_channel_id,
+                                                td::Slice packet) {
   sync();
   if (packet.size() < 4) {
     return td::Status::Error("Packet too small");
@@ -296,7 +297,7 @@ td::Result<std::string> CallEncryption::decrypt(td::int64 user_id, td::int32 cha
   auto unencrypted_prefix = packet.substr(0, unencrypted_prefix_size);
   auto encrypted_data = packet.substr(unencrypted_prefix_size);
 
-  if (user_id == user_id_) {
+  if (expected_user_id == user_id_) {
     return td::Status::Error("Packet is encrypted by us");
   }
   td::TlParser parser(encrypted_data);
@@ -341,8 +342,8 @@ td::Result<std::string> CallEncryption::decrypt(td::int64 user_id, td::int32 cha
         auto &epoch_info = it2->second;
         TRY_RESULT(one_time_secret,
                    MessageEncryption::decrypt_header(encrypted_header, encrypted_packet, epoch_info.secret_));
-        return decrypt_packet_with_secret(user_id, channel_id, unencrypted_header, unencrypted_prefix, encrypted_packet,
-                                          one_time_secret, epoch_info.group_state_);
+        return decrypt_packet_with_secret(expected_user_id, expected_channel_id, unencrypted_header, unencrypted_prefix,
+                                          encrypted_packet, one_time_secret, epoch_info.group_state_);
       }
     }
   }

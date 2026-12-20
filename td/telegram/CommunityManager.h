@@ -360,7 +360,7 @@ class CommunityManager final : public Actor {
 
   td_api::object_ptr<td_api::updateCommunity> get_update_unknown_community_object(CommunityId community_id) const;
 
-  td_api::object_ptr<td_api::community> get_community_object(CommunityId Community_id, const Community *c) const;
+  td_api::object_ptr<td_api::community> get_community_object(CommunityId community_id, const Community *c) const;
 
   td_api::object_ptr<td_api::communityFullInfo> get_community_full_info_object(
       CommunityId community_id, const CommunityFull *community_full) const;

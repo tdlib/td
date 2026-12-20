@@ -485,12 +485,13 @@ bool operator==(const MessageReaction &lhs, const MessageReaction &rhs) {
          lhs.recent_chooser_min_channels_ == rhs.recent_chooser_min_channels_;
 }
 
-StringBuilder &operator<<(StringBuilder &string_builder, const MessageReaction &reaction) {
-  string_builder << '[' << reaction.reaction_type_ << (reaction.is_chosen_ ? " X " : " x ") << reaction.choose_count_;
-  if (!reaction.recent_chooser_dialog_ids_.empty()) {
-    string_builder << " by " << reaction.recent_chooser_dialog_ids_;
-    if (reaction.my_recent_chooser_dialog_id_.is_valid()) {
-      string_builder << " and my " << reaction.my_recent_chooser_dialog_id_;
+StringBuilder &operator<<(StringBuilder &string_builder, const MessageReaction &message_reaction) {
+  string_builder << '[' << message_reaction.reaction_type_ << (message_reaction.is_chosen_ ? " X " : " x ")
+                 << message_reaction.choose_count_;
+  if (!message_reaction.recent_chooser_dialog_ids_.empty()) {
+    string_builder << " by " << message_reaction.recent_chooser_dialog_ids_;
+    if (message_reaction.my_recent_chooser_dialog_id_.is_valid()) {
+      string_builder << " and my " << message_reaction.my_recent_chooser_dialog_id_;
     }
   }
   return string_builder << ']';

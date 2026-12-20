@@ -841,23 +841,23 @@ Result<std::string> call_describe(CallId call_id) {
   return get_default_keychain().call_describe(call_id);
 }
 
-Result<std::string> call_describe_block(Slice block_slice) {
-  bool is_server = tde2e_core::Blockchain::is_from_server(to_slice(block_slice));
-  TRY_RESULT(block_str, tde2e_core::Blockchain::from_any_to_local(std::string(block_slice)));
+Result<std::string> call_describe_block(Slice block) {
+  bool is_server = tde2e_core::Blockchain::is_from_server(to_slice(block));
+  TRY_RESULT(block_str, tde2e_core::Blockchain::from_any_to_local(std::string(block)));
   td::TlParser parser(block_str);
   auto magic = parser.fetch_int();
   if (magic != td::e2e_api::e2e_chain_block::ID) {
     return td::Status::Error("Wrong magic");
   }
-  auto block = td::e2e_api::e2e_chain_block::fetch(parser);
+  auto chain_block = td::e2e_api::e2e_chain_block::fetch(parser);
   parser.fetch_end();
   TRY_STATUS(parser.get_status());
-  return PSTRING() << (is_server ? "Server:" : "Local:") << to_string(block);
+  return PSTRING() << (is_server ? "Server:" : "Local:") << to_string(chain_block);
 }
 
-Result<std::string> call_describe_message(Slice broadcast_slice) {
-  bool is_server = tde2e_core::Blockchain::is_from_server(to_slice(broadcast_slice));
-  TRY_RESULT(broadcast_str, tde2e_core::Blockchain::from_any_to_local(std::string(broadcast_slice)));
+Result<std::string> call_describe_message(Slice message) {
+  bool is_server = tde2e_core::Blockchain::is_from_server(to_slice(message));
+  TRY_RESULT(broadcast_str, tde2e_core::Blockchain::from_any_to_local(std::string(message)));
 
   td::TlParser parser(broadcast_str);
   auto broadcast = td::e2e_api::e2e_chain_GroupBroadcast::fetch(parser);

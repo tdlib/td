@@ -71,7 +71,7 @@ SuitableSecureValue get_suitable_secure_value(
     const tl_object_ptr<telegram_api::secureRequiredType> &secure_required_type);
 
 td_api::object_ptr<td_api::passportSuitableElement> get_passport_suitable_element_object(
-    const SuitableSecureValue &required_element);
+    const SuitableSecureValue &element);
 
 td_api::object_ptr<td_api::passportRequiredElement> get_passport_required_element_object(
     const vector<SuitableSecureValue> &required_element);
@@ -113,7 +113,7 @@ telegram_api::object_ptr<telegram_api::InputSecureFile> get_input_secure_file_ob
                                                                                      SecureInputFile &input_file);
 
 vector<telegram_api::object_ptr<telegram_api::InputSecureFile>> get_input_secure_files_object(
-    FileManager *file_manager, const vector<EncryptedSecureFile> &file, vector<SecureInputFile> &input_files);
+    FileManager *file_manager, const vector<EncryptedSecureFile> &files, vector<SecureInputFile> &input_files);
 
 struct EncryptedSecureData {
   string data;

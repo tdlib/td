@@ -33,7 +33,7 @@ class StickerPhotoSize {
 
  public:
   static Result<unique_ptr<StickerPhotoSize>> get_sticker_photo_size(
-      Td *td, const td_api::object_ptr<td_api::chatPhotoSticker> &chat_photo_sticker);
+      Td *td, const td_api::object_ptr<td_api::chatPhotoSticker> &sticker);
 
   static unique_ptr<StickerPhotoSize> get_sticker_photo_size(
       Td *td, telegram_api::object_ptr<telegram_api::VideoSize> &&size_ptr);

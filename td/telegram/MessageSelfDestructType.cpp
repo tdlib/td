@@ -78,14 +78,14 @@ bool operator==(const MessageSelfDestructType &lhs, const MessageSelfDestructTyp
   return lhs.ttl_ == rhs.ttl_;
 }
 
-StringBuilder &operator<<(StringBuilder &string_builder, const MessageSelfDestructType &message_ttl) {
-  if (message_ttl.is_empty()) {
+StringBuilder &operator<<(StringBuilder &string_builder, const MessageSelfDestructType &message_self_destruct_type) {
+  if (message_self_destruct_type.is_empty()) {
     return string_builder << "non-self-destruct";
   }
-  if (message_ttl.is_immediate()) {
+  if (message_self_destruct_type.is_immediate()) {
     return string_builder << "self-destruct immediately";
   }
-  return string_builder << "self-destruct at " << message_ttl.get_input_ttl();
+  return string_builder << "self-destruct at " << message_self_destruct_type.get_input_ttl();
 }
 
 }  // namespace td

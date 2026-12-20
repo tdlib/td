@@ -125,7 +125,7 @@ class CallEncryption {
 
   void sync();
 
-  td::Result<std::string> encrypt_packet_with_secret(td::int32 channel_id, td::Slice header, td::Slice packet,
+  td::Result<std::string> encrypt_packet_with_secret(td::int32 channel_id, td::Slice unencrypted_part, td::Slice packet,
                                                      td::Slice one_time_secret);
   td::Result<std::string> decrypt_packet_with_secret(td::int64 expected_user_id, td::int32 expected_channel_id,
                                                      td::Slice unencrypted_header, td::Slice unencrypted_prefix,
@@ -162,17 +162,17 @@ class CallVerification {
 
 struct Call {
   static td::Result<std::string> create_zero_block(const PrivateKey &private_key, GroupStateRef group_state);
-  static td::Result<std::string> create_self_add_block(const PrivateKey &private_key, td::Slice previous_block,
+  static td::Result<std::string> create_self_add_block(const PrivateKey &private_key, td::Slice previous_block_server,
                                                        const GroupParticipant &self);
 
-  static td::Result<Call> create(td::int64 user_id, PrivateKey private_key, td::Slice last_block);
+  static td::Result<Call> create(td::int64 user_id, PrivateKey private_key, td::Slice last_block_server);
   static td::Result<std::vector<Change>> make_changes_for_new_state(GroupStateRef group_state);
 
   td::Result<std::string> build_change_state(GroupStateRef new_group_state) const;
   td::Result<td::int32> get_height() const;
   td::Result<GroupStateRef> get_group_state() const;
 
-  td::Status apply_block(td::Slice block);
+  td::Status apply_block(td::Slice server_block);
 
   td::Status get_status() const {
     if (status_.is_error()) {

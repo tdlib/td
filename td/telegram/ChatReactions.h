@@ -47,7 +47,7 @@ struct ChatReactions {
 
   void fix_broadcast_reactions(const vector<ReactionType> &active_reaction_types);
 
-  bool is_allowed_reaction_type(const ReactionType &reaction) const;
+  bool is_allowed_reaction_type(const ReactionType &reaction_type) const;
 
   telegram_api::object_ptr<telegram_api::ChatReactions> get_input_chat_reactions() const;
 

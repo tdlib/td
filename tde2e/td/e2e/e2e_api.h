@@ -104,7 +104,7 @@ struct EncryptedMessageForMany {
   std::string encrypted_message;
 };
 
-Result<Ok> set_log_verbosity_level(int level);
+Result<Ok> set_log_verbosity_level(int new_verbosity_level);
 
 // Keys management
 // private keys will stay inside the library when it is possible
@@ -304,7 +304,7 @@ Result<Bytes> call_create_self_add_block(PrivateKeyId private_key_id, Slice prev
                                          const CallParticipant &self);
 Result<CallId> call_create(UserId user_id, PrivateKeyId private_key_id, Slice last_block);
 
-Result<std::string> call_describe(CallId call);
+Result<std::string> call_describe(CallId call_id);
 Result<std::string> call_describe_block(Slice block);
 Result<std::string> call_describe_message(Slice message);
 

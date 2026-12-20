@@ -153,8 +153,8 @@ class RegressionTesterImpl final : public RegressionTester {
   std::map<string, TestInfo> tests_;
 };
 
-void RegressionTester::destroy(CSlice path) {
-  RegressionTesterImpl::destroy(path);
+void RegressionTester::destroy(CSlice db_path) {
+  RegressionTesterImpl::destroy(db_path);
 }
 
 unique_ptr<RegressionTester> RegressionTester::create(string db_path, string db_cache_dir) {

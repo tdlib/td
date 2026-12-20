@@ -37,7 +37,7 @@ class FileFd {
   // opens the file and locks it for writing
   static Result<FileFd> open_locked(const string &path, int32 flags, int32 max_tries) TD_WARN_UNUSED_RESULT;
 
-  static FileFd from_native_fd(NativeFd fd) TD_WARN_UNUSED_RESULT;
+  static FileFd from_native_fd(NativeFd native_fd) TD_WARN_UNUSED_RESULT;
 
   Result<size_t> write(Slice slice) TD_WARN_UNUSED_RESULT;
   Result<size_t> writev(Span<IoSlice> slices) TD_WARN_UNUSED_RESULT;

@@ -52,21 +52,22 @@ td::SecureString MessageEncryption::kdf(td::Slice secret, td::Slice password, in
   return new_secret;
 }
 
-td::SecureString MessageEncryption::encrypt_data_with_prefix(td::Slice data, td::Slice secret, td::Slice extra,
+td::SecureString MessageEncryption::encrypt_data_with_prefix(td::Slice data, td::Slice secret,
+                                                             td::Slice additional_data,
                                                              td::UInt256 *save_large_msg_id) {
   CHECK(data.size() % 16 == 0);
   auto large_secret = kdf_expand(secret, "tde2e_encrypt_data");
   auto encrypt_secret = large_secret.as_slice().substr(0, 32);
   auto hmac_secret = large_secret.as_mutable_slice().substr(32, 32);
 
-  td::SecureString tail_data(data.size() + extra.size() + 4, '\0');
+  td::SecureString tail_data(data.size() + additional_data.size() + 4, '\0');
   auto tail = tail_data.as_mutable_slice();
   tail.copy_from(data);
   tail.remove_prefix(data.size());
-  tail.copy_from(extra);
-  tail.remove_prefix(extra.size());
+  tail.copy_from(additional_data);
+  tail.remove_prefix(additional_data.size());
   CHECK(tail.size() == 4);
-  td::as<td::int32>(tail.data()) = td::narrow_cast<td::int32>(extra.size());
+  td::as<td::int32>(tail.data()) = td::narrow_cast<td::int32>(additional_data.size());
   auto large_msg_id = hmac_sha256(hmac_secret, tail_data);
   if (save_large_msg_id) {
     save_large_msg_id->as_mutable_slice().copy_from(large_msg_id);
@@ -97,7 +98,8 @@ td::SecureString MessageEncryption::encrypt_data(td::Slice data, td::Slice secre
 }
 
 td::Result<td::SecureString> MessageEncryption::decrypt_data(td::Slice encrypted_data, td::Slice secret,
-                                                             td::Slice extra, td::UInt256 *save_large_msg_id) {
+                                                             td::Slice additional_data,
+                                                             td::UInt256 *save_large_msg_id) {
   if (encrypted_data.size() < 16) {
     return td::Status::Error("Failed to decrypt: encrypted_data is less than 16 bytes");
   }
@@ -112,10 +114,11 @@ td::Result<td::SecureString> MessageEncryption::decrypt_data(td::Slice encrypted
   auto msg_id = encrypted_data.substr(0, 16);
   encrypted_data = encrypted_data.substr(16);
 
-  td::SecureString buf(encrypted_data.size() + extra.size() + 4, '\0');
+  td::SecureString buf(encrypted_data.size() + additional_data.size() + 4, '\0');
   auto decrypted_data = buf.as_mutable_slice().substr(0, encrypted_data.size());
-  buf.as_mutable_slice().substr(decrypted_data.size()).copy_from(extra);
-  td::as<td::int32>(buf.data() + decrypted_data.size() + extra.size()) = td::narrow_cast<td::int32>(extra.size());
+  buf.as_mutable_slice().substr(decrypted_data.size()).copy_from(additional_data);
+  td::as<td::int32>(buf.data() + decrypted_data.size() + additional_data.size()) =
+      td::narrow_cast<td::int32>(additional_data.size());
 
   auto cbc_state = calc_aes_cbc_state_from_hash(hmac_sha512(encrypt_secret, msg_id));
   cbc_state.decrypt(encrypted_data, decrypted_data);

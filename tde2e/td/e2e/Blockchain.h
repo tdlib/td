@@ -242,7 +242,8 @@ struct State {
   td::Status clear_shared_key(const Permissions &permissions);
   td::Status set_shared_key(GroupSharedKeyRef shared_key, const Permissions &permissions);
   td::Status set_value_fast(const KeyValueHash &key_value_hash);
-  td::Status apply_change(const Change &change_outer, const PublicKey &public_key, const ValidateOptions &options);
+  td::Status apply_change(const Change &change_outer, const PublicKey &public_key,
+                          const ValidateOptions &validate_options);
 
   td::Status apply(Block &block, ValidateOptions validate_options = {});
 
@@ -328,7 +329,7 @@ class ClientBlockchain {
 
   td::Result<std::string> build_block(const std::vector<Change> &changes, const PrivateKey &private_key) const;
 
-  td::Result<std::string> get_value(td::Slice key) const;
+  td::Result<std::string> get_value(td::Slice raw_key) const;
   GroupSharedKeyRef get_group_shared_key() const {
     return blockchain_.state_.shared_key_;
   }

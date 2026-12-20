@@ -55,7 +55,7 @@ class StateManager final : public mtproto::ConnectionManager {
 
   void on_logging_out(bool is_logging_out);
 
-  void add_callback(unique_ptr<Callback> net_callback);
+  void add_callback(unique_ptr<Callback> callback);
 
   void wait_first_sync(Promise<> promise);
 

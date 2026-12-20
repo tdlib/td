@@ -32,7 +32,7 @@ class MemoryMapping {
   };
 
   static Result<MemoryMapping> create_anonymous(const Options &options = {});
-  static Result<MemoryMapping> create_from_file(const FileFd &file, const Options &options = {});
+  static Result<MemoryMapping> create_from_file(const FileFd &file_fd, const Options &options = {});
 
   Slice as_slice() const;
   MutableSlice as_mutable_slice();  // returns empty slice if memory is read-only

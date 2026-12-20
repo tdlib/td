@@ -308,7 +308,7 @@ class GroupCallManager final : public Actor {
 
   static void on_poll_group_call_stars_timeout_callback(void *group_call_manager_ptr, int64 group_call_id_int);
 
-  void on_poll_group_call_stars_timeout(GroupCallId call_id);
+  void on_poll_group_call_stars_timeout(GroupCallId group_call_id);
 
   GroupCallId get_next_group_call_id(InputGroupCallId input_group_call_id);
 
@@ -412,7 +412,7 @@ class GroupCallManager final : public Actor {
 
   void process_my_group_call_participant(InputGroupCallId input_group_call_id, GroupCallParticipant &&participant);
 
-  void process_group_call_participants(InputGroupCallId group_call_id,
+  void process_group_call_participants(InputGroupCallId input_group_call_id,
                                        vector<tl_object_ptr<telegram_api::groupCallParticipant>> &&participants,
                                        int32 version, const string &offset, bool is_load, bool is_sync);
 
@@ -426,7 +426,7 @@ class GroupCallManager final : public Actor {
                                             GroupCallParticipants *participants, const char *source);
 
   // returns participant_count_diff and video_participant_count_diff
-  std::pair<int32, int32> process_group_call_participant(InputGroupCallId group_call_id,
+  std::pair<int32, int32> process_group_call_participant(InputGroupCallId input_group_call_id,
                                                          GroupCallParticipant &&participant);
 
   void on_add_group_call_participant(InputGroupCallId input_group_call_id, DialogId participant_dialog_id);

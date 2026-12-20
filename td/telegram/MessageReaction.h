@@ -119,7 +119,7 @@ inline bool operator!=(const MessageReaction &lhs, const MessageReaction &rhs) {
   return !(lhs == rhs);
 }
 
-StringBuilder &operator<<(StringBuilder &string_builder, const MessageReaction &reaction);
+StringBuilder &operator<<(StringBuilder &string_builder, const MessageReaction &message_reaction);
 
 class UnreadMessageReaction {
   ReactionType reaction_type_;
@@ -128,7 +128,7 @@ class UnreadMessageReaction {
 
   friend bool operator==(const UnreadMessageReaction &lhs, const UnreadMessageReaction &rhs);
 
-  friend StringBuilder &operator<<(StringBuilder &string_builder, const UnreadMessageReaction &message_reaction);
+  friend StringBuilder &operator<<(StringBuilder &string_builder, const UnreadMessageReaction &unread_reaction);
 
   friend struct MessageReactions;
 

@@ -273,7 +273,7 @@ class FileReferenceManager final : public Actor {
 
   Node &add_node(NodeId node_id);
 
-  void run_node(NodeId node);
+  void run_node(NodeId node_id);
   void send_query(Destination dest, FileSourceId file_source_id);
   Destination on_query_result(Destination dest, FileSourceId file_source_id, Status status, int32 sub = 0);
 

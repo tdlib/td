@@ -179,7 +179,7 @@ class Scheduler {
 
   void clear();
 
-  void do_event(ActorInfo *actor, Event &&event);
+  void do_event(ActorInfo *actor_info, Event &&event);
 
   void enter_actor(ActorInfo *actor_info);
   void exit_actor(ActorInfo *actor_info);

@@ -282,7 +282,7 @@ class SavedMessagesManager final : public Actor {
 
   void load_topics(TopicList *topic_list, int32 limit, Promise<Unit> &&promise);
 
-  bool set_pinned_saved_messages_topics(vector<SavedMessagesTopicId> added_saved_messages_topic_ids);
+  bool set_pinned_saved_messages_topics(vector<SavedMessagesTopicId> saved_messages_topic_ids);
 
   bool set_saved_messages_topic_is_pinned(SavedMessagesTopicId saved_messages_topic_id, bool is_pinned,
                                           const char *source);

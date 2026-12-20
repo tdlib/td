@@ -30,7 +30,7 @@ class PaidReactionType {
  public:
   PaidReactionType() = default;
 
-  PaidReactionType(Td *td, const telegram_api::object_ptr<telegram_api::PaidReactionPrivacy> &reaction);
+  PaidReactionType(Td *td, const telegram_api::object_ptr<telegram_api::PaidReactionPrivacy> &type);
 
   PaidReactionType(Td *td, const td_api::object_ptr<td_api::PaidReactionType> &type);
 

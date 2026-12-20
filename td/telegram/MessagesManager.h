@@ -289,7 +289,7 @@ class MessagesManager final : public Actor {
 
   void on_update_dialog_business_bot_removed(DialogId dialog_id);
 
-  void on_update_dialog_last_pinned_message_id(DialogId dialog_id, MessageId last_pinned_message_id);
+  void on_update_dialog_last_pinned_message_id(DialogId dialog_id, MessageId pinned_message_id);
 
   void on_update_dialog_background(DialogId dialog_id, telegram_api::object_ptr<telegram_api::WallPaper> &&wallpaper);
 
@@ -405,7 +405,8 @@ class MessagesManager final : public Actor {
 
   void read_history_outbox(DialogId dialog_id, MessageId max_message_id, int32 read_date = -1);
 
-  void delete_messages(DialogId dialog_id, const vector<MessageId> &message_ids, bool revoke, Promise<Unit> &&promise);
+  void delete_messages(DialogId dialog_id, const vector<MessageId> &input_message_ids, bool revoke,
+                       Promise<Unit> &&promise);
 
   void on_messages_deleted(DialogId dialog_id, const vector<MessageId> &message_ids);
 
@@ -1867,7 +1868,7 @@ class MessagesManager final : public Actor {
   void update_dialog_pinned_messages_from_updates(DialogId dialog_id, const vector<MessageId> &message_ids,
                                                   bool is_pin);
 
-  bool update_message_is_pinned(Dialog *d, Message *m, bool is_pin, const char *source);
+  bool update_message_is_pinned(Dialog *d, Message *m, bool is_pinned, const char *source);
 
   vector<FileUploadId> *get_message_file_upload_ids(DialogId dialog_id, const Message *m, bool is_thumbnail) const;
 
@@ -2675,13 +2676,13 @@ class MessagesManager final : public Actor {
 
   void set_dialog_has_bots(Dialog *d, bool has_bots);
 
-  void set_dialog_last_pinned_message_id(Dialog *d, MessageId last_pinned_message_id);
+  void set_dialog_last_pinned_message_id(Dialog *d, MessageId pinned_message_id);
 
   void drop_dialog_last_pinned_message_id(Dialog *d);
 
   void set_dialog_background(Dialog *d, BackgroundInfo &&background_info);
 
-  void set_dialog_chat_theme(Dialog *d, ChatTheme &&chat_theme);
+  void set_dialog_chat_theme(Dialog *d, ChatTheme &&theme);
 
   void set_dialog_pending_join_requests(Dialog *d, int32 pending_join_request_count,
                                         vector<UserId> pending_join_request_user_ids);
@@ -2892,8 +2893,8 @@ class MessagesManager final : public Actor {
   Message *on_get_message_from_database(Dialog *d, const MessageDbDialogMessage &message, bool is_scheduled,
                                         const char *source);
 
-  Message *on_get_message_from_database(Dialog *d, MessageId message_id, const BufferSlice &value, bool is_scheduled,
-                                        const char *source);
+  Message *on_get_message_from_database(Dialog *d, MessageId expected_message_id, const BufferSlice &value,
+                                        bool is_scheduled, const char *source);
 
   vector<MessageId> on_get_messages_from_database(Dialog *d, vector<MessageDbDialogMessage> &&messages,
                                                   MessageId first_message_id, bool &have_error, const char *source);

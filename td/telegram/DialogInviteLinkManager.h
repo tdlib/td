@@ -63,7 +63,7 @@ class DialogInviteLinkManager final : public Actor {
                                  bool is_subscription, bool is_permanent,
                                  Promise<td_api::object_ptr<td_api::chatInviteLink>> &&promise);
 
-  void edit_dialog_invite_link(DialogId dialog_id, const string &link, string title, int32 expire_date,
+  void edit_dialog_invite_link(DialogId dialog_id, const string &invite_link, string title, int32 expire_date,
                                int32 usage_limit, bool creates_join_request, bool is_subscription,
                                Promise<td_api::object_ptr<td_api::chatInviteLink>> &&promise);
 
@@ -81,7 +81,7 @@ class DialogInviteLinkManager final : public Actor {
                                     td_api::object_ptr<td_api::chatInviteLinkMember> offset_member, int32 limit,
                                     Promise<td_api::object_ptr<td_api::chatInviteLinkMembers>> &&promise);
 
-  void revoke_dialog_invite_link(DialogId dialog_id, const string &link,
+  void revoke_dialog_invite_link(DialogId dialog_id, const string &invite_link,
                                  Promise<td_api::object_ptr<td_api::chatInviteLinks>> &&promise);
 
   void delete_revoked_dialog_invite_link(DialogId dialog_id, const string &invite_link, Promise<Unit> &&promise);

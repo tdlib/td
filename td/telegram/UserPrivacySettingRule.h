@@ -104,7 +104,7 @@ class UserPrivacySettingRule {
 
   void set_dialog_ids(Td *td, const vector<int64> &chat_ids);
 
-  void set_dialog_ids_from_server(Td *td, const vector<int64> &chat_ids);
+  void set_dialog_ids_from_server(Td *td, const vector<int64> &server_chat_ids);
 };
 
 class UserPrivacySettingRules {

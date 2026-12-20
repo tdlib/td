@@ -94,7 +94,7 @@ class FileNode {
   }
   void drop_local_location();
   void set_local_location(const LocalFileLocation &local, int64 prefix_offset, int64 ready_prefix_size);
-  void set_new_remote_location(NewRemoteFileLocation remote);
+  void set_new_remote_location(NewRemoteFileLocation new_remote);
   void delete_partial_remote_location();
   void set_partial_remote_location(PartialRemoteFileLocation remote);
 

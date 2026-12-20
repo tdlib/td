@@ -7632,14 +7632,14 @@ void StickersManager::on_load_old_featured_sticker_sets_from_database(StickerTyp
 }
 
 void StickersManager::on_load_old_featured_sticker_sets_finished(StickerType sticker_type, uint32 generation,
-                                                                 vector<StickerSetId> &&featured_sticker_set_ids) {
+                                                                 vector<StickerSetId> &&old_featured_sticker_set_ids) {
   auto type = static_cast<int32>(sticker_type);
   if (generation != old_featured_sticker_set_generation_[type]) {
     fix_old_featured_sticker_set_count(sticker_type);  // must never be needed
     return;
   }
   CHECK(sticker_type == StickerType::Regular);
-  append(old_featured_sticker_set_ids_[type], std::move(featured_sticker_set_ids));
+  append(old_featured_sticker_set_ids_[type], std::move(old_featured_sticker_set_ids));
   fix_old_featured_sticker_set_count(sticker_type);
   set_promises(load_old_featured_sticker_sets_queries_);
 }

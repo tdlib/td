@@ -228,7 +228,7 @@ class ConnectionCreator final : public NetQueryCallback {
                              uint64 auth_data_generation, uint64 session_id);
   void client_set_timeout_at(ClientInfo &client, double wakeup_at);
 
-  void on_proxy_resolved(Result<IPAddress> ip_address, bool dummy);
+  void on_proxy_resolved(Result<IPAddress> r_ip_address, bool dummy);
 
   struct FindConnectionExtra {
     DcOptionsSet::Stat *stat{nullptr};

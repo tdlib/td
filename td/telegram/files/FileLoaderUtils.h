@@ -26,9 +26,9 @@ Result<std::pair<FileFd, string>> open_temp_file(FileType file_type) TD_WARN_UNU
 
 Result<string> create_from_temp(FileType file_type, CSlice temp_path, Slice name) TD_WARN_UNUSED_RESULT;
 
-Result<string> search_file(FileType type, Slice name, int64 expected_size) TD_WARN_UNUSED_RESULT;
+Result<string> search_file(FileType file_type, Slice name, int64 expected_size) TD_WARN_UNUSED_RESULT;
 
-Result<string> get_suggested_file_name(CSlice dir, Slice file_name) TD_WARN_UNUSED_RESULT;
+Result<string> get_suggested_file_name(CSlice directory, Slice file_name) TD_WARN_UNUSED_RESULT;
 
 Result<FullLocalFileLocation> save_file_bytes(FileType file_type, BufferSlice bytes, Slice file_name);
 
