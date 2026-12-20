@@ -37,7 +37,7 @@
 // Function may expect
 // Val. Value
 // CnstRef. const reference
-// Ref. rvalue reverence / reference
+// Ref. rvalue reference / reference
 //
 // TODO:
 //    Immediate call / Delayed call

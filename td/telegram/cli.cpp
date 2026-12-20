@@ -6103,12 +6103,12 @@ class CliClient final : public Actor {
           group_call_id, (std::time(nullptr) - 5) * 1000, 0, channel_id, nullptr));
     } else if (op == "egcd" || op == "egcds") {
       GroupCallId group_call_id;
-      int32 unecrypted_prefix_size;
+      int32 unencrypted_prefix_size;
       string data;
-      get_args(args, group_call_id, unecrypted_prefix_size, data);
+      get_args(args, group_call_id, unencrypted_prefix_size, data);
       send_request(td_api::make_object<td_api::encryptGroupCallData>(
           group_call_id, op == "egcds" ? td_api::make_object<td_api::groupCallDataChannelScreenSharing>() : nullptr,
-          data, unecrypted_prefix_size));
+          data, unencrypted_prefix_size));
     } else if (op == "dgcd" || op == "dgcds") {
       GroupCallId group_call_id;
       string participant_id;
@@ -6736,9 +6736,9 @@ class CliClient final : public Actor {
     } else if (op == "esco") {
       ChatId story_poster_chat_id;
       StoryId story_id;
-      double cover_frame_timetamp;
-      get_args(args, story_poster_chat_id, story_id, cover_frame_timetamp);
-      send_request(td_api::make_object<td_api::editStoryCover>(story_poster_chat_id, story_id, cover_frame_timetamp));
+      double cover_frame_timestamp;
+      get_args(args, story_poster_chat_id, story_id, cover_frame_timestamp);
+      send_request(td_api::make_object<td_api::editStoryCover>(story_poster_chat_id, story_id, cover_frame_timestamp));
     } else if (op == "esmu") {
       ChatId story_poster_chat_id;
       StoryId story_id;
