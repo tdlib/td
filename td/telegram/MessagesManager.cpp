@@ -10516,7 +10516,6 @@ void MessagesManager::init() {
   }
 
   start_time_ = Time::now();
-  last_channel_pts_jump_warning_time_ = start_time_ - 3600;
 
   if (G()->use_message_database() && was_authorized_user) {
     // erase old keys

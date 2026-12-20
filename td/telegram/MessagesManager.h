@@ -3299,8 +3299,6 @@ class MessagesManager final : public Actor {
   std::shared_ptr<UploadMediaCallback> upload_media_callback_;
   std::shared_ptr<UploadThumbnailCallback> upload_thumbnail_callback_;
 
-  double last_channel_pts_jump_warning_time_ = 0;
-
   struct UploadedFileInfo {
     MessageFullId message_full_id;
     int32 media_pos;
