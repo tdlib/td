@@ -3542,6 +3542,16 @@ void StarGiftManager::process_gift_offer(MessageId message_id, bool decline, Pro
   if (!message_id.is_server()) {
     return promise.set_error(400, "Invalid offer message identifier specified");
   }
+  if (!decline) {
+    // the gift is sold to the buyer
+    promise = PromiseCreator::lambda([actor_id = actor_id(this), dialog_id = td_->dialog_manager_->get_my_dialog_id(),
+                                      promise = std::move(promise)](Result<Unit> &&result) mutable {
+      if (result.is_error()) {
+        return promise.set_error(result.move_as_error());
+      }
+      send_closure(actor_id, &StarGiftManager::on_dialog_gift_transferred, dialog_id, DialogId(), std::move(promise));
+    });
+  }
   td_->create_handler<ResolveStarGiftOfferQuery>(std::move(promise))->send(message_id, decline);
 }
 
