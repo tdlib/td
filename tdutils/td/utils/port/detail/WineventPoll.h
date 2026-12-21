@@ -33,9 +33,9 @@ class WineventPoll final : public PollBase {
 
   void subscribe(PollableFd fd, PollFlags flags) final;
 
-  void unsubscribe(PollableFdRef fd) final;
+  void unsubscribe(PollableFdRef fd_ref) final;
 
-  void unsubscribe_before_close(PollableFdRef fd) final;
+  void unsubscribe_before_close(PollableFdRef fd_ref) final;
 
   void run(int timeout_ms) final;
 

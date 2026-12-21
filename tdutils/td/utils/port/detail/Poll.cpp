@@ -58,8 +58,8 @@ void Poll::unsubscribe(PollableFdRef fd_ref) {
   }
 }
 
-void Poll::unsubscribe_before_close(PollableFdRef fd) {
-  unsubscribe(fd);
+void Poll::unsubscribe_before_close(PollableFdRef fd_ref) {
+  unsubscribe(fd_ref);
 }
 
 void Poll::run(int timeout_ms) {

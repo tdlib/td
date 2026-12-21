@@ -42,8 +42,8 @@ void Select::subscribe(PollableFd fd, PollFlags flags) {
   }
 }
 
-void Select::unsubscribe(PollableFdRef fd) {
-  auto fd_locked = fd.lock();
+void Select::unsubscribe(PollableFdRef fd_ref) {
+  auto fd_locked = fd_ref.lock();
   int native_fd = fd_locked.native_fd().fd();
   fd_locked.release_as_list_node();
 
@@ -66,8 +66,8 @@ void Select::unsubscribe(PollableFdRef fd) {
   }
 }
 
-void Select::unsubscribe_before_close(PollableFdRef fd) {
-  unsubscribe(fd);
+void Select::unsubscribe_before_close(PollableFdRef fd_ref) {
+  unsubscribe(fd_ref);
 }
 
 void Select::run(int timeout_ms) {

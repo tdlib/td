@@ -37,7 +37,7 @@ class Iocp final : public Context<Iocp> {
   };
 
   void init();
-  void subscribe(const NativeFd &fd, Callback *callback);
+  void subscribe(const NativeFd &native_fd, Callback *callback);
   void post(size_t size, Callback *callback, WSAOVERLAPPED *overlapped);
   void loop();
   void interrupt_loop();

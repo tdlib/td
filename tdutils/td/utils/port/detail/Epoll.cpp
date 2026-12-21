@@ -76,8 +76,8 @@ void Epoll::unsubscribe(PollableFdRef fd_ref) {
                            << ", status = " << fd.native_fd().validate();
 }
 
-void Epoll::unsubscribe_before_close(PollableFdRef fd) {
-  unsubscribe(fd);
+void Epoll::unsubscribe_before_close(PollableFdRef fd_ref) {
+  unsubscribe(fd_ref);
 }
 
 void Epoll::run(int timeout_ms) {

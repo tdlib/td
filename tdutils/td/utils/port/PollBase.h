@@ -21,8 +21,8 @@ class PollBase {
   virtual void init() = 0;
   virtual void clear() = 0;
   virtual void subscribe(PollableFd fd, PollFlags flags) = 0;
-  virtual void unsubscribe(PollableFdRef fd) = 0;
-  virtual void unsubscribe_before_close(PollableFdRef fd) = 0;
+  virtual void unsubscribe(PollableFdRef fd_ref) = 0;
+  virtual void unsubscribe_before_close(PollableFdRef fd_ref) = 0;
   virtual void run(int timeout_ms) = 0;
 };
 }  // namespace td

@@ -25,12 +25,12 @@ void WineventPoll::subscribe(PollableFd fd, PollFlags flags) {
   fd.release_as_list_node();
 }
 
-void WineventPoll::unsubscribe(PollableFdRef fd) {
-  auto pollable_fd = fd.lock();  // unlocked in destructor
+void WineventPoll::unsubscribe(PollableFdRef fd_ref) {
+  auto pollable_fd = fd_ref.lock();  // unlocked in destructor
 }
 
-void WineventPoll::unsubscribe_before_close(PollableFdRef fd) {
-  unsubscribe(std::move(fd));
+void WineventPoll::unsubscribe_before_close(PollableFdRef fd_ref) {
+  unsubscribe(std::move(fd_ref));
 }
 
 void WineventPoll::run(int timeout_ms) {
