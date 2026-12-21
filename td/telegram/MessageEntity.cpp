@@ -1869,6 +1869,12 @@ static bool is_plain_domain(Slice url) {
   return url.find('/') >= url.size() && url.find('?') >= url.size() && url.find('#') >= url.size();
 }
 
+static bool can_have_link_preview(Slice url) {
+  auto scheme = to_lower(url.substr(0, 8));
+  return !begins_with(scheme, "ton:") && !begins_with(scheme, "tg:") && !begins_with(scheme, "ftp:") &&
+         !begins_with(scheme, "tonsite:");
+}
+
 Slice get_first_url(const FormattedText &text) {
   for (auto &entity : text.entities) {
     switch (entity.type) {
@@ -1883,9 +1889,7 @@ Slice get_first_url(const FormattedText &text) {
           continue;
         }
         auto url = utf8_utf16_substr(text.text, entity.offset, entity.length);
-        string scheme = to_lower(url.substr(0, 8));
-        if (scheme == "ton:" || begins_with(scheme, "tg:") || scheme == "ftp:" || scheme == "tonsite:" ||
-            is_plain_domain(url)) {
+        if (!can_have_link_preview(url) || is_plain_domain(url)) {
           continue;
         }
         return url;
@@ -1910,8 +1914,7 @@ Slice get_first_url(const FormattedText &text) {
         break;
       case MessageEntity::Type::TextUrl: {
         Slice url = entity.argument;
-        string scheme = to_lower(url.substr(0, 8));
-        if (scheme == "ton:" || begins_with(scheme, "tg:") || scheme == "ftp:" || scheme == "tonsite:") {
+        if (!can_have_link_preview(url)) {
           continue;
         }
         return url;
