@@ -127,17 +127,19 @@ class AddWelcomeMessageQuery final : public Td::ResultHandler {
 };
 
 class EditWelcomeMessageQuery final : public Td::ResultHandler {
+  DialogId dialog_id_;
   MessageContentUploadId upload_id_;
 
  public:
   void send(DialogId dialog_id, EphemeralMessageId ephemeral_message_id, const MessageContent *content,
             MessageContentUploadId upload_id, bool invert_media, InputMedia &&input_media) {
+    dialog_id_ = dialog_id;
     upload_id_ = upload_id;
     td_->message_query_manager_->on_start_sending_message_content(upload_id_, input_media);
 
     auto input_peer = td_->dialog_manager_->get_input_peer(dialog_id, AccessRights::Read);
     if (input_peer == nullptr) {
-      return on_error(Status::Error(400, "Can't access the chat"));
+      return on_error(Status::Error(400, "Chat not found"));
     }
     int32 flags = telegram_api::ephemeral_editMessage::MESSAGE_MASK;
     vector<telegram_api::object_ptr<telegram_api::MessageEntity>> entities;
@@ -169,6 +171,7 @@ class EditWelcomeMessageQuery final : public Td::ResultHandler {
 
   void on_error(Status status) final {
     LOG(INFO) << "Receive error for EditWelcomeMessageQuery: " << status;
+    td_->dialog_manager_->on_get_dialog_error(dialog_id_, status, "EditWelcomeMessageQuery");
     td_->message_query_manager_->process_send_message_content_error(upload_id_, std::move(status));
   }
 };
