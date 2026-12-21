@@ -25061,15 +25061,16 @@ void MessagesManager::send_send_quick_reply_messages_query(DialogId dialog_id, Q
 
 int64 MessagesManager::send_ton_wallet_transfer(UserId peer_user_id, const string &peer_address, int64 amount,
                                                 const string &comment, bool is_comment_encrypted, int32 sending_id) {
+  // returns 0 if no message about the transfer is sent
   if (!peer_user_id.is_valid() || td_->user_manager_->is_user_deleted(peer_user_id)) {
-    return Random::secure_int64();
+    return 0;
   }
 
   auto dialog_id = DialogId(peer_user_id);
   force_create_dialog(dialog_id, "send_ton_wallet_transfer");
   Dialog *d = get_dialog(dialog_id);
   if (d == nullptr) {
-    return Random::secure_int64();
+    return 0;
   }
 
   bool need_update_dialog_pos = false;
