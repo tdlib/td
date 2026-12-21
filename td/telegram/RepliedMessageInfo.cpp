@@ -385,6 +385,7 @@ td_api::object_ptr<td_api::messageReplyToMessage> RepliedMessageInfo::get_messag
                                          DialogId(), 0, 0, false, true, -1, false, false,
                                          "get_message_reply_to_message_object");
     switch (content->get_id()) {
+      case td_api::messageExpiredPhoto::ID:
       case td_api::messageUnsupported::ID:
         content = nullptr;
         break;

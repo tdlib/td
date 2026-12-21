@@ -583,10 +583,11 @@ void SponsoredMessageManager::on_get_dialog_sponsored_messages(
         bool is_allowed_content_type = [&] {
           switch (content->get_type()) {
             case MessageContentType::Animation:
-            case MessageContentType::Photo:
             case MessageContentType::Text:
             case MessageContentType::Video:
               return true;
+            case MessageContentType::Photo:
+              return !get_message_content_photo(content.get())->is_empty();
             default:
               return false;
           }
@@ -1030,10 +1031,11 @@ void SponsoredMessageManager::on_get_news_feed_sponsored_messages(
         bool is_allowed_content_type = [&] {
           switch (content->get_type()) {
             case MessageContentType::Animation:
-            case MessageContentType::Photo:
             case MessageContentType::Text:
             case MessageContentType::Video:
               return true;
+            case MessageContentType::Photo:
+              return !get_message_content_photo(content.get())->is_empty();
             default:
               return false;
           }
