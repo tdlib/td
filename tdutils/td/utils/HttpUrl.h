@@ -18,6 +18,7 @@ namespace td {
 class HttpUrl {
  public:
   enum class Protocol { Http, Https } protocol_ = Protocol::Http;
+  bool has_explicit_protocol_ = false;
   string userinfo_;
   string host_;
   bool is_ipv6_ = false;
@@ -27,8 +28,10 @@ class HttpUrl {
 
   string get_url() const;
 
-  HttpUrl(Protocol protocol, string userinfo, string host, bool is_ipv6, int specified_port, int port, string query)
+  HttpUrl(Protocol protocol, bool has_explicit_protocol, string userinfo, string host, bool is_ipv6, int specified_port,
+          int port, string query)
       : protocol_(protocol)
+      , has_explicit_protocol_(has_explicit_protocol)
       , userinfo_(std::move(userinfo))
       , host_(std::move(host))
       , is_ipv6_(is_ipv6)

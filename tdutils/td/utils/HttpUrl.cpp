@@ -50,7 +50,8 @@ Result<HttpUrl> parse_url(Slice url, HttpUrl::Protocol default_protocol) {
   string protocol_str = to_lower(parser.read_till_nofail(":/?#@[]"));
 
   HttpUrl::Protocol protocol;
-  if (parser.try_skip("://")) {
+  bool has_explicit_protocol = parser.try_skip("://");
+  if (has_explicit_protocol) {
     if (protocol_str == "http") {
       protocol = HttpUrl::Protocol::Http;
     } else if (protocol_str == "https") {
@@ -186,7 +187,8 @@ Result<HttpUrl> parse_url(Slice url, HttpUrl::Protocol default_protocol) {
     TRY_STATUS(check_url_part(userinfo, "userinfo", true));
   }
 
-  return HttpUrl{protocol, userinfo.str(), std::move(host_str), is_ipv6, specified_port, port, std::move(query_str)};
+  return HttpUrl(protocol, has_explicit_protocol, userinfo.str(), std::move(host_str), is_ipv6, specified_port, port,
+                 std::move(query_str));
 }
 
 StringBuilder &operator<<(StringBuilder &sb, const HttpUrl &url) {
