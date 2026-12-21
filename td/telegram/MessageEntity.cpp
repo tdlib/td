@@ -697,7 +697,7 @@ static vector<Slice> match_tg_urls(Slice str) {
   const unsigned char *end = str.uend();
   const unsigned char *ptr = begin;
 
-  // '(tg|ton|tonsite)://[a-z0-9_-]{1,253}([/?#][^\s\x{2000}-\x{200b}\x{200e}-\x{200f}\x{2016}-\x{206f}<>«»"]*)?'
+  // '(tg|ton)://[a-z0-9_-]{1,253}([/?#][^\s\x{2000}-\x{200b}\x{200e}-\x{200f}\x{2016}-\x{206f}<>«»"]*)?'
 
   Slice bad_path_end_chars(".:;,('?!`");
 
@@ -713,10 +713,6 @@ static vector<Slice> match_tg_urls(Slice str) {
         url_begin = ptr - 2;
       } else if (ptr - begin >= 3 && to_lower(ptr[-3]) == 't' && to_lower(ptr[-2]) == 'o' && to_lower(ptr[-1]) == 'n') {
         url_begin = ptr - 3;
-      } else if (ptr - begin >= 7 && to_lower(ptr[-7]) == 't' && to_lower(ptr[-6]) == 'o' && to_lower(ptr[-5]) == 'n' &&
-                 to_lower(ptr[-4]) == 's' && to_lower(ptr[-3]) == 'i' && to_lower(ptr[-2]) == 't' &&
-                 to_lower(ptr[-1]) == 'e') {
-        url_begin = ptr - 7;
       }
     }
     if (url_begin == nullptr) {

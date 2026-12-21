@@ -342,9 +342,10 @@ TEST(MessageEntities, tg_url) {
   check_tg_url("tg://a", {"tg://a"});
   check_tg_url("a", {});
   check_tg_url("stg://a", {"tg://a"});
-  check_tg_url("tonsite://a", {"tonsite://a"});
-  check_tg_url("atonsite://a", {"tonsite://a"});
-  check_tg_url("TonSite://abc/def?g=h#i", {"TonSite://abc/def?g=h#i"});
+  check_tg_url("tonsite://a", {});
+  check_tg_url("atonsite://a", {});
+  check_tg_url("TonSite://abc/def?g=h#i", {});
+  check_tg_url("tonsite://abc.ton", {});
   check_tg_url("site://a tonsit://a onsite://a", {});
   check_tg_url("asd  asdas das ton:asd tg:test ton://resolve tg://resolve TON://_-RESOLVE_- TG://-_RESOLVE-_",
                {"ton://resolve", "tg://resolve", "TON://_-RESOLVE_-", "TG://-_RESOLVE-_"});
@@ -552,6 +553,15 @@ TEST(MessageEntities, url) {
   check_url("ftps://telegram.org", {});
   check_url("sftp://telegram.org", {});
   check_url("tonsite://telegram.ton", {"tonsite://telegram.ton"});
+  check_url("TonSite://telegram.ton/path?query#hash", {"TonSite://telegram.ton/path?query#hash"});
+  check_url("tonsite://getting-started.ton/path?query#hash.", {"tonsite://getting-started.ton/path?query#hash"});
+  check_url("tonsite://mysite.temp.ton", {"tonsite://mysite.temp.ton"});
+  check_url("tonsite://durov.t.me", {"tonsite://durov.t.me"});
+  check_url("tonsite://utoljjye6y4ixazesjofidlkrhyiakiwrmes3m5hthlc6ie2h72gllt.adnl/",
+            {"tonsite://utoljjye6y4ixazesjofidlkrhyiakiwrmes3m5hthlc6ie2h72gllt.adnl/"});
+  check_url("utoljjye6y4ixazesjofidlkrhyiakiwrmes3m5hthlc6ie2h72gllt.adnl", {});
+  check_url("tonsite://telegram", {});
+  check_url("tonsite://telegram/path", {});
   check_url("telegram.ton", {"telegram.ton"});
   check_url("telegram.onion", {"telegram.onion"});
   check_url("telegram.tonsite", {});

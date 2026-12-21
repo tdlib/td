@@ -2212,15 +2212,18 @@ Result<string> LinkManager::check_link_impl(Slice link, bool http_only, bool htt
     link.remove_prefix(2);
   }
   TRY_RESULT(http_url, parse_url(link));
+  if (is_tonsite && http_url.has_explicit_protocol_) {
+    return Status::Error("Wrong TON Site URL");
+  }
   if (https_only && (http_url.protocol_ != HttpUrl::Protocol::Https || is_tg || is_ton || is_tonsite)) {
     return Status::Error("Only HTTPS links are allowed");
   }
-  if (is_tg || is_ton || is_tonsite) {
+  if (is_tg || is_ton) {
     if (http_only) {
       return Status::Error("Only HTTP links are allowed");
     }
-    if (tolower_begins_with(link, "http://") || http_url.protocol_ == HttpUrl::Protocol::Https ||
-        !http_url.userinfo_.empty() || http_url.specified_port_ != 0 || http_url.is_ipv6_) {
+    if (http_url.has_explicit_protocol_ || !http_url.userinfo_.empty() || http_url.specified_port_ != 0 ||
+        http_url.is_ipv6_) {
       return Status::Error(is_tg ? Slice("Wrong tg URL") : Slice("Wrong ton URL"));
     }
 
@@ -2230,15 +2233,22 @@ Result<string> LinkManager::check_link_impl(Slice link, bool http_only, bool htt
       query.remove_prefix(1);
     }
     for (auto c : http_url.host_) {
-      if (!is_alnum(c) && c != '-' && c != '_' && !(is_tonsite && c == '.')) {
+      if (!is_alnum(c) && c != '-' && c != '_') {
         return Status::Error("Unallowed characters in URL host");
       }
     }
-    return PSTRING() << (is_tg ? "tg" : (is_tonsite ? "tonsite" : "ton")) << "://" << http_url.host_ << query;
+    return PSTRING() << (is_tg ? "tg" : "ton") << "://" << http_url.host_ << query;
   }
 
   if (http_url.host_.find('.') == string::npos && !http_url.is_ipv6_) {
-    return Status::Error("Wrong HTTP URL");
+    return Status::Error(is_tonsite ? Slice("Wrong TON Site URL") : Slice("Wrong HTTP URL"));
+  }
+  if (is_tonsite) {
+    if (http_only) {
+      return Status::Error("Only HTTP links are allowed");
+    }
+    CHECK(http_url.protocol_ == HttpUrl::Protocol::Http);
+    return PSTRING() << "tonsite://" << Slice(http_url.get_url()).substr(7);
   }
   return http_url.get_url();
 }

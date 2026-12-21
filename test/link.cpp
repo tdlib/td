@@ -27,7 +27,9 @@ static void check_find_urls(const td::string &url, bool is_valid) {
   }
 
   {
-    if (is_valid && (td::begins_with(url_lower, "http") || td::begins_with(url_lower, "t.me")) &&
+    if (is_valid &&
+        (td::begins_with(url_lower, "http") || td::begins_with(url_lower, "t.me") ||
+         td::begins_with(url_lower, "tonsite://")) &&
         url.find('.') != td::string::npos && url.find(' ') == td::string::npos && url != "http://.." &&
         url.find("ra.ph") == td::string::npos && url.find("Aph") == td::string::npos) {
       auto urls = td::find_urls(url);
@@ -79,8 +81,25 @@ TEST(Link, check_link) {
   check_link("http://..", "http://../");
   check_link("..", "http://../");
   check_link("https://.", "");
-  check_link("tOnSiTe://google", "tonsite://google/");
-  check_link("tOnSiTe://google.ton?t=1#we", "tonsite://google.ton?t=1#we");
+  check_link("tOnSiTe://google", "");
+  check_link("tOnSiTe://google.ton?t=1#we", "tonsite://google.ton/?t=1#we");
+  check_link("tonsite://google.ton", "tonsite://google.ton/");
+  check_link("tonsite://GooGle.ton/Path?Query#Hash", "tonsite://google.ton/Path?Query#Hash");
+  check_link("tonsite://foundation.ton/", "tonsite://foundation.ton/");
+  check_link("tonsite://getting-started.ton/path?query#hash", "tonsite://getting-started.ton/path?query#hash");
+  check_link("tonsite://mysite.temp.ton", "tonsite://mysite.temp.ton/");
+  check_link("tonsite://durov.t.me", "tonsite://durov.t.me/");
+  check_link("tonsite://utoljjye6y4ixazesjofidlkrhyiakiwrmes3m5hthlc6ie2h72gllt.adnl/",
+             "tonsite://utoljjye6y4ixazesjofidlkrhyiakiwrmes3m5hthlc6ie2h72gllt.adnl/");
+  check_link("tonsite://user@google.ton:8080/path", "tonsite://user@google.ton:8080/path");
+  check_link("tonsite://1.2.3.4", "tonsite://1.2.3.4/");
+  check_link("tonsite:google.ton", "tonsite://google.ton/");
+  check_link("tonsite:/google.ton", "");
+  check_link("tonsite://", "");
+  check_link("tonsite://[::1]", "tonsite://[::1]/");
+  check_link("tonsite://http://google.ton", "");
+  check_link("tonsite://https://google.ton", "");
+  check_link("tonsite://HTTPS://google.ton", "");
 }
 
 static td::td_api::object_ptr<td::td_api::InternalLinkType> get_internal_link_type_object(
