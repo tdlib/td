@@ -2288,8 +2288,7 @@ LinkManager::LinkInfo LinkManager::get_link_info(Slice link) {
   }
 
   if (is_tg) {
-    if (tolower_begins_with(link, "http://") || http_url.protocol_ == HttpUrl::Protocol::Https ||
-        http_url.specified_port_ != 0) {
+    if (http_url.has_explicit_protocol_ || http_url.specified_port_ != 0) {
       return result;
     }
 
@@ -4674,7 +4673,7 @@ void LinkManager::get_external_link_info(string &&link, Promise<td_api::object_p
   }
 
   auto url = r_url.move_as_ok();
-  if (!url.userinfo_.empty() || url.is_ipv6_) {
+  if (!url.userinfo_.empty() || url.is_ipv6_ || (is_ton && url.has_explicit_protocol_)) {
     return promise.set_value(std::move(default_result));
   }
   if (is_ton || (url.host_.size() >= 4u && to_lower(url.host_.substr(url.host_.size() - 4)) == ".ton")) {
