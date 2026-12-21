@@ -776,11 +776,24 @@ void WelcomeMessageManager::cancel_upload_welcome_message_content(MessageContent
   if (it == upload_welcome_message_queries_.end()) {
     return;
   }
+  auto dialog_id = it->second.dialog_id_;
+  bool is_new_message = !it->second.ephemeral_message_id_.is_valid();
   auto promise = std::move(it->second.promise_);
   upload_welcome_message_queries_.erase(upload_id);
 
   td_->message_query_manager_->cancel_upload_message_content(upload_id);
   if (status.is_error()) {
+    if (is_new_message) {
+      // has_welcome_messages was set in add_welcome_message before the message was added
+      if (loaded_welcome_messages_.count(dialog_id) != 0) {
+        auto welcome_messages_it = welcome_messages_.find(dialog_id);
+        bool has_welcome_messages =
+            welcome_messages_it != welcome_messages_.end() && !welcome_messages_it->second.messages_.empty();
+        td_->messages_manager_->on_update_dialog_has_welcome_messages(dialog_id, has_welcome_messages);
+      } else {
+        reload_welcome_messages(dialog_id, Promise<Unit>());
+      }
+    }
     promise.set_error(std::move(status));
   } else {
     promise.set_value(Unit());
