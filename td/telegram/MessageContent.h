@@ -57,7 +57,6 @@ struct Photo;
 class RepliedMessageInfo;
 class RichMessage;
 class Td;
-class Venue;
 
 // Do not forget to update merge_message_contents and compare_message_contents when one of the inheritors of this class changes
 class MessageContent {

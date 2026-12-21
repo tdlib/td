@@ -6,6 +6,8 @@
 //
 #include "td/telegram/logevent/LogEvent.h"
 
+#include "td/telegram/Version.h"
+
 #include "td/utils/as.h"
 #include "td/utils/crypto.h"
 #include "td/utils/logging.h"

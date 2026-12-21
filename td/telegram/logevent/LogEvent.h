@@ -7,11 +7,9 @@
 #pragma once
 
 #include "td/telegram/Global.h"
-#include "td/telegram/Version.h"
 
 #include "td/utils/buffer.h"
 #include "td/utils/common.h"
-#include "td/utils/format.h"
 #include "td/utils/logging.h"
 #include "td/utils/Slice.h"
 #include "td/utils/Status.h"

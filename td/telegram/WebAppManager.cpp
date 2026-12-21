@@ -4,7 +4,6 @@
 // Distributed under the Boost Software License, Version 1.0. (See accompanying
 // file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 //
-#include "td/telegram/misc.h"
 #include "td/telegram/WebAppManager.h"
 
 #include "td/telegram/AccessRights.h"
@@ -16,6 +15,7 @@
 #include "td/telegram/Global.h"
 #include "td/telegram/MessageContent.h"
 #include "td/telegram/MessagesManager.h"
+#include "td/telegram/misc.h"
 #include "td/telegram/SavedMessagesTopicId.h"
 #include "td/telegram/StateManager.h"
 #include "td/telegram/Td.h"

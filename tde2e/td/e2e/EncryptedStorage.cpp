@@ -15,6 +15,8 @@
 #include "td/utils/overloaded.h"
 #include "td/utils/tl_parsers.h"
 
+#include <tuple>
+
 namespace tde2e_core {
 
 api::UserId from_tl(td::int64 user_id) {
