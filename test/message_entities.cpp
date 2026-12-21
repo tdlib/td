@@ -1278,6 +1278,28 @@ TEST(MessageEntities, fix_formatted_text) {
       {}, "", {});
 }
 
+TEST(MessageEntities, get_first_url) {
+  auto check_first_url = [](td::string str, td::Slice expected) {
+    auto entities = td::find_entities(str, false, false);
+    td::FormattedText text{std::move(str), std::move(entities)};
+    ASSERT_EQ(expected, td::get_first_url(text));
+  };
+  check_first_url("", "");
+  check_first_url("telegram.org", "");
+  check_first_url("ton://abc TON://def tg://abc FTP://telegram.org ftp://telegram.org tonsite://telegram.ton", "");
+  check_first_url("ton://abc ftp://telegram.org tonsite://telegram.ton https://telegram.org", "https://telegram.org");
+  check_first_url("tg://abc http://telegram.org", "http://telegram.org");
+  check_first_url("telegram.org telegram.org/abc", "telegram.org/abc");
+
+  td::vector<td::MessageEntity> entities;
+  entities.emplace_back(td::MessageEntity::Type::TextUrl, 0, 1, "ton://abc");
+  entities.emplace_back(td::MessageEntity::Type::TextUrl, 2, 1, "ftp://telegram.org");
+  entities.emplace_back(td::MessageEntity::Type::TextUrl, 4, 1, "tonsite://telegram.ton");
+  entities.emplace_back(td::MessageEntity::Type::TextUrl, 6, 1, "https://telegram.org/");
+  td::FormattedText text{"a b c d", std::move(entities)};
+  ASSERT_EQ("https://telegram.org/", td::get_first_url(text));
+}
+
 TEST(MessageEntities, is_visible_url) {
   td::string str = "a telegram.org telegran.org telegrao.org telegram.orc telegrap.org c";
   td::vector<td::MessageEntity> entities;
