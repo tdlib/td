@@ -227,7 +227,7 @@ tl_object_ptr<telegram_api::InputMedia> VideoNotesManager::get_input_media(
 
     vector<telegram_api::object_ptr<telegram_api::DocumentAttribute>> attributes;
     auto suggested_video_note_length =
-        narrow_cast<int32>(td_->option_manager_->get_option_integer("suggested_video_note_length", 384));
+        narrow_cast<int32>(td_->option_manager_->get_option_integer("suggested_video_note_length"));
     attributes.push_back(telegram_api::make_object<telegram_api::documentAttributeVideo>(
         0, true, false, false, video_note->duration,
         video_note->dimensions.width ? video_note->dimensions.width : suggested_video_note_length,

@@ -38,7 +38,7 @@ Result<ToDoList> ToDoList::get_to_do_list(const Td *td, DialogId dialog_id,
   }
   TRY_RESULT(title, get_formatted_text(td, dialog_id, std::move(list->title_), td->auth_manager_->is_bot(), false, true,
                                        false));
-  auto max_length = td->option_manager_->get_option_integer("checklist_title_length_max", 0);
+  auto max_length = td->option_manager_->get_option_integer("checklist_title_length_max");
   if (static_cast<int64>(utf8_length(title.text)) > max_length) {
     return Status::Error(400, PSLICE() << "Checklist title length must not exceed " << max_length);
   }
@@ -53,7 +53,7 @@ Result<ToDoList> ToDoList::get_to_do_list(const Td *td, DialogId dialog_id,
   if (result.items_.empty()) {
     return Status::Error(400, "Checklist must have at least 1 task");
   }
-  auto max_task_count = td->option_manager_->get_option_integer("checklist_task_count_max", 0);
+  auto max_task_count = td->option_manager_->get_option_integer("checklist_task_count_max");
   if (static_cast<int64>(result.items_.size()) > max_task_count) {
     return Status::Error(400, PSLICE() << "Checklist must have at most " << max_task_count << " tasks");
   }
@@ -66,7 +66,7 @@ bool ToDoList::get_can_append_items(const Td *td, int32 item_count) const {
   if (item_count < 0) {
     return false;
   }
-  auto max_task_count = td->option_manager_->get_option_integer("checklist_task_count_max", 0);
+  auto max_task_count = td->option_manager_->get_option_integer("checklist_task_count_max");
   if (static_cast<int64>(items_.size()) + item_count > max_task_count) {
     return false;
   }

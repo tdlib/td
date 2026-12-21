@@ -2436,7 +2436,7 @@ Status StoryManager::can_manage_story_albums(DialogId owner_dialog_id, const cha
 
 int32 StoryManager::get_story_viewers_expire_date(const Story *story) const {
   return story->expire_date_ +
-         narrow_cast<int32>(td_->option_manager_->get_option_integer("story_viewers_expiration_delay", 86400));
+         narrow_cast<int32>(td_->option_manager_->get_option_integer("story_viewers_expiration_delay"));
 }
 
 const StoryManager::Story *StoryManager::get_story(StoryFullId story_full_id) const {

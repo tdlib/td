@@ -28,7 +28,7 @@
 namespace td {
 
 int32 DialogFilter::get_max_filter_dialogs() {
-  return narrow_cast<int32>(G()->get_option_integer("chat_folder_chosen_chat_count_max", 100));
+  return narrow_cast<int32>(G()->get_option_integer("chat_folder_chosen_chat_count_max"));
 }
 
 unique_ptr<DialogFilter> DialogFilter::get_dialog_filter(

@@ -85,7 +85,7 @@ Result<vector<PollOption>> PollOption::get_poll_options(
   if (input_poll_options.empty()) {
     return Status::Error(400, "Poll must have at least one answer option");
   }
-  auto max_poll_options = td->option_manager_->get_option_integer("poll_answer_count_max", 12);
+  auto max_poll_options = td->option_manager_->get_option_integer("poll_answer_count_max");
   if (static_cast<int64>(input_poll_options.size()) > max_poll_options) {
     return Status::Error(400, PSLICE() << "Poll can't have more than " << max_poll_options << " options");
   }

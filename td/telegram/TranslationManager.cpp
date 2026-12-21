@@ -991,7 +991,7 @@ Result<unique_ptr<AiComposeStyle>> TranslationManager::get_ai_compose_style(
 
 void TranslationManager::get_tone_example(const string &name, int32 num,
                                           Promise<td_api::object_ptr<td_api::textCompositionStyleExample>> &&promise) {
-  if (num < 0 || num >= G()->get_option_integer("text_composition_style_example_count", 3)) {
+  if (num < 0 || num >= G()->get_option_integer("text_composition_style_example_count")) {
     return promise.set_error(400, "Invalid example number specified");
   }
   TRY_RESULT_PROMISE(promise, input_tone, ai_compose_tones_.get_input_ai_compose_tone(name, false));

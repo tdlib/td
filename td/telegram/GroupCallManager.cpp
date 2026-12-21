@@ -3540,7 +3540,7 @@ int32 GroupCallManager::get_group_call_message_delete_in(const GroupCall *group_
       return 86400;
     }
   }
-  return static_cast<int32>(clamp(td_->option_manager_->get_option_integer("group_call_message_show_time_max", 30),
+  return static_cast<int32>(clamp(td_->option_manager_->get_option_integer("group_call_message_show_time_max"),
                                   static_cast<int64>(1), static_cast<int64>(1000000000)));
 }
 

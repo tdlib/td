@@ -3794,7 +3794,7 @@ void StarGiftManager::get_resale_star_gifts(
   if (gift_ids.empty()) {
     return promise.set_error(400, "Gift identifiers must be non-empty");
   }
-  auto max_gift_count = td_->option_manager_->get_option_integer("gift_resale_search_gift_count_max", 5);
+  auto max_gift_count = td_->option_manager_->get_option_integer("gift_resale_search_gift_count_max");
   if (static_cast<int64>(gift_ids.size()) > max_gift_count) {
     return promise.set_error(400, "Too many gift identifiers specified");
   }
