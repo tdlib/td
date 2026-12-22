@@ -1590,11 +1590,11 @@ void TonWalletManager::on_update_wallet_state(telegram_api::object_ptr<telegram_
     return;
   }
   auto state = WalletState(std::move(wallet_state));
+  next_wallet_state_reload_at_ = Time::now() + 2900;
   if (is_wallet_state_inited_ && state == wallet_state_) {
     return;
   }
   is_wallet_state_inited_ = true;
-  next_wallet_state_reload_at_ = Time::now() + 2900;
   wallet_state_ = std::move(state);
   send_update_ton_wallet_state();
 }
