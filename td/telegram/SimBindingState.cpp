@@ -21,7 +21,7 @@ SimBindingState::SimBindingState(telegram_api::object_ptr<telegram_api::account_
   is_bound_ = state->bound_;
   is_primary_ = state->primary_;
   is_weak_ = state->weak_;
-  is_restricted_ = state->restricted_;
+  is_restricted_ = false;  // state->restricted_ must be ignored yet
 }
 
 td_api::object_ptr<td_api::simBindingState> SimBindingState::get_sim_binding_state_object() const {
