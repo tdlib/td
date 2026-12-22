@@ -2051,8 +2051,12 @@ Result<vector<MessageEntity>> parse_markdown(string &text) {
             url.assign(text, entity_begin_pos, result_size - entity_begin_pos);
           } else {
             i += 2;
+            auto url_begin_pos = i;
             while (i < size && text[i] != ')') {
               url.push_back(text[i++]);
+            }
+            if (i == size) {
+              return Status::Error(400, PSLICE() << "Can't find end of a URL at byte offset " << url_begin_pos);
             }
           }
           auto user_id = LinkManager::get_link_user_id(url);

@@ -1541,8 +1541,8 @@ TEST(MessageEntities, parse_markdown_v1) {
   check_parse_markdown_v1("🏟 🏟```🏟 🏟_", "Can't find end of the entity starting at byte offset 9");
   check_parse_markdown_v1("🏟 🏟```🏟 🏟\\`", "Can't find end of the entity starting at byte offset 9");
   check_parse_markdown_v1("[telegram\\.org](asd\\)", "telegram\\.org", {});
-  check_parse_markdown_v1("[telegram\\.org](", "telegram\\.org", {});
-  check_parse_markdown_v1("[telegram\\.org](asd", "telegram\\.org", {});
+  check_parse_markdown_v1("[telegram\\.org](", "Can't find end of a URL at byte offset 16");
+  check_parse_markdown_v1("[telegram\\.org](asd", "Can't find end of a URL at byte offset 16");
   check_parse_markdown_v1("🏟 🏟__🏟 _🏟___", "🏟 🏟🏟 🏟", {{td::MessageEntity::Type::Italic, 8, 2}});
   check_parse_markdown_v1("🏟 🏟__", "🏟 🏟", {});
   check_parse_markdown_v1("🏟 🏟||test\\|", "🏟 🏟||test\\|", {});
@@ -1551,8 +1551,7 @@ TEST(MessageEntities, parse_markdown_v1) {
   check_parse_markdown_v1("🏟 🏟![", "Can't find end of the entity starting at byte offset 10");
   check_parse_markdown_v1("🏟 🏟![👍", "Can't find end of the entity starting at byte offset 10");
   check_parse_markdown_v1("🏟 🏟![👍]", "🏟 🏟!👍", {});
-  check_parse_markdown_v1("🏟 🏟![👍](tg://emoji?id=1234", "🏟 🏟!👍",
-                          {{td::MessageEntity::Type::TextUrl, 6, 2, "tg://emoji?id=1234"}});
+  check_parse_markdown_v1("🏟 🏟![👍](tg://emoji?id=1234", "Can't find end of a URL at byte offset 17");
   check_parse_markdown_v1("🏟 🏟![👍](t://emoji?id=1234)", "🏟 🏟!👍", {});
   check_parse_markdown_v1("🏟 🏟![👍](tg:emojis?id=1234)", "🏟 🏟!👍",
                           {{td::MessageEntity::Type::TextUrl, 6, 2, "tg://emojis?id=1234"}});
@@ -1562,8 +1561,7 @@ TEST(MessageEntities, parse_markdown_v1) {
                           {{td::MessageEntity::Type::TextUrl, 6, 2, "tg://emoji?test=1#&id=25"}});
   check_parse_markdown_v1("🏟 🏟![👍](tg://emoji?test=1231&id=025)", "🏟 🏟!👍",
                           {{td::MessageEntity::Type::TextUrl, 6, 2, "tg://emoji?test=1231&id=025"}});
-  check_parse_markdown_v1("🏟 🏟![👍](tg://time?id=1234", "🏟 🏟!👍",
-                          {{td::MessageEntity::Type::TextUrl, 6, 2, "tg://time?id=1234"}});
+  check_parse_markdown_v1("🏟 🏟![👍](tg://time?id=1234", "Can't find end of a URL at byte offset 17");
   check_parse_markdown_v1("🏟 🏟![👍](t://time?id=1234)", "🏟 🏟!👍", {});
   check_parse_markdown_v1("🏟 🏟![👍](tg:times?id=1234)", "🏟 🏟!👍",
                           {{td::MessageEntity::Type::TextUrl, 6, 2, "tg://times?id=1234"}});
