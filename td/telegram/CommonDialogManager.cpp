@@ -182,7 +182,7 @@ void CommonDialogManager::on_get_common_dialogs(UserId user_id, int64 offset_cha
   td_->user_manager_->on_update_user_common_chat_count(user_id, total_count);
 
   auto &common_dialogs = found_common_dialogs_[user_id];
-  if (common_dialogs.is_outdated && offset_chat_id == 0 &&
+  if ((common_dialogs.is_outdated || common_dialogs.receive_time < Time::now() - 3600) && offset_chat_id == 0 &&
       common_dialogs.dialog_ids.size() < static_cast<size_t>(MAX_GET_DIALOGS)) {
     // drop outdated cache if possible
     common_dialogs = CommonDialogs();
