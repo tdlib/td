@@ -10487,7 +10487,7 @@ sessions sessions:vector<session> inactive_session_ttl_days:int32 = Sessions;
 //@is_required True, if binding of the SIM card is required for the account. If false, then the interface for SIM card binding must not be shown
 //@is_bound True, if the SIM card is bound to a session of the account
 //@is_current_session_primary True, if the SIM card is bound to the current session. Other sessions of the account follow the state of the primary session
-//@is_weak True, if the bound SIM card couldn't be identified unambiguously; the SIM card needs to be bound again
+//@is_weak True, if the bound SIM card couldn't be identified unambiguously or was bound using a weak proof
 //@expiration_date Point in time (Unix timestamp) until which the current verification of the SIM card is valid; 0 if unknown
 //@is_restricted True, if the session can't be used until the SIM card is verified in the primary session. Most requests will be postponed until the restriction is lifted.
 //-The app must show a screen asking to verify the SIM card on the primary device
