@@ -69,7 +69,8 @@ Status init_story_db(SqliteDb &db, int32 version) {
 
 // NB: must happen inside a transaction
 Status drop_story_db(SqliteDb &db, int32 version) {
-  if (version != 0) {
+  TRY_RESULT(has_table, db.has_table("stories"));
+  if (has_table) {
     LOG(WARNING) << "Drop story database " << tag("version", version)
                  << tag("current_db_version", current_db_version());
   }

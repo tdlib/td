@@ -33,8 +33,11 @@
 namespace td {
 
 Status drop_file_db(SqliteDb &db, int32 version) {
-  LOG(WARNING) << "Drop file_db " << tag("version", version) << tag("current_db_version", current_db_version());
-  TRY_STATUS(SqliteKeyValue::drop(db, "files"));
+  TRY_RESULT(has_table, db.has_table("files"));
+  if (has_table) {
+    LOG(WARNING) << "Drop file_db " << tag("version", version) << tag("current_db_version", current_db_version());
+    TRY_STATUS(SqliteKeyValue::drop(db, "files"));
+  }
   return Status::OK();
 }
 

@@ -53,11 +53,13 @@ Status init_message_thread_db(SqliteDb &db, int32 version) {
 
 // NB: must happen inside a transaction
 Status drop_message_thread_db(SqliteDb &db, int version) {
-  if (version > current_db_version()) {
+  TRY_RESULT(has_table, db.has_table("threads"));
+  if (has_table) {
     LOG(WARNING) << "Drop message_thread_db " << tag("version", version)
                  << tag("current_db_version", current_db_version());
+    TRY_STATUS(db.exec("DROP TABLE IF EXISTS threads"));
   }
-  return db.exec("DROP TABLE IF EXISTS threads");
+  return Status::OK();
 }
 
 class MessageThreadDbImpl final : public MessageThreadDbSyncInterface {

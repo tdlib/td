@@ -102,7 +102,8 @@ Status init_dialog_db(SqliteDb &db, int32 version, KeyValueSyncInterface &binlog
 
 // NB: must happen inside a transaction
 Status drop_dialog_db(SqliteDb &db, int version) {
-  if (version != 0) {
+  TRY_RESULT(has_table, db.has_table("dialogs"));
+  if (has_table) {
     LOG(WARNING) << "Drop chat database " << tag("version", version) << tag("current_db_version", current_db_version());
   }
   auto status = db.exec("DROP TABLE IF EXISTS dialogs");
