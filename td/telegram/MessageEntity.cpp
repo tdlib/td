@@ -2035,6 +2035,20 @@ Result<vector<MessageEntity>> parse_markdown(string &text) {
       return Status::Error(400, PSLICE() << "Can't find end of the entity starting at byte offset " << begin_pos);
     }
 
+    string url;
+    bool has_url = false;
+    if (c == '[' && text[i + 1] == '(') {
+      has_url = true;
+      i += 2;
+      auto url_begin_pos = i;
+      while (i < size && text[i] != ')') {
+        url.push_back(text[i++]);
+      }
+      if (i == size) {
+        return Status::Error(400, PSLICE() << "Can't find end of a URL at byte offset " << url_begin_pos);
+      }
+    }
+
     if (entity_offset != utf16_offset) {
       auto entity_length = utf16_offset - entity_offset;
       switch (c) {
@@ -2045,19 +2059,9 @@ Result<vector<MessageEntity>> parse_markdown(string &text) {
           entities.emplace_back(MessageEntity::Type::Bold, entity_offset, entity_length);
           break;
         case '[': {
-          string url;
-          if (text[i + 1] != '(') {
+          if (!has_url) {
             // use text as a URL
             url.assign(text, entity_begin_pos, result_size - entity_begin_pos);
-          } else {
-            i += 2;
-            auto url_begin_pos = i;
-            while (i < size && text[i] != ')') {
-              url.push_back(text[i++]);
-            }
-            if (i == size) {
-              return Status::Error(400, PSLICE() << "Can't find end of a URL at byte offset " << url_begin_pos);
-            }
           }
           auto user_id = LinkManager::get_link_user_id(url);
           if (user_id.is_valid()) {

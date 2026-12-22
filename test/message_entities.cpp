@@ -1614,7 +1614,7 @@ TEST(MessageEntities, parse_markdown_v1) {
   check_parse_markdown_v1("`_* *_`__*` `*__", "_* *_` `",
                           {{td::MessageEntity::Type::Code, 0, 5}, {td::MessageEntity::Type::Bold, 5, 3}});
   check_parse_markdown_v1("_* * ` `_", "* * ` `", {{td::MessageEntity::Type::Italic, 0, 7}});
-  check_parse_markdown_v1("[](telegram.org)", "(telegram.org)", {});
+  check_parse_markdown_v1("[](telegram.org)", "", {});
   check_parse_markdown_v1("[ ](telegram.org)", " ", {{td::MessageEntity::Type::TextUrl, 0, 1, "http://telegram.org/"}});
   check_parse_markdown_v1("[ ](as)", " ", {});
   check_parse_markdown_v1("[telegram\\.org]", "telegram\\.org", {});
