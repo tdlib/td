@@ -45,6 +45,8 @@ class TonWalletManager final : public Actor {
 
   void reload_wallet_state(Promise<Unit> &&promise);
 
+  void on_wallet_transaction_sent();
+
   void get_existing_wallet_balance(Promise<td_api::object_ptr<td_api::walletBotBalance>> &&promise);
 
   void get_user_addresses(vector<UserId> user_ids,

@@ -29,6 +29,8 @@
 
 #include "td/e2e/e2e_api.h"
 
+#include "td/actor/SleepActor.h"
+
 #include "td/utils/algorithm.h"
 #include "td/utils/base64.h"
 #include "td/utils/buffer.h"
@@ -700,6 +702,7 @@ class SendWalletTransferQuery final : public Td::ResultHandler {
       LOG(ERROR) << "Receive " << to_string(result);
       return on_error(Status::Error(500, "Receive no sent wallet transaction"));
     }
+    td_->ton_wallet_manager_->on_wallet_transaction_sent();
     auto transfer_result = td_api::make_object<td_api::tonWalletTransferResult>(
         sent_wallet_transaction->gasless_, sent_wallet_transaction->msg_hash_,
         TonWalletManager::get_ton_wallet_transaction_object(td_, std::move(sent_wallet_transaction->transaction_)));
@@ -1591,7 +1594,7 @@ void TonWalletManager::on_update_wallet_state(telegram_api::object_ptr<telegram_
     return;
   }
   is_wallet_state_inited_ = true;
-  next_wallet_state_reload_at_ = Time::now() + 3500;
+  next_wallet_state_reload_at_ = Time::now() + 2900;
   wallet_state_ = std::move(state);
   send_update_ton_wallet_state();
 }
@@ -1615,12 +1618,22 @@ void TonWalletManager::get_wallet_state(Promise<Unit> &&promise) {
 }
 
 void TonWalletManager::reload_wallet_state(Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   get_wallet_state_queries_.push_back(std::move(promise));
   if (get_wallet_state_queries_.size() == 1u) {
     auto query_promise = PromiseCreator::lambda([actor_id = actor_id(this)](Result<Unit> result) {
       send_closure(actor_id, &TonWalletManager::on_get_wallet_state, std::move(result));
     });
     td_->create_handler<GetWalletStateQuery>(std::move(query_promise))->send();
+  }
+}
+
+void TonWalletManager::on_wallet_transaction_sent() {
+  reload_wallet_state(Promise<Unit>());
+  for (auto delay : {1.0, 5.0, 15.0}) {
+    create_actor<SleepActor>("ReloadWalletStateSleepActor", delay, [actor_id = actor_id(this)] {
+      send_closure(actor_id, &TonWalletManager::reload_wallet_state, Promise<Unit>());
+    }).release();
   }
 }
 
