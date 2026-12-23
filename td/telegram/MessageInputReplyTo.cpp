@@ -117,11 +117,7 @@ telegram_api::object_ptr<telegram_api::InputReplyTo> MessageInputReplyTo::get_in
   auto reply_to_message_id = message_id_;
   if (reply_to_message_id == MessageId()) {
     if (message_topic.is_monoforum()) {
-      auto saved_input_peer = message_topic.get_saved_input_peer(td);
-      if (saved_input_peer != nullptr) {
-        return telegram_api::make_object<telegram_api::inputReplyToMonoForum>(std::move(saved_input_peer));
-      }
-      return nullptr;
+      return telegram_api::make_object<telegram_api::inputReplyToMonoForum>(message_topic.get_saved_input_peer(td));
     }
     if (message_topic.is_empty()) {
       return nullptr;
