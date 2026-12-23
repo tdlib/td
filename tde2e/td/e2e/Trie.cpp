@@ -354,7 +354,7 @@ void parse_from_network(TrieRef &ref, ParserT &parser, BitString &bs) {
   parse(type, parser);
   if (type == TrieNodeType::Leaf) {
     BitString key_suffix = fetch_bit_string(parser, bs);
-    if (key_suffix.bit_length() != bs.bit_length()) {
+    if (parser.get_error() != nullptr || key_suffix.bit_length() != bs.bit_length()) {
       // the leaf must contain all remaining bits of the key
       parser.set_error("Invalid trie node key suffix");
       ref = TrieNode::empty_node();
@@ -365,7 +365,7 @@ void parse_from_network(TrieRef &ref, ParserT &parser, BitString &bs) {
     ref = std::make_shared<TrieNode>(std::move(key_suffix), std::move(value));
   } else if (type == TrieNodeType::Inner) {
     BitString prefix = fetch_bit_string(parser, bs);
-    if (prefix.bit_length() >= bs.bit_length()) {
+    if (parser.get_error() != nullptr || prefix.bit_length() >= bs.bit_length()) {
       // at least one bit of the key must be left to choose the subtree
       parser.set_error("Invalid trie node prefix");
       ref = TrieNode::empty_node();
