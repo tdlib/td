@@ -30500,6 +30500,7 @@ void MessagesManager::set_dialog_theme(DialogId dialog_id, td_api::object_ptr<td
         return promise.set_error(400, "Can't access the user");
       }
       dialog_id = DialogId(user_id);
+      TRY_STATUS_PROMISE(promise, check_dialog_access(dialog_id, false, AccessRights::Write, "set_dialog_theme 2"));
       break;
     }
     case DialogType::None:
