@@ -31,10 +31,6 @@ endfunction()
 function(generate_pkgconfig TARGET DESCRIPTION)
   # message("Generating pkg-config for ${TARGET}")
   get_filename_component(PREFIX "${CMAKE_INSTALL_PREFIX}" REALPATH)
-  if (NOT IS_ABSOLUTE "${CMAKE_INSTALL_LIBDIR}")
-    file(RELATIVE_PATH PREFIX_FROM_PKGCONFIG "${PREFIX}/${CMAKE_INSTALL_LIBDIR}/pkgconfig" "${PREFIX}")
-    set(PREFIX "\${pcfiledir}/${PREFIX_FROM_PKGCONFIG}")
-  endif()
 
   get_target_property(LIBRARY_TYPE "${TARGET}" TYPE)
   if ("${LIBRARY_TYPE}" STREQUAL "INTERFACE_LIBRARY")
@@ -153,9 +149,7 @@ function(generate_pkgconfig TARGET DESCRIPTION)
   endif()
   unset(_td_iface_defs)
 
-  file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/pkgconfig/${TARGET}.pc" CONTENT
-"prefix=${PREFIX}
-
+  set(PC_BODY "
 Name: ${TARGET}
 Description: ${DESCRIPTION}
 Version: ${PROJECT_VERSION}
@@ -163,10 +157,18 @@ Version: ${PROJECT_VERSION}
 CFlags: -I\"${PKGCONFIG_INCLUDEDIR}\"${CFLAGS_DEFS}
 ${LIBS_LINE}
 ${REQUIRES}${LIBRARIES}")
+  file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/pkgconfig/${TARGET}.pc" CONTENT "prefix=${PREFIX}\n${PC_BODY}")
 
   if ("${LIBRARY_TYPE}" STREQUAL "STATIC_LIBRARY" OR "${LIBRARY_TYPE}" STREQUAL "SHARED_LIBRARY" OR
       "${LIBRARY_TYPE}" STREQUAL "INTERFACE_LIBRARY")
-    install(FILES "${CMAKE_CURRENT_BINARY_DIR}/pkgconfig/${TARGET}.pc" DESTINATION "${CMAKE_INSTALL_LIBDIR}/pkgconfig")
+    # Use the install-time prefix without changing the build tree's .pc file.
+    set(PC_FILE "${CMAKE_CURRENT_BINARY_DIR}/pkgconfig/install/${TARGET}.pc")
+    file(GENERATE OUTPUT "${PC_FILE}.in" CONTENT "prefix=@PC_PREFIX@\n${PC_BODY}")
+    install(CODE "
+      get_filename_component(PC_PREFIX \"\${CMAKE_INSTALL_PREFIX}\" REALPATH)
+      configure_file(\"${PC_FILE}.in\" \"${PC_FILE}\" @ONLY)
+    ")
+    install(FILES "${PC_FILE}" DESTINATION "${CMAKE_INSTALL_LIBDIR}/pkgconfig")
   else()
     message(FATAL_ERROR "Don't know how to handle ${TARGET} of type ${LIBRARY_TYPE}")
   endif()
