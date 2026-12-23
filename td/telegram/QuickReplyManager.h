@@ -278,6 +278,8 @@ class QuickReplyManager final : public Actor {
 
   Shortcut *get_shortcut(const string &name);
 
+  Shortcut *get_shortcut_by_random_ids(const vector<int64> &random_ids);
+
   vector<unique_ptr<Shortcut>>::iterator get_shortcut_it(QuickReplyShortcutId shortcut_id);
 
   vector<unique_ptr<QuickReplyMessage>>::iterator get_message_it(Shortcut *s, MessageId message_id);
@@ -306,6 +308,8 @@ class QuickReplyManager final : public Actor {
   QuickReplyMessage *add_local_message(Shortcut *s, MessageId reply_to_message_id, unique_ptr<MessageContent> &&content,
                                        bool invert_media, UserId via_bot_user_id, bool hide_via_bot,
                                        bool disable_web_page_preview, string &&send_emoji);
+
+  void move_local_messages(Shortcut *old_shortcut, Shortcut *new_shortcut, const char *source);
 
   bool is_shortcut_list_changed(const vector<unique_ptr<Shortcut>> &new_shortcuts) const;
 

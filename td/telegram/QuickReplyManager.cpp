@@ -1233,16 +1233,7 @@ void QuickReplyManager::on_reload_quick_reply_shortcuts(
               if (shortcut->name_ == old_shortcut->name_) {
                 LOG(INFO) << "Move local messages from " << old_shortcut->shortcut_id_ << " to "
                           << shortcut->shortcut_id_;
-                CHECK(shortcut->local_total_count_ == 0);
-                shortcut->local_total_count_ = static_cast<int32>(old_shortcut->messages_.size());
-                for (auto &message : old_shortcut->messages_) {
-                  CHECK(message->shortcut_id == shortcut_id);
-                  unregister_message_content(message.get(), "on_reload_quick_reply_shortcuts 2");
-                  message->shortcut_id = shortcut->shortcut_id_;
-                  register_message_content(message.get(), "on_reload_quick_reply_shortcuts 3");
-                }
-                append(shortcut->messages_, std::move(old_shortcut->messages_));
-                sort_quick_reply_messages(shortcut->messages_);
+                move_local_messages(old_shortcut, shortcut.get(), "on_reload_quick_reply_shortcuts 2");
                 send_update_quick_reply_shortcut_deleted(old_shortcut);
                 changed_shortcut_ids.push_back(shortcut->shortcut_id_);
                 changed_message_shortcut_ids.push_back(shortcut->shortcut_id_);
@@ -1747,26 +1738,18 @@ void QuickReplyManager::process_send_quick_reply_updates(QuickReplyShortcutId sh
     if (it != shortcuts_.shortcuts_.end() && (*it)->shortcut_id_ == shortcut_id) {
       send_update_quick_reply_shortcut_deleted(it->get());
 
-      for (auto &message : (*it)->messages_) {
-        CHECK(message->shortcut_id == shortcut_id);
-        unregister_message_content(message.get(), "process_send_quick_reply_updates 1");
-        message->shortcut_id = new_shortcut_id;
-        register_message_content(message.get(), "process_send_quick_reply_updates 1");
-      }
-
       auto *s = get_shortcut(new_shortcut_id);
       if (s == nullptr) {
+        for (auto &message : (*it)->messages_) {
+          CHECK(message->shortcut_id == shortcut_id);
+          unregister_message_content(message.get(), "process_send_quick_reply_updates 1");
+          message->shortcut_id = new_shortcut_id;
+          register_message_content(message.get(), "process_send_quick_reply_updates 1");
+        }
         (*it)->shortcut_id_ = new_shortcut_id;
         is_shortcut_new = true;
       } else {
-        if ((*it)->last_assigned_message_id_ > s->last_assigned_message_id_) {
-          s->last_assigned_message_id_ = (*it)->last_assigned_message_id_;
-        }
-        for (auto &message : (*it)->messages_) {
-          CHECK(!message->message_id.is_server());
-          s->messages_.push_back(std::move(message));
-          s->local_total_count_++;
-        }
+        move_local_messages(it->get(), s, "process_send_quick_reply_updates 1");
         shortcuts_.shortcuts_.erase(it);
       }
       persistent_shortcut_ids_[shortcut_id] = new_shortcut_id;
@@ -1778,8 +1761,10 @@ void QuickReplyManager::process_send_quick_reply_updates(QuickReplyShortcutId sh
   }
   auto *s = get_shortcut(shortcut_id);
   if (s == nullptr) {
+    // the shortcut was deleted while the messages were sent, but the messages could have been moved to another shortcut
     reload_quick_reply_shortcuts();
-    return;  // the shortcut was deleted while the message was sent
+    return on_failed_send_quick_reply_messages(shortcut_id, std::move(random_ids),
+                                               Status::Error(400, "Shortcut was deleted"));
   }
 
   for (auto &random_id : random_ids) {
@@ -1868,8 +1853,12 @@ void QuickReplyManager::on_failed_send_quick_reply_messages(QuickReplyShortcutId
                                                             Status error) {
   auto *s = get_shortcut(shortcut_id);
   if (s == nullptr) {
-    // the shortcut was deleted
-    return;
+    s = get_shortcut_by_random_ids(random_ids);
+    if (s == nullptr) {
+      // the shortcut was deleted
+      return;
+    }
+    shortcut_id = s->shortcut_id_;
   }
 
   for (auto &random_id : random_ids) {
@@ -2155,7 +2144,10 @@ void QuickReplyManager::on_send_media_group_file_reference_error(QuickReplyShort
                                                                  vector<int64> random_ids) {
   auto *s = get_shortcut(shortcut_id);
   if (s == nullptr) {
-    return;
+    s = get_shortcut_by_random_ids(random_ids);
+    if (s == nullptr) {
+      return;
+    }
   }
 
   int64 media_album_id = 0;
@@ -2802,6 +2794,20 @@ QuickReplyManager::Shortcut *QuickReplyManager::get_shortcut(const string &name)
   return nullptr;
 }
 
+QuickReplyManager::Shortcut *QuickReplyManager::get_shortcut_by_random_ids(const vector<int64> &random_ids) {
+  if (!shortcuts_.are_inited_) {
+    return nullptr;
+  }
+  for (auto &shortcut : shortcuts_.shortcuts_) {
+    for (const auto &message : shortcut->messages_) {
+      if (message->message_id.is_yet_unsent() && td::contains(random_ids, message->random_id)) {
+        return shortcut.get();
+      }
+    }
+  }
+  return nullptr;
+}
+
 vector<unique_ptr<QuickReplyManager::Shortcut>>::iterator QuickReplyManager::get_shortcut_it(
     QuickReplyShortcutId shortcut_id) {
   for (auto it = shortcuts_.shortcuts_.begin(); it != shortcuts_.shortcuts_.end(); ++it) {
@@ -2991,6 +2997,46 @@ QuickReplyManager::QuickReplyMessage *QuickReplyManager::add_local_message(
   s->local_total_count_++;
 
   return m;
+}
+
+void QuickReplyManager::move_local_messages(Shortcut *old_shortcut, Shortcut *new_shortcut, const char *source) {
+  CHECK(old_shortcut != nullptr);
+  CHECK(new_shortcut != nullptr);
+  auto &last_message_id = new_shortcut->last_assigned_message_id_;
+  last_message_id = max(last_message_id, old_shortcut->last_assigned_message_id_);
+  for (const auto &message : old_shortcut->messages_) {
+    last_message_id = max(last_message_id, message->message_id);
+  }
+  for (const auto &message : new_shortcut->messages_) {
+    last_message_id = max(last_message_id, message->message_id);
+  }
+
+  for (auto &message : old_shortcut->messages_) {
+    CHECK(message->shortcut_id == old_shortcut->shortcut_id_);
+    auto old_message_id = message->message_id;
+    CHECK(!old_message_id.is_server());
+    unregister_message_content(message.get(), source);
+    message->shortcut_id = new_shortcut->shortcut_id_;
+    if (get_message_it(new_shortcut, old_message_id) != new_shortcut->messages_.end() ||
+        deleted_message_full_ids_.count({new_shortcut->shortcut_id_, old_message_id})) {
+      message->message_id = get_next_message_id(new_shortcut, old_message_id.get_type());
+      if (message->media_album_id != 0) {
+        auto it = pending_message_group_sends_.find(message->media_album_id);
+        if (it != pending_message_group_sends_.end()) {
+          for (auto &message_id : it->second.message_ids) {
+            if (message_id == old_message_id) {
+              message_id = message->message_id;
+            }
+          }
+        }
+      }
+    }
+    register_message_content(message.get(), source);
+    new_shortcut->messages_.push_back(std::move(message));
+    new_shortcut->local_total_count_++;
+  }
+  old_shortcut->messages_.clear();
+  sort_quick_reply_messages(new_shortcut->messages_);
 }
 
 vector<QuickReplyShortcutId> QuickReplyManager::get_shortcut_ids() const {
