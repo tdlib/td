@@ -34992,7 +34992,10 @@ void MessagesManager::process_get_channel_difference_updates(
           is_good_update = false;
         } else {
           for (auto &message : update->messages_) {
-            changed_message_ids.insert(MessageId(ServerMessageId(message)));
+            auto message_id = MessageId(ServerMessageId(message));
+            if (message_id.is_valid()) {
+              changed_message_ids.insert(message_id);
+            }
           }
         }
         break;
@@ -35002,7 +35005,7 @@ void MessagesManager::process_get_channel_difference_updates(
         auto message_full_id = MessageFullId::get_message_full_id(update->message_, false);
         if (message_full_id.get_dialog_id() != dialog_id) {
           is_good_update = false;
-        } else {
+        } else if (message_full_id.get_message_id().is_valid()) {
           changed_message_ids.insert(message_full_id.get_message_id());
         }
         break;
