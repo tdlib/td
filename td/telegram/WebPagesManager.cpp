@@ -852,9 +852,6 @@ void WebPagesManager::update_web_page(unique_ptr<WebPage> web_page, WebPageId we
           }
         }
       }
-      for (const auto &story_full_id : web_page->story_full_ids_) {
-        story_web_pages_[story_full_id].insert(web_page_id);
-      }
     }
 
     old_instant_view = std::move(page->instant_view_);
@@ -866,6 +863,9 @@ void WebPagesManager::update_web_page(unique_ptr<WebPage> web_page, WebPageId we
       web_page->file_source_id_ = it->second;
       url_to_file_source_id_.erase(it);
     }
+  }
+  for (const auto &story_full_id : web_page->story_full_ids_) {
+    story_web_pages_[story_full_id].insert(web_page_id);
   }
   page = std::move(web_page);
 
