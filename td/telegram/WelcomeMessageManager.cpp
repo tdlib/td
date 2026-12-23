@@ -842,7 +842,9 @@ void WelcomeMessageManager::add_welcome_message(DialogId dialog_id, EphemeralMes
   query.invert_media_ = content.invert_media;
   query.promise_ = std::move(promise);
   td_->message_query_manager_->start_upload_message_content(upload_id);
-  td_->messages_manager_->on_update_dialog_has_welcome_messages(dialog_id, true);
+  if (!ephemeral_message_id.is_valid()) {
+    td_->messages_manager_->on_update_dialog_has_welcome_messages(dialog_id, true);
+  }
 }
 
 void WelcomeMessageManager::edit_welcome_message(
