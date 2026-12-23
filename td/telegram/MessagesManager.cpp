@@ -20809,7 +20809,8 @@ unique_ptr<MessagesManager::Message> MessagesManager::create_message_to_send(
   auto same_chat_reply_to_message_id = input_reply_to.get_same_chat_reply_to_message_id();
   if (same_chat_reply_to_message_id.is_valid() || same_chat_reply_to_message_id.is_valid_scheduled()) {
     // the message was forcibly preloaded in create_message_input_reply_to
-    // it can be missing, only if it is unknown message from a push notification, or an unknown top thread message
+    // it can be missing, only if it is unknown message from a push notification, or an unknown top thread message,
+    // or a preview of another forwarded message
     const Message *reply_m = get_message(d, same_chat_reply_to_message_id);
     if (reply_m != nullptr && !same_chat_reply_to_message_id.is_scheduled()) {
       if (reply_m->top_thread_message_id.is_valid()) {
@@ -20820,7 +20821,7 @@ unique_ptr<MessagesManager::Message> MessagesManager::create_message_to_send(
     if (dialog_type == DialogType::SecretChat || same_chat_reply_to_message_id.is_yet_unsent()) {
       if (reply_m != nullptr) {
         reply_to_random_id = reply_m->random_id;
-      } else {
+      } else if (!options.only_preview) {
         CHECK(dialog_type == DialogType::SecretChat);
         CHECK(message_topic.is_empty());
         input_reply_to = MessageInputReplyTo();
