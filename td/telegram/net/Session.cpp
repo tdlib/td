@@ -85,6 +85,17 @@ class SemaphoreActor final : public Actor {
   }
 };
 
+}  // namespace detail
+
+template <>
+class ActorTraits<detail::SemaphoreActor> {
+ public:
+  static constexpr bool need_context = false;
+  static constexpr bool need_start_up = true;
+};
+
+namespace detail {
+
 struct Semaphore {
   explicit Semaphore(size_t capacity) {
     semaphore_ = create_actor<SemaphoreActor>("Semaphore", capacity).release();
@@ -153,11 +164,7 @@ class GenAuthKeyActor final : public Actor {
 
   static TD_THREAD_LOCAL Semaphore *semaphore_;
   Semaphore &get_handshake_semaphore() {
-    auto old_context = set_context(std::make_shared<ActorContext>());
-    auto old_tag = set_tag(string());
     init_thread_local<Semaphore>(semaphore_, 200);
-    set_context(std::move(old_context));
-    set_tag(std::move(old_tag));
     return *semaphore_;
   }
 
