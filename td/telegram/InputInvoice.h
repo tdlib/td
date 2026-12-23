@@ -9,6 +9,7 @@
 #include "td/telegram/DialogId.h"
 #include "td/telegram/files/FileId.h"
 #include "td/telegram/LabeledPricePart.h"
+#include "td/telegram/MessageCover.h"
 #include "td/telegram/MessageEntity.h"
 #include "td/telegram/MessageExtendedMedia.h"
 #include "td/telegram/MessageId.h"
@@ -118,6 +119,8 @@ class InputInvoice {
   FileId get_any_file_id() const;
 
   FileId get_thumbnail_file_id(const Td *td) const;
+
+  MessageCover get_need_to_upload_cover(const Td *td) const;
 
   void update_from(const InputInvoice &old_input_invoice);
 

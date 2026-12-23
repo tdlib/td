@@ -375,6 +375,10 @@ FileId InputInvoice::get_thumbnail_file_id(const Td *td) const {
   return extended_media_.get_thumbnail_file_id(td);
 }
 
+MessageCover InputInvoice::get_need_to_upload_cover(const Td *td) const {
+  return extended_media_.get_need_to_upload_cover(td);
+}
+
 void InputInvoice::update_from(const InputInvoice &old_input_invoice) {
   extended_media_.update_from(old_input_invoice.extended_media_);
 }

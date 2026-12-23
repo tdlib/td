@@ -13452,6 +13452,13 @@ vector<MessageCover> get_message_content_need_to_upload_covers(Td *td, const Mes
       }
       return {MessageCover(cover)};
     }
+    case MessageContentType::Invoice: {
+      auto cover = static_cast<const MessageInvoice *>(content)->input_invoice.get_need_to_upload_cover(td);
+      if (cover.is_empty()) {
+        break;
+      }
+      return {std::move(cover)};
+    }
     case MessageContentType::PaidMedia: {
       vector<MessageCover> result;
       for (const auto &media : static_cast<const MessagePaidMedia *>(content)->media) {
