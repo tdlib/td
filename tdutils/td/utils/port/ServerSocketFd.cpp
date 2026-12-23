@@ -61,6 +61,9 @@ class ServerSocketFdImpl final : private Iocp::Callback {
   }
 
   Result<SocketFd> accept() {
+    if (get_poll_info().get_flags_local().has_pending_error()) {
+      TRY_STATUS(get_pending_error());
+    }
     auto lock = lock_.lock();
     if (accepted_.empty()) {
       get_poll_info().clear_flags(PollFlags::Read());
@@ -121,13 +124,14 @@ class ServerSocketFdImpl final : private Iocp::Callback {
       }();
       VLOG(fd) << get_native_fd() << " finish accept";
       if (r_socket.is_error()) {
-        return on_error(r_socket.move_as_error());
+        VLOG(fd) << get_native_fd() << " failed to accept connection: " << r_socket.error();
+      } else {
+        {
+          auto lock = lock_.lock();
+          accepted_.push(r_socket.move_as_ok());
+        }
+        get_poll_info().add_flags_from_poll(PollFlags::Read());
       }
-      {
-        auto lock = lock_.lock();
-        accepted_.push(r_socket.move_as_ok());
-      }
-      get_poll_info().add_flags_from_poll(PollFlags::Read());
     }
     loop_read();
   }
@@ -168,7 +172,7 @@ class ServerSocketFdImpl final : private Iocp::Callback {
       auto lock = lock_.lock();
       pending_errors_.push(std::move(status));
     }
-    get_poll_info().add_flags_from_poll(PollFlags::Error());
+    get_poll_info().add_flags_from_poll(PollFlags::Error() | PollFlags::Close());
   }
 
   void on_iocp(Result<size_t> r_size, WSAOVERLAPPED *overlapped) final {
@@ -178,7 +182,11 @@ class ServerSocketFdImpl final : private Iocp::Callback {
       return;
     }
     if (r_size.is_error()) {
-      return on_error(get_socket_pending_error(get_native_fd(), overlapped, r_size.move_as_error()));
+      VLOG(fd) << get_native_fd() << " failed to accept connection: "
+               << get_socket_pending_error(get_native_fd(), overlapped, r_size.move_as_error());
+      CHECK(is_read_active_);
+      is_read_active_ = false;
+      return loop_read();
     }
 
     if (overlapped == nullptr) {
