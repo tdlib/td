@@ -31,6 +31,7 @@
 #include "td/telegram/misc.h"
 #include "td/telegram/OptionManager.h"
 #include "td/telegram/ReportReason.h"
+#include "td/telegram/SavedMessagesManager.h"
 #include "td/telegram/SecretChatId.h"
 #include "td/telegram/SecretChatsManager.h"
 #include "td/telegram/StickerPhotoSize.h"
@@ -1207,7 +1208,12 @@ class ToggleDialogUnreadMarkQuery final : public Td::ResultHandler {
       LOG(ERROR) << "Receive error for ToggleDialogUnreadMarkQuery: " << status;
     }
     if (!G()->close_flag()) {
-      td_->messages_manager_->on_update_dialog_is_marked_as_unread(dialog_id_, !is_marked_as_unread_);
+      if (saved_messages_topic_id_.is_valid()) {
+        td_->saved_messages_manager_->on_update_topic_is_marked_as_unread(dialog_id_, saved_messages_topic_id_,
+                                                                          !is_marked_as_unread_);
+      } else {
+        td_->messages_manager_->on_update_dialog_is_marked_as_unread(dialog_id_, !is_marked_as_unread_);
+      }
     }
     promise_.set_error(std::move(status));
   }
