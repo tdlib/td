@@ -818,9 +818,9 @@ class ReloadSpecialStickerSetQuery final : public Td::ResultHandler {
     } else {
       CHECK(set_ptr->get_id() == telegram_api::messages_stickerSetNotModified::ID);
       // we received telegram_api::messages_stickerSetNotModified, and must pass sticker_set_id_ to handle it
-      // sticker_set_id_ can't be changed by this call
-      td_->stickers_manager_->on_get_messages_sticker_set(sticker_set_id_, std::move(set_ptr), false,
-                                                          "ReloadSpecialStickerSetQuery");
+      // sticker_set_id_ can't be changed by this call, but can become invalid in case of an error
+      sticker_set_id_ = td_->stickers_manager_->on_get_messages_sticker_set(sticker_set_id_, std::move(set_ptr), false,
+                                                                            "ReloadSpecialStickerSetQuery");
     }
     if (!sticker_set_id_.is_valid()) {
       return on_error(Status::Error(500, "Failed to add special sticker set"));
@@ -3722,9 +3722,11 @@ StickerSetId StickersManager::on_get_messages_sticker_set(StickerSetId sticker_s
       LOG(ERROR) << "Receive unexpected stickerSetNotModified from " << source;
     } else {
       auto s = get_sticker_set(sticker_set_id);
-      CHECK(s != nullptr);
-      CHECK(s->is_inited_);
-      CHECK(s->was_loaded_);
+      if (s == nullptr || !s->is_inited_ || !s->was_loaded_) {
+        LOG(ERROR) << "Receive unexpected stickerSetNotModified for " << sticker_set_id << " from " << source;
+        on_load_sticker_set_fail(sticker_set_id, Status::Error(500, "Receive invalid response"));
+        return StickerSetId();
+      }
 
       s->is_loaded_ = true;
       s->expires_at_ = G()->unix_time() +
