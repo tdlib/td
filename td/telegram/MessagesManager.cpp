@@ -11492,6 +11492,10 @@ std::pair<DialogId, unique_ptr<MessagesManager::Message>> MessagesManager::creat
     }
     return {DialogId(), nullptr};
   }
+  if (message_id == MessageId::max()) {
+    LOG(ERROR) << "Ignore " << message_id << " in " << dialog_id << " from " << source;
+    return {DialogId(), nullptr};
+  }
   auto dialog_type = dialog_id.get_type();
   if (message_id.is_yet_unsent() ||
       (dialog_type != DialogType::SecretChat && message_id.is_local() && message_info.receiver_user_id == UserId())) {
@@ -12129,6 +12133,10 @@ void MessagesManager::set_dialog_last_new_message_id(Dialog *d, MessageId last_n
   LOG_CHECK(last_new_message_id > d->last_new_message_id)
       << last_new_message_id << " " << d->last_new_message_id << " " << source;
   CHECK(d->dialog_id.get_type() == DialogType::SecretChat || last_new_message_id.is_server());
+  if (last_new_message_id == MessageId::max()) {
+    LOG(ERROR) << "Ignore last new " << last_new_message_id << " in " << d->dialog_id << " from " << source;
+    return;
+  }
   if (!d->last_new_message_id.is_valid()) {
     remove_dialog_newer_messages(d, last_new_message_id, source);
 

@@ -897,7 +897,7 @@ unique_ptr<QuickReplyManager::QuickReplyMessage> QuickReplyManager::create_messa
         LOG(ERROR) << "Receive invalid quick reply " << shortcut_id << " from " << source;
         break;
       }
-      if (!message_id.is_server()) {
+      if (!message_id.is_server() || message_id == MessageId::max()) {
         LOG(ERROR) << "Receive invalid " << message_id << " in quick reply " << shortcut_id << " from " << source;
         break;
       }

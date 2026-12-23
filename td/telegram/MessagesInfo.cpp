@@ -8,10 +8,12 @@
 
 #include "td/telegram/ChatManager.h"
 #include "td/telegram/ForumTopicManager.h"
+#include "td/telegram/MessageId.h"
 #include "td/telegram/Td.h"
 #include "td/telegram/telegram_api.h"
 #include "td/telegram/UserManager.h"
 
+#include "td/utils/algorithm.h"
 #include "td/utils/logging.h"
 #include "td/utils/misc.h"
 
@@ -73,6 +75,14 @@ MessagesInfo get_messages_info(Td *td, DialogId dialog_id,
       UNREACHABLE();
       break;
   }
+
+  td::remove_if(result.messages, [&](const auto &message) {
+    if (MessageId::get_message_id(message, false) != MessageId::max()) {
+      return false;
+    }
+    LOG(ERROR) << "Ignore from " << source << ' ' << to_string(message);
+    return true;
+  });
 
   td->user_manager_->on_get_users(std::move(users), source);
   td->chat_manager_->on_get_chats(std::move(chats), source);
