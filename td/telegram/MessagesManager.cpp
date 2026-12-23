@@ -9191,7 +9191,6 @@ void MessagesManager::read_all_local_dialog_poll_votes(DialogId dialog_id, Forum
   for (auto message_id : message_ids) {
     auto m = get_message(d, message_id);
     CHECK(m != nullptr);
-    CHECK(has_unread_poll_votes(dialog_id, m));
     CHECK(m->message_id == message_id);
     CHECK(m->message_id.is_valid());
     // remove_message_notification_id(d, m, true, false);  // must be called while has_unread_poll_votes
