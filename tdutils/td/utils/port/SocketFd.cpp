@@ -81,7 +81,7 @@ class SocketFdImpl final : private Iocp::Callback {
     if (!is_write_waiting_ && is_connected_) {
       VLOG(fd) << get_native_fd() << " will close after ongoing write";
       auto lock = lock_.lock();
-      if (!is_write_waiting_) {
+      if (!is_write_waiting_ && !is_write_failed_) {
         need_close_after_write_ = true;
         return;
       }
@@ -178,6 +178,7 @@ class SocketFdImpl final : private Iocp::Callback {
   VectorQueue<Status> pending_errors_;
 
   bool is_write_active_{false};
+  bool is_write_failed_{false};
   std::atomic<bool> is_write_waiting_{false};
   ChainBufferWriter output_writer_;
   ChainBufferReader output_reader_ = output_writer_.extract_reader();
@@ -253,6 +254,8 @@ class SocketFdImpl final : private Iocp::Callback {
     if (status == 0 || check_status("Failed to write to connection")) {
       inc_refcnt();
       is_write_active_ = true;
+    } else {
+      on_write_failed();
     }
   }
 
@@ -263,7 +266,11 @@ class SocketFdImpl final : private Iocp::Callback {
       return;
     }
     if (r_size.is_error()) {
-      return on_error(get_socket_pending_error(get_native_fd(), overlapped, r_size.move_as_error()));
+      on_error(get_socket_pending_error(get_native_fd(), overlapped, r_size.move_as_error()));
+      if (overlapped == &write_overlapped_) {
+        on_write_failed();
+      }
+      return;
     }
 
     if (!is_connected_ && overlapped == &read_overlapped_) {
@@ -337,6 +344,14 @@ class SocketFdImpl final : private Iocp::Callback {
     is_write_active_ = false;
     output_reader_.advance(size);
     loop_write();
+  }
+
+  void on_write_failed() {
+    auto lock = lock_.lock();
+    is_write_failed_ = true;
+    if (need_close_after_write_) {
+      notify_iocp_close();
+    }
   }
 
   void on_close() {
