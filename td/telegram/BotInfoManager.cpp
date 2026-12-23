@@ -947,10 +947,19 @@ void BotInfoManager::allow_bot_to_send_messages(UserId bot_user_id, Promise<Unit
 
 void BotInfoManager::invite_users_to_bot(UserId bot_user_id, const vector<UserId> &user_ids, Promise<Unit> &&promise) {
   TRY_RESULT_PROMISE(promise, input_user, get_bot_input_user(td_, bot_user_id));
-  if (user_ids.empty()) {
+  vector<UserId> unique_user_ids;
+  for (auto user_id : user_ids) {
+    if (!td::contains(unique_user_ids, user_id)) {
+      unique_user_ids.push_back(user_id);
+      if (unique_user_ids.size() > MAX_INVITED_USERS) {
+        return promise.set_error(400, "Too many users specified");
+      }
+    }
+  }
+  if (unique_user_ids.empty()) {
     return promise.set_error(400, "User list must be non-empty");
   }
-  TRY_RESULT_PROMISE(promise, input_users, td_->user_manager_->get_input_users(user_ids));
+  TRY_RESULT_PROMISE(promise, input_users, td_->user_manager_->get_input_users(unique_user_ids));
   td_->create_handler<InviteUsersToBotQuery>(std::move(promise))->send(std::move(input_user), std::move(input_users));
 }
 

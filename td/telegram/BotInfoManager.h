@@ -112,6 +112,7 @@ class BotInfoManager final : public Actor {
 
  private:
   static constexpr double MAX_QUERY_DELAY = 0.01;
+  static constexpr size_t MAX_INVITED_USERS = 10;  // server-side limit
 
   class UploadMediaCallback;
 
