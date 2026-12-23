@@ -46,7 +46,8 @@ CSlice strerror_safe(int code) {
 string winerror_to_string(int code) {
   const size_t size = 1000;
   wchar_t wbuf[size];
-  auto res_size = FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM, nullptr, code, 0, wbuf, size - 1, nullptr);
+  auto res_size = FormatMessage(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS, nullptr, code, 0, wbuf,
+                                size - 1, nullptr);
   if (res_size == 0) {
     return "Unknown Windows error";
   }
