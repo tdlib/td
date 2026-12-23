@@ -36087,8 +36087,14 @@ void MessagesManager::on_binlog_events(vector<BinlogEvent> &&events) {
         add_message_dependencies(dependencies, message.get());
         dependencies.resolve_force(td_, "SendMessageLogEvent");
 
-        message->content = dup_message_content(td_, dialog_id, message->content.get(), MessageContentDupType::Send,
-                                               false, MessageCopyOptions());
+        auto content = dup_message_content(td_, dialog_id, message->content.get(), MessageContentDupType::Send, false,
+                                           MessageCopyOptions());
+        if (content == nullptr) {
+          LOG(ERROR) << "Can't continue to send " << message->content->get_type() << " to " << dialog_id;
+          binlog_erase(G()->td_db()->get_binlog(), event.id_);
+          continue;
+        }
+        message->content = std::move(content);
 
         bool need_update_dialog_pos = false;
         auto result_message = continue_send_message(dialog_id, std::move(message), &need_update_dialog_pos, event.id_);
@@ -36259,23 +36265,35 @@ void MessagesManager::on_binlog_events(vector<BinlogEvent> &&events) {
         bool need_update = false;
         bool need_update_dialog_pos = false;
         vector<Message *> forwarded_messages;
-        for (auto &message : messages) {
+        vector<int32> forwarded_ids;
+        CHECK(messages.size() == log_event.ids.size());
+        for (size_t i = 0; i < messages.size(); i++) {
+          auto &message = messages[i];
+          auto content = dup_message_content(td_, to_dialog_id, message->content.get(), MessageContentDupType::Forward,
+                                             message->via_bot_user_id.is_valid(), MessageCopyOptions());
+          if (content == nullptr) {
+            LOG(ERROR) << "Can't continue to forward " << message->content->get_type() << " to " << to_dialog_id;
+            continue;
+          }
+          message->content = std::move(content);
+
           if (message->message_id.is_scheduled()) {
             message->message_id = get_next_yet_unsent_scheduled_message_id(to_dialog, message->date);
           } else {
             message->message_id = get_next_yet_unsent_message_id(to_dialog);
             message->date = now;
           }
-          message->content =
-              dup_message_content(td_, to_dialog_id, message->content.get(), MessageContentDupType::Forward,
-                                  message->via_bot_user_id.is_valid(), MessageCopyOptions());
-          CHECK(message->content != nullptr);
 
           restore_message_reply_to_message_id(to_dialog, message.get());
 
           forwarded_messages.push_back(add_message_to_dialog(to_dialog, std::move(message), false, true, &need_update,
                                                              &need_update_dialog_pos, "ForwardMessagesLogEvent"));
+          forwarded_ids.push_back(log_event.ids[i]);
           send_update_new_message(to_dialog, forwarded_messages.back());
+        }
+        if (forwarded_messages.empty()) {
+          binlog_erase(G()->td_db()->get_binlog(), event.id_);
+          continue;
         }
 
         send_update_chat_has_scheduled_messages(to_dialog, false);
@@ -36284,7 +36302,7 @@ void MessagesManager::on_binlog_events(vector<BinlogEvent> &&events) {
           send_update_chat_last_message(to_dialog, "on_reforward_message");
         }
 
-        do_forward_messages(to_dialog_id, from_dialog_id, forwarded_messages, log_event.ids, log_event.is_ephemeral,
+        do_forward_messages(to_dialog_id, from_dialog_id, forwarded_messages, forwarded_ids, log_event.is_ephemeral,
                             log_event.drop_author, log_event.drop_media_captions, event.id_);
         break;
       }
