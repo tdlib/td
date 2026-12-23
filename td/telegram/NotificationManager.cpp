@@ -3986,10 +3986,9 @@ Result<int64> NotificationManager::get_push_receiver_id(string payload) {
       return Status::Error(400, "Encrypted payload is too small");
     }
     auto r_decoded = base64url_decode(encrypted_data.substr(0, 12));
-    if (r_decoded.is_error()) {
+    if (r_decoded.is_error() || r_decoded.ok().size() != 9) {
       return Status::Error(400, "Failed to base64url-decode payload");
     }
-    CHECK(r_decoded.ok().size() == 9);
     return as<int64>(r_decoded.ok().c_str());
   }
   if (data.has_field("user_id")) {
