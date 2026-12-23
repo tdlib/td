@@ -24,6 +24,10 @@ AiComposeStyle::AiComposeStyle(telegram_api::object_ptr<telegram_api::inputAiCom
       }
       case telegram_api::inputAiComposeToneID::ID: {
         auto tone = telegram_api::move_object_as<telegram_api::inputAiComposeToneID>(style->tone_);
+        if (tone->id_ == 0) {
+          LOG(ERROR) << "Receive AI compose tone without identifier";
+          break;
+        }
         tone_type_ = ToneType::Id;
         tone_id_ = tone->id_;
         tone_access_hash_ = tone->access_hash_;
@@ -41,7 +45,7 @@ AiComposeStyle::AiComposeStyle(telegram_api::object_ptr<telegram_api::inputAiCom
       default:
         UNREACHABLE();
     }
-    if (tone_type_ != ToneType::Id && tone_name_.empty()) {
+    if ((tone_type_ == ToneType::Default || tone_type_ == ToneType::Slug) && tone_name_.empty()) {
       LOG(ERROR) << "Receive AI compose tone without name";
       tone_type_ = ToneType::None;
     }
