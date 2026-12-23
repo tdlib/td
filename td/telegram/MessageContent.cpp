@@ -10843,6 +10843,9 @@ unique_ptr<MessageContent> dup_message_content(Td *td, DialogId dialog_id, const
   }
 
   bool to_secret = dialog_id.get_type() == DialogType::SecretChat;
+  if (to_secret && !can_send_message_content_to_secret_chat(content->get_type())) {
+    return nullptr;
+  }
   auto fix_file_id = [dialog_id, to_secret, file_manager = td->file_manager_.get()](FileId file_id) {
     auto file_view = file_manager->get_file_view(file_id);
     if (to_secret && !file_view.is_encrypted_secret()) {
