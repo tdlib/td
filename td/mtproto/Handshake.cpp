@@ -225,7 +225,7 @@ Status AuthKeyHandshake::on_server_dh_params(Slice message, Callback *connection
   DhHandshake handshake;
   handshake.set_config(dh_inner_data.g_, dh_inner_data.dh_prime_);
   handshake.set_g_a(dh_inner_data.g_a_);
-  TRY_STATUS(handshake.run_checks(true, dh_callback));
+  TRY_STATUS(handshake.run_checks());
   string g_b = handshake.get_g_b();
   auto auth_key_params = handshake.gen_key();
 

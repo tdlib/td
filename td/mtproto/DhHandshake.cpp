@@ -184,15 +184,11 @@ string DhHandshake::get_g_b_hash() const {
   return g_b_hash;
 }
 
-Status DhHandshake::run_checks(bool skip_config_check, DhCallback *callback) {
+Status DhHandshake::run_checks() {
   CHECK(has_g_a_ && has_config_);
 
   if (has_g_a_hash_ && !ok_g_a_hash_) {
     return Status::Error("g_a_hash mismatch");
-  }
-
-  if (!skip_config_check) {
-    TRY_STATUS(check_config(prime_str_, prime_, g_int_, ctx_, callback));
   }
 
   return dh_check(prime_, g_a_, g_b_);

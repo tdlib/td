@@ -35,7 +35,7 @@ class DhHandshake {
   string get_g_a() const;
   string get_g_b() const;
   string get_g_b_hash() const;
-  Status run_checks(bool skip_config_check, DhCallback *callback) TD_WARN_UNUSED_RESULT;
+  Status run_checks() TD_WARN_UNUSED_RESULT;
 
   BigNum get_g() const;
   BigNum get_p() const;
