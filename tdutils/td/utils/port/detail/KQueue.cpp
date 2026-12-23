@@ -158,8 +158,9 @@ void KQueue::run(int timeout_ms) {
     if (event->flags & EV_EOF) {
       flags.add_flags(PollFlags::Close());
     }
-    if (event->fflags & EV_ERROR) {
-      LOG(FATAL) << "EV_ERROR in kqueue is not supported";
+    if (event->flags & EV_ERROR) {
+      LOG(FATAL) << "Receive EV_ERROR for [fd:" << event->ident << "] [filter:" << event->filter
+                 << "]: " << Status::PosixError(static_cast<int32>(event->data), "kevent failed");
     }
     auto udata = reinterpret_cast<void *>(event->udata);
     VLOG(fd) << "Event [fd:" << event->ident << "] [filter:" << event->filter << "] [udata: " << udata << "]";
