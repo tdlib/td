@@ -25601,6 +25601,14 @@ bool MessagesManager::on_update_message_id(int64 random_id, MessageId new_messag
                << source;
     return false;
   }
+  if (new_message_id == MessageId::max()) {
+    LOG(ERROR) << "Receive " << new_message_id << " in updateMessageID with random_id " << random_id << " from "
+               << source;
+    on_send_message_fail(
+        random_id,
+        Status::Error(500, "Internal Server Error: receive invalid message identifier as sent message identifier"));
+    return false;
+  }
   CHECK(new_message_id.is_any_server());
 
   auto it = being_sent_messages_.find(random_id);
@@ -27819,7 +27827,7 @@ MessageFullId MessagesManager::on_send_message_success(int64 random_id, MessageI
   if (DROP_SEND_MESSAGE_UPDATES) {
     return {};
   }
-  if (!new_message_id.is_valid()) {
+  if (!new_message_id.is_valid() || new_message_id == MessageId::max()) {
     LOG(ERROR) << "Receive " << new_message_id << " as sent message from " << source;
     on_send_message_fail(
         random_id,
