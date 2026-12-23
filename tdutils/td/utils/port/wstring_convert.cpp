@@ -59,7 +59,7 @@ Result<string> from_wstring(const wchar_t *begin, size_t size) {
   for (size_t i = 0; i < size; i++) {
     uint32 cur = begin[i];
     if ((cur & 0xF800) == 0xD800) {
-      if (i < size) {
+      if (i + 1 < size) {
         uint32 next = begin[++i];
         if ((next & 0xFC00) == 0xDC00 && (cur & 0x400) == 0) {
           result_len += 4;
