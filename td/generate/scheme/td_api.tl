@@ -13986,7 +13986,7 @@ composeTextWithAi text:formattedText translate_to_language_code:string style_nam
 composeRichMessageWithAi message:inputRichMessage translate_to_language_code:string style_name:string custom_prompt:string add_emojis:Bool = RichMessage;
 
 //@description Creates a new rich message using an AI model. May return an error with a message "AICOMPOSE_FLOOD_PREMIUM" if Telegram Premium is required to send further requests
-//@prompt Prompt that will be used to create the message; 0-getOption("text_composition_style_prompt_length_max") characters
+//@prompt Prompt that will be used to create the message; 1-getOption("text_composition_style_prompt_length_max") characters
 //@language_code Pass a language code in which the text will be created
 //@add_emojis Pass true to add emoji to the text
 createRichMessageWithAi prompt:string language_code:string add_emojis:Bool = RichMessage;

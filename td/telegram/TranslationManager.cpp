@@ -29,7 +29,9 @@
 #include "td/utils/algorithm.h"
 #include "td/utils/buffer.h"
 #include "td/utils/logging.h"
+#include "td/utils/SliceBuilder.h"
 #include "td/utils/Status.h"
+#include "td/utils/utf8.h"
 
 namespace td {
 
@@ -779,6 +781,7 @@ void TranslationManager::compose_rich_message_with_ai(td_api::object_ptr<td_api:
   if (custom_prompt.empty()) {
     TRY_RESULT_PROMISE_ASSIGN(promise, input_tone, ai_compose_tones_.get_input_ai_compose_tone(tone, true));
   } else {
+    TRY_STATUS_PROMISE(promise, check_prompt_length(custom_prompt));
     input_tone = telegram_api::make_object<telegram_api::inputAiComposeToneSingleUse>(custom_prompt);
   }
   do_compose_rich_message_with_ai(true, std::move(input_rich_message), translate_to_language_code,
@@ -787,6 +790,7 @@ void TranslationManager::compose_rich_message_with_ai(td_api::object_ptr<td_api:
 
 void TranslationManager::create_rich_message_with_ai(const string &prompt, const string &language_code, bool emojify,
                                                      Promise<td_api::object_ptr<td_api::richMessage>> &&promise) {
+  TRY_STATUS_PROMISE(promise, check_prompt_length(prompt));
   do_compose_rich_message_with_ai(false, InputRichMessage(), language_code,
                                   telegram_api::make_object<telegram_api::inputAiComposeToneSingleUse>(prompt), emojify,
                                   false, std::move(promise));
@@ -855,14 +859,26 @@ void TranslationManager::on_get_ai_compose_tones(telegram_api::object_ptr<telegr
   }
 }
 
+Status TranslationManager::check_prompt_length(const string &prompt) {
+  if (prompt.empty()) {
+    return Status::Error(400, "Prompt must be non-empty");
+  }
+  auto max_length = G()->get_option_integer("text_composition_style_prompt_length_max");
+  if (static_cast<int64>(utf8_length(prompt)) > max_length) {
+    return Status::Error(400, PSLICE() << "Prompt length must not exceed " << max_length);
+  }
+  return Status::OK();
+}
+
 Status TranslationManager::check_tone_title_and_prompt(const string &title, const string &prompt) {
   if (title.empty()) {
     return Status::Error(400, "Title must be non-empty");
   }
-  if (prompt.empty()) {
-    return Status::Error(400, "Prompt must be non-empty");
+  auto max_title_length = G()->get_option_integer("text_composition_style_title_length_max");
+  if (static_cast<int64>(utf8_length(title)) > max_title_length) {
+    return Status::Error(400, PSLICE() << "Title length must not exceed " << max_title_length);
   }
-  return Status::OK();
+  return check_prompt_length(prompt);
 }
 
 void TranslationManager::create_tone(const string &title, CustomEmojiId custom_emoji_id, const string &prompt,
