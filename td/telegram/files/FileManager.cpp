@@ -4535,6 +4535,9 @@ bool FileManager::extract_was_uploaded(const telegram_api::InputMedia *input_med
   }
 
   auto input_media_id = input_media->get_id();
+  if (input_media_id == telegram_api::inputMediaInvoice::ID) {
+    return extract_was_uploaded(static_cast<const telegram_api::inputMediaInvoice *>(input_media)->extended_media_);
+  }
   if (input_media_id == telegram_api::inputMediaPaidMedia::ID) {
     auto &extended_media = static_cast<const telegram_api::inputMediaPaidMedia *>(input_media)->extended_media_;
     if (extended_media.size() > 1u) {
@@ -4567,6 +4570,9 @@ bool FileManager::extract_was_thumbnail_uploaded(const telegram_api::InputMedia 
   switch (input_media->get_id()) {
     case telegram_api::inputMediaUploadedDocument::ID:
       return static_cast<const telegram_api::inputMediaUploadedDocument *>(input_media)->thumb_ != nullptr;
+    case telegram_api::inputMediaInvoice::ID:
+      return extract_was_thumbnail_uploaded(
+          static_cast<const telegram_api::inputMediaInvoice *>(input_media)->extended_media_);
     case telegram_api::inputMediaPaidMedia::ID: {
       auto &extended_media = static_cast<const telegram_api::inputMediaPaidMedia *>(input_media)->extended_media_;
       if (extended_media.size() > 1u) {

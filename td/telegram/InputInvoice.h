@@ -22,6 +22,8 @@
 
 namespace td {
 
+class MessageContent;
+
 class Td;
 
 class InputInvoice {
@@ -91,6 +93,9 @@ class InputInvoice {
       Td *td, telegram_api::object_ptr<telegram_api::InputFile> input_file,
       telegram_api::object_ptr<telegram_api::InputFile> input_thumbnail) const;
 
+  tl_object_ptr<telegram_api::inputMediaInvoice> get_input_media_invoice(
+      Td *td, telegram_api::object_ptr<telegram_api::InputMedia> &&extended_media) const;
+
   tl_object_ptr<telegram_api::inputBotInlineMessageMediaInvoice> get_input_bot_inline_message_media_invoice(
       tl_object_ptr<telegram_api::ReplyMarkup> &&reply_markup, Td *td) const;
 
@@ -107,6 +112,8 @@ class InputInvoice {
   const FormattedText *get_caption() const;
 
   int32 get_duration(const Td *td) const;
+
+  vector<unique_ptr<MessageContent>> get_individual_message_contents() const;
 
   FileId get_any_file_id() const;
 

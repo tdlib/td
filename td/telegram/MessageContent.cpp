@@ -6480,6 +6480,11 @@ InputMedia get_message_content_multi_input_media(
     const MessageContent *content, Td *td, vector<telegram_api::object_ptr<telegram_api::InputMedia>> &&input_media) {
   CHECK(content != nullptr);
   switch (content->get_type()) {
+    case MessageContentType::Invoice: {
+      const auto *m = static_cast<const MessageInvoice *>(content);
+      CHECK(input_media.size() <= 1u);
+      return m->input_invoice.get_input_media_invoice(td, input_media.empty() ? nullptr : std::move(input_media[0]));
+    }
     case MessageContentType::PaidMedia: {
       const auto *m = static_cast<const MessagePaidMedia *>(content);
       return telegram_api::make_object<telegram_api::inputMediaPaidMedia>(0, m->star_count, std::move(input_media),
@@ -7267,6 +7272,10 @@ int32 get_message_content_index_mask(const MessageContent *content, const Td *td
 vector<unique_ptr<MessageContent>> get_individual_message_contents(Td *td, const MessageContent *content) {
   CHECK(content != nullptr);
   switch (content->get_type()) {
+    case MessageContentType::Invoice: {
+      const auto *m = static_cast<const MessageInvoice *>(content);
+      return m->input_invoice.get_individual_message_contents();
+    }
     case MessageContentType::PaidMedia: {
       const auto *m = static_cast<const MessagePaidMedia *>(content);
       return transform(m->media, [](const MessageExtendedMedia &media) { return media.get_message_content(); });

@@ -10,6 +10,7 @@
 #include "td/telegram/Dimensions.h"
 #include "td/telegram/files/FileManager.h"
 #include "td/telegram/files/FileType.h"
+#include "td/telegram/MessageContent.h"
 #include "td/telegram/misc.h"
 #include "td/telegram/PhotoSize.h"
 #include "td/telegram/PhotoSizeType.h"
@@ -300,7 +301,6 @@ static telegram_api::object_ptr<telegram_api::inputWebDocument> get_input_web_do
 tl_object_ptr<telegram_api::inputMediaInvoice> InputInvoice::get_input_media_invoice(
     Td *td, telegram_api::object_ptr<telegram_api::InputFile> input_file,
     telegram_api::object_ptr<telegram_api::InputFile> input_thumbnail) const {
-  auto input_web_document = get_input_web_document(td->file_manager_.get(), photo_);
   telegram_api::object_ptr<telegram_api::InputMedia> extended_media;
   if (!extended_media_.is_empty()) {
     extended_media = extended_media_.get_input_media(td, std::move(input_file), std::move(input_thumbnail));
@@ -308,10 +308,14 @@ tl_object_ptr<telegram_api::inputMediaInvoice> InputInvoice::get_input_media_inv
       return nullptr;
     }
   }
+  return get_input_media_invoice(td, std::move(extended_media));
+}
 
+tl_object_ptr<telegram_api::inputMediaInvoice> InputInvoice::get_input_media_invoice(
+    Td *td, telegram_api::object_ptr<telegram_api::InputMedia> &&extended_media) const {
   return make_tl_object<telegram_api::inputMediaInvoice>(
-      0, title_, description_, std::move(input_web_document), invoice_.get_input_invoice(), BufferSlice(payload_),
-      provider_token_,
+      0, title_, description_, get_input_web_document(td->file_manager_.get(), photo_), invoice_.get_input_invoice(),
+      BufferSlice(payload_), provider_token_,
       telegram_api::make_object<telegram_api::dataJSON>(provider_data_.empty() ? "null" : provider_data_),
       start_parameter_, std::move(extended_media));
 }
@@ -353,6 +357,14 @@ const FormattedText *InputInvoice::get_caption() const {
 
 int32 InputInvoice::get_duration(const Td *td) const {
   return extended_media_.get_duration(td);
+}
+
+vector<unique_ptr<MessageContent>> InputInvoice::get_individual_message_contents() const {
+  vector<unique_ptr<MessageContent>> message_contents;
+  if (!extended_media_.is_empty()) {
+    message_contents.push_back(extended_media_.get_message_content());
+  }
+  return message_contents;
 }
 
 FileId InputInvoice::get_any_file_id() const {
