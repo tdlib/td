@@ -274,7 +274,8 @@ void NotificationManager::init() {
   auto notification_announcement_ids_string = G()->td_db()->get_binlog_pmc()->get("notification_announcement_ids");
   if (!notification_announcement_ids_string.empty()) {
     VLOG(notifications) << "Load announcement identifiers = " << notification_announcement_ids_string;
-    auto stored_ids = transform(full_split(notification_announcement_ids_string, ','),
+    auto delimiter = notification_announcement_ids_string.find(',') != string::npos ? ',' : ' ';
+    auto stored_ids = transform(full_split(notification_announcement_ids_string, delimiter),
                                 [](Slice str) { return to_integer_safe<int32>(str).ok(); });
     CHECK(stored_ids.size() % 2 == 0);
     bool is_changed = false;
@@ -333,7 +334,7 @@ void NotificationManager::save_announcement_ids() {
   }
 
   auto notification_announcement_ids_string =
-      implode(transform(stored_ids, [](int32 stored_id) { return to_string(stored_id); }));
+      implode(transform(stored_ids, [](int32 stored_id) { return to_string(stored_id); }), ',');
   G()->td_db()->get_binlog_pmc()->set("notification_announcement_ids", notification_announcement_ids_string);
 }
 
