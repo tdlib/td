@@ -3955,8 +3955,8 @@ bool ChatManager::can_get_channel_story_statistics(ChannelId channel_id) const {
 
 bool ChatManager::can_convert_channel_to_gigagroup(ChannelId channel_id) const {
   const Channel *c = get_channel(channel_id);
-  return c == nullptr || get_channel_type(c) != ChannelType::Megagroup || !get_channel_status(c).is_creator() ||
-         c->is_gigagroup || c->default_permissions != RestrictedRights::restrict_all();
+  return c != nullptr && get_channel_type(c) == ChannelType::Megagroup && get_channel_status(c).is_creator() &&
+         !c->is_gigagroup;
 }
 
 void ChatManager::report_channel_spam(ChannelId channel_id, const vector<MessageId> &message_ids,
