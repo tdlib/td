@@ -457,7 +457,7 @@ void WebAppManager::on_get_web_app(UserId bot_user_id, string web_app_short_name
   }
   TRY_RESULT_PROMISE(promise, bot_app, std::move(result));
   if (bot_app->app_->get_id() != telegram_api::botApp::ID) {
-    CHECK(bot_app->app_->get_id() != telegram_api::botAppNotModified::ID);
+    CHECK(bot_app->app_->get_id() == telegram_api::botAppNotModified::ID);
     LOG(ERROR) << "Receive " << to_string(bot_app);
     return promise.set_error(500, "Receive invalid response");
   }
