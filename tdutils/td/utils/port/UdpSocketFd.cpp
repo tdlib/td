@@ -833,7 +833,11 @@ Status UdpSocketFd::flush_send() {
 #endif
 
 bool UdpSocketFd::is_critical_read_error(const Status &status) {
+#if TD_PORT_POSIX
   return status.code() == ENOMEM || status.code() == ENOBUFS;
+#elif TD_PORT_WINDOWS
+  return status.code() == WSA_NOT_ENOUGH_MEMORY || status.code() == WSAENOBUFS;
+#endif
 }
 
 Result<uint32> UdpSocketFd::maximize_snd_buffer(uint32 max_size) {
