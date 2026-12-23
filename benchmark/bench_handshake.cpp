@@ -56,10 +56,8 @@ class HandshakeBench final : public td::Benchmark {
     for (int i = 0; i < n; i += 2) {
       a.set_config(g, prime);
       b.set_config(g, prime);
-      b.set_g_a(a.get_g_b());
-      a.set_g_a(b.get_g_b());
-      a.run_checks(true, &dh_callback).ensure();
-      b.run_checks(true, &dh_callback).ensure();
+      b.set_g_a(a.get_g_b()).ensure();
+      a.set_g_a(b.get_g_b()).ensure();
       auto a_key = a.gen_key();
       auto b_key = b.gen_key();
       CHECK(a_key.first == b_key.first);

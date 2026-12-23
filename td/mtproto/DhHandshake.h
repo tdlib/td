@@ -28,7 +28,7 @@ class DhHandshake {
     return has_config_;
   }
   void set_g_a_hash(Slice g_a_hash);
-  void set_g_a(Slice g_a_str);
+  Status set_g_a(Slice g_a_str) TD_WARN_UNUSED_RESULT;
   bool has_g_a() const {
     return has_g_a_;
   }
@@ -112,7 +112,6 @@ class DhHandshake {
 
   string g_a_hash_;
   bool has_g_a_hash_{false};
-  bool ok_g_a_hash_{false};
 
   bool has_config_ = false;
   bool has_g_a_ = false;

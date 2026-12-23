@@ -505,8 +505,7 @@ Status CallActor::do_update_call(const telegram_api::phoneCallAccepted &call) {
     on_get_call_id();
   }
   is_video_ |= call.video_;
-  dh_handshake_.set_g_a(call.g_b_.as_slice());
-  TRY_STATUS(dh_handshake_.run_checks());
+  TRY_STATUS(dh_handshake_.set_g_a(call.g_b_.as_slice()));
   std::tie(call_state_.key_fingerprint, call_state_.key) = dh_handshake_.gen_key();
   state_ = State::SendConfirmQuery;
   on_begin_exchanging_key();
@@ -530,8 +529,7 @@ Status CallActor::do_update_call(telegram_api::phoneCall &call) {
 
   LOG(DEBUG) << "Do update call to Ready from " << state_;
   if (state_ == State::WaitAcceptResult) {
-    dh_handshake_.set_g_a(call.g_a_or_b_.as_slice());
-    TRY_STATUS(dh_handshake_.run_checks());
+    TRY_STATUS(dh_handshake_.set_g_a(call.g_a_or_b_.as_slice()));
     std::tie(call_state_.key_fingerprint, call_state_.key) = dh_handshake_.gen_key();
   }
   if (call_state_.key_fingerprint != call.key_fingerprint_) {
