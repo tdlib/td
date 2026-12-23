@@ -3359,7 +3359,9 @@ Status NotificationManager::process_push_notification_payload(string payload, bo
     sender_name = std::move(loc_args[0]);
     loc_args.erase(loc_args.begin());
   }
-  if (begins_with(loc_key, "MESSAGE") && !server_message_id.is_valid()) {
+  if ((begins_with(loc_key, "MESSAGE") || begins_with(loc_key, "PINNED_") || begins_with(loc_key, "CHAT_") ||
+       begins_with(loc_key, "CONTACT_JOINED")) &&
+      !server_message_id.is_valid()) {
     return Status::Error("Receive no message identifier");
   }
   if (begins_with(loc_key, "ENCRYPT") || random_id != 0) {
