@@ -3219,6 +3219,8 @@ void QuickReplyManager::load_quick_reply_shortcuts() {
       next_local_shortcut_id_ = shortcut->shortcut_id_.get() + 1;
     }
     vector<const QuickReplyMessage *> being_sent_messages;
+    vector<MessageId> failed_edit_message_ids;
+    vector<int64> failed_random_ids;
     for (auto &message : shortcut->messages_) {
       if (message->shortcut_id != shortcut->shortcut_id_) {
         LOG(ERROR) << "Receive quick reply " << message->message_id << " in " << message->shortcut_id << " instead of "
@@ -3232,15 +3234,33 @@ void QuickReplyManager::load_quick_reply_shortcuts() {
           reload_quick_reply_message(shortcut->shortcut_id_, message->message_id, Promise<Unit>());
         }
         if (message->edited_content != nullptr) {
-          being_sent_messages.push_back(message.get());
+          if (can_message_content_have_input_media(td_, message->edited_content.get(), false)) {
+            being_sent_messages.push_back(message.get());
+          } else {
+            LOG(ERROR) << "Can't continue to edit " << message->message_id << " in " << message->shortcut_id << " to "
+                       << message->edited_content->get_type();
+            failed_edit_message_ids.push_back(message->message_id);
+          }
         }
       } else if (message->message_id.is_yet_unsent()) {
-        being_sent_messages.push_back(message.get());
+        if (message->inline_query_id != 0 || can_message_content_have_input_media(td_, message->content.get(), false)) {
+          being_sent_messages.push_back(message.get());
+        } else {
+          LOG(ERROR) << "Can't continue to send " << message->content->get_type() << " to " << message->shortcut_id;
+          failed_random_ids.push_back(message->random_id);
+        }
       }
     }
     // do_send_message can fail immediately and change order of the messages, so it must be called after the traversal
     for (auto *message : being_sent_messages) {
       do_send_message(message);
+    }
+    for (auto message_id : failed_edit_message_ids) {
+      on_failed_edit_quick_reply_message(shortcut->shortcut_id_, message_id);
+    }
+    if (!failed_random_ids.empty()) {
+      on_failed_send_quick_reply_messages(shortcut->shortcut_id_, std::move(failed_random_ids),
+                                          Status::Error(400, "Message content is inaccessible"));
     }
     send_update_quick_reply_shortcut(shortcut.get(), "load_quick_reply_shortcuts");
     send_update_quick_reply_shortcut_messages(shortcut.get(), "load_quick_reply_shortcuts");
