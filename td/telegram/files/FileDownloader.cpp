@@ -255,6 +255,7 @@ Result<size_t> FileDownloader::process_part(Part part, NetQueryPtr net_query) {
     return Status::Error("Part size is more than requested");
   }
   if (bytes.empty()) {
+    next_part_stop_ = true;
     return 0;
   }
 
@@ -272,8 +273,10 @@ Result<size_t> FileDownloader::process_part(Part part, NetQueryPtr net_query) {
     ctr_state.decrypt(bytes.as_slice(), bytes.as_mutable_slice());
   }
   if (encryption_key_.is_secret()) {
+    if (next_part_stop_) {
+      return Status::Error("Receive non-empty part after the end of the file");
+    }
     LOG_CHECK(next_part_ == part.id) << tag("expected part.id", next_part_) << "!=" << tag("part.id", part.id);
-    CHECK(!next_part_stop_);
     next_part_++;
     if (part.size % 16 != 0) {
       next_part_stop_ = true;
