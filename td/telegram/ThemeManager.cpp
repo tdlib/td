@@ -1308,10 +1308,16 @@ void ThemeManager::on_get_share_theme_backdrops(
 void ThemeManager::set_profile_share_theme(DialogId dialog_id,
                                            td_api::object_ptr<td_api::InputProfileShareTheme> &&theme,
                                            Promise<Unit> &&promise) {
-  TRY_STATUS_PROMISE(promise, td_->dialog_manager_->check_dialog_access(dialog_id, false, AccessRights::Write,
+  TRY_STATUS_PROMISE(promise, td_->dialog_manager_->check_dialog_access(dialog_id, false, AccessRights::Read,
                                                                         "set_profile_share_theme"));
-  if (dialog_id != td_->dialog_manager_->get_my_dialog_id() && dialog_id.get_type() != DialogType::Channel) {
-    return promise.set_error(400, "Can't change theme of the chat");
+  if (dialog_id != td_->dialog_manager_->get_my_dialog_id()) {
+    if (dialog_id.get_type() != DialogType::Channel) {
+      return promise.set_error(400, "Can't change theme of the chat");
+    }
+    if (!td_->chat_manager_->get_channel_permissions(dialog_id.get_channel_id())
+             .can_change_info_and_settings_as_administrator()) {
+      return promise.set_error(400, "Not enough rights to change theme of the chat");
+    }
   }
   TRY_RESULT_PROMISE(promise, input_theme, get_input_share_theme(td_, std::move(theme)));
   td_->create_handler<SetShareThemeQuery>(std::move(promise))->send(dialog_id, std::move(input_theme));
