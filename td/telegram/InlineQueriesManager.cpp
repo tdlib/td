@@ -1484,6 +1484,8 @@ tl_object_ptr<td_api::thumbnail> copy(const td_api::thumbnail &obj) {
         return td_api::make_object<td_api::thumbnailFormatMpeg4>();
       case td_api::thumbnailFormatGif::ID:
         return td_api::make_object<td_api::thumbnailFormatGif>();
+      case td_api::thumbnailFormatWebm::ID:
+        return td_api::make_object<td_api::thumbnailFormatWebm>();
       default:
         UNREACHABLE();
         return nullptr;
