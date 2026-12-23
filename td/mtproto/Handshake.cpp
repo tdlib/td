@@ -220,10 +220,12 @@ Status AuthKeyHandshake::on_server_dh_params(Slice message, Callback *connection
 
   server_time_diff_ = dh_inner_data.server_time_ - Time::now();
 
+  TRY_STATUS(DhHandshake::check_config(dh_inner_data.g_, dh_inner_data.dh_prime_, dh_callback));
+
   DhHandshake handshake;
   handshake.set_config(dh_inner_data.g_, dh_inner_data.dh_prime_);
   handshake.set_g_a(dh_inner_data.g_a_);
-  TRY_STATUS(handshake.run_checks(false, dh_callback));
+  TRY_STATUS(handshake.run_checks(true, dh_callback));
   string g_b = handshake.get_g_b();
   auto auth_key_params = handshake.gen_key();
 
