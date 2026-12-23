@@ -247,6 +247,13 @@ bool MessageTopic::is_valid() const {
   }
 }
 
+bool MessageTopic::is_accessible(Td *td) const {
+  if (type_ != Type::Monoforum && type_ != Type::SavedMessages) {
+    return true;
+  }
+  return saved_messages_topic_id_.have_input_peer(td);
+}
+
 td_api::object_ptr<td_api::MessageTopic> MessageTopic::get_message_topic_object(Td *td) const {
   switch (type_) {
     case Type::None:

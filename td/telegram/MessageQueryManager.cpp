@@ -949,6 +949,9 @@ class GetSearchCountersQuery final : public Td::ResultHandler {
     if (input_peer == nullptr) {
       return promise_.set_error(400, "Can't access the chat");
     }
+    if (!message_topic.is_accessible(td_)) {
+      return promise_.set_error(400, "Can't access the topic");
+    }
 
     dialog_id_ = dialog_id;
     message_topic_ = message_topic;
@@ -1028,6 +1031,9 @@ class GetMessagePositionQuery final : public Td::ResultHandler {
   void send(DialogId dialog_id, MessageId message_id, MessageSearchFilter filter, MessageTopic message_topic) {
     auto input_peer = td_->dialog_manager_->get_input_peer(dialog_id, AccessRights::Read);
     CHECK(input_peer != nullptr);
+    if (!message_topic.is_accessible(td_)) {
+      return promise_.set_error(400, "Can't access the topic");
+    }
 
     dialog_id_ = dialog_id;
     message_id_ = message_id;
@@ -2247,6 +2253,9 @@ class ReadReactionsQuery final : public Td::ResultHandler {
     }
     telegram_api::object_ptr<telegram_api::InputPeer> saved_input_peer;
     if (saved_messages_topic_id.is_valid()) {
+      if (!saved_messages_topic_id.have_input_peer(td_)) {
+        return on_error(Status::Error(400, "Can't access the topic"));
+      }
       saved_input_peer = saved_messages_topic_id.get_input_peer(td_);
       CHECK(saved_input_peer != nullptr);
     }
@@ -2418,6 +2427,9 @@ class UnpinAllMessagesQuery final : public Td::ResultHandler {
     }
     telegram_api::object_ptr<telegram_api::InputPeer> saved_input_peer;
     if (saved_messages_topic_id.is_valid()) {
+      if (!saved_messages_topic_id.have_input_peer(td_)) {
+        return on_error(Status::Error(400, "Can't access the topic"));
+      }
       saved_input_peer = saved_messages_topic_id.get_input_peer(td_);
       CHECK(saved_input_peer != nullptr);
     }

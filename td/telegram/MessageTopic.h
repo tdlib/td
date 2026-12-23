@@ -72,6 +72,8 @@ class MessageTopic {
 
   bool is_valid() const;
 
+  bool is_accessible(Td *td) const;
+
   bool is_thread() const {
     return type_ == Type::Thread;
   }

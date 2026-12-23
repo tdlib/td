@@ -58,6 +58,10 @@ class SaveDraftMessageQuery final : public Td::ResultHandler {
       LOG(INFO) << "Can't update draft message because have no write access to " << dialog_id;
       return on_error(Status::Error(400, "PEER_ID_INVALID"));
     }
+    if (!message_topic.is_accessible(td_)) {
+      LOG(INFO) << "Can't update draft message because have no access to " << message_topic << " in " << dialog_id;
+      return on_error(Status::Error(400, "PEER_ID_INVALID"));
+    }
 
     int32 flags = 0;
     telegram_api::object_ptr<telegram_api::InputReplyTo> input_reply_to;

@@ -191,6 +191,9 @@ class GetSavedReactionTagsQuery final : public Td::ResultHandler {
   void send(SavedMessagesTopicId saved_messages_topic_id, int64 hash) {
     telegram_api::object_ptr<telegram_api::InputPeer> saved_input_peer;
     if (saved_messages_topic_id.is_valid()) {
+      if (!saved_messages_topic_id.have_input_peer(td_)) {
+        return on_error(Status::Error(400, "Can't access the topic"));
+      }
       saved_input_peer = saved_messages_topic_id.get_input_peer(td_);
       CHECK(saved_input_peer != nullptr);
     }

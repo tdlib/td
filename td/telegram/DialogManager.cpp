@@ -1170,10 +1170,10 @@ class ToggleDialogUnreadMarkQuery final : public Td::ResultHandler {
       if (parent_input_peer == nullptr) {
         return on_error(Status::Error(400, "Can't access the chat"));
       }
-      input_peer = saved_messages_topic_id.get_input_dialog_peer(td_);
-      if (input_peer == nullptr) {
+      if (!saved_messages_topic_id.have_input_peer(td_)) {
         return on_error(Status::Error(400, "Can't access the topic"));
       }
+      input_peer = saved_messages_topic_id.get_input_dialog_peer(td_);
     } else {
       input_peer = td_->dialog_manager_->get_input_dialog_peer(dialog_id, AccessRights::Read);
       if (input_peer == nullptr) {

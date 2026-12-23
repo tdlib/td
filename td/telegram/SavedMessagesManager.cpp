@@ -278,6 +278,9 @@ class DeleteSavedHistoryQuery final : public Td::ResultHandler {
   }
 
   void send(DialogId dialog_id, SavedMessagesTopicId saved_messages_topic_id) {
+    if (!saved_messages_topic_id.have_input_peer(td_)) {
+      return on_error(Status::Error(400, "Can't access the topic"));
+    }
     auto saved_input_peer = saved_messages_topic_id.get_input_peer(td_);
     CHECK(saved_input_peer != nullptr);
 
@@ -314,6 +317,9 @@ class DeleteSavedMessagesByDateQuery final : public Td::ResultHandler {
   }
 
   void send(DialogId dialog_id, SavedMessagesTopicId saved_messages_topic_id, int32 min_date, int32 max_date) {
+    if (!saved_messages_topic_id.have_input_peer(td_)) {
+      return on_error(Status::Error(400, "Can't access the topic"));
+    }
     auto saved_input_peer = saved_messages_topic_id.get_input_peer(td_);
     CHECK(saved_input_peer != nullptr);
 

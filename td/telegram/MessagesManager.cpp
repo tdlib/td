@@ -794,6 +794,9 @@ class GetSearchResultCalendarQuery final : public Td::ResultHandler {
     from_message_id_ = from_message_id;
     filter_ = filter;
 
+    if (!message_topic.is_accessible(td_)) {
+      return on_error(Status::Error(400, "Can't access the topic"));
+    }
     auto saved_input_peer = message_topic.get_saved_input_peer(td_);
     CHECK(message_topic.get_input_top_msg_id() == 0);
     send_query(G()->net_query_creator().create(telegram_api::messages_getSearchResultsCalendar(
@@ -878,6 +881,9 @@ class SearchMessagesQuery final : public Td::ResultHandler {
     tag_ = tag;
     random_id_ = random_id;
 
+    if (!message_topic.is_accessible(td_)) {
+      return on_error(Status::Error(400, "Can't access the topic"));
+    }
     auto saved_input_peer = message_topic.get_saved_input_peer(td_);
     auto top_msg_id = message_topic.get_input_top_msg_id();
     auto offset_id = from_message_id.get_server_message_id().get();
@@ -1089,6 +1095,9 @@ class SendMessageQuery final : public Td::ResultHandler {
     if (input_peer == nullptr) {
       return on_error(Status::Error(400, "Have no write access to the chat"));
     }
+    if (!message_topic.is_accessible(td_)) {
+      return on_error(Status::Error(400, "Can't access the topic"));
+    }
 
     auto reply_to = input_reply_to.get_input_reply_to(td_, message_topic, false, dialog_id, flags);
     auto entities = get_input_message_entities(td_->user_manager_.get(), text.entities, "SendMessageQuery");
@@ -1219,14 +1228,18 @@ class SendInlineBotResultQuery final : public Td::ResultHandler {
   DialogId dialog_id_;
 
  public:
-  NetQueryRef send(int32 flags, DialogId dialog_id, tl_object_ptr<telegram_api::InputPeer> as_input_peer,
-                   const MessageInputReplyTo &input_reply_to, const MessageTopic &message_topic, int32 schedule_date,
-                   int64 paid_message_star_count, int64 random_id, int64 query_id, const string &result_id) {
+  void send(int32 flags, DialogId dialog_id, tl_object_ptr<telegram_api::InputPeer> as_input_peer,
+            const MessageInputReplyTo &input_reply_to, const MessageTopic &message_topic, int32 schedule_date,
+            int64 paid_message_star_count, int64 random_id, int64 query_id, const string &result_id,
+            NetQueryRef *send_query_ref) {
     random_id_ = random_id;
     dialog_id_ = dialog_id;
 
     auto input_peer = td_->dialog_manager_->get_input_peer(dialog_id, AccessRights::Write);
     CHECK(input_peer != nullptr);
+    if (!message_topic.is_accessible(td_)) {
+      return on_error(Status::Error(400, "Can't access the topic"));
+    }
 
     auto reply_to = input_reply_to.get_input_reply_to(td_, message_topic, false, dialog_id, flags);
     auto query = G()->net_query_creator().create(
@@ -1234,9 +1247,8 @@ class SendInlineBotResultQuery final : public Td::ResultHandler {
                                                    std::move(reply_to), random_id, query_id, result_id, schedule_date,
                                                    std::move(as_input_peer), nullptr, paid_message_star_count),
         {{dialog_id, MessageContentType::Text}, {dialog_id, MessageContentType::Photo}});
-    auto send_query_ref = query.get_weak();
+    *send_query_ref = query.get_weak();
     send_query(std::move(query));
-    return send_query_ref;
   }
 
   void on_result(BufferSlice packet) final {
@@ -1290,6 +1302,9 @@ class SendMultiMediaQuery final : public Td::ResultHandler {
     auto input_peer = td_->dialog_manager_->get_input_peer(dialog_id, AccessRights::Write);
     if (input_peer == nullptr) {
       return on_error(Status::Error(400, "Have no write access to the chat"));
+    }
+    if (!message_topic.is_accessible(td_)) {
+      return on_error(Status::Error(400, "Can't access the topic"));
     }
 
     auto reply_to = input_reply_to.get_input_reply_to(td_, message_topic, false, dialog_id, flags);
@@ -1409,6 +1424,9 @@ class SendMediaQuery final : public Td::ResultHandler {
                           : td_->dialog_manager_->get_input_peer(dialog_id, AccessRights::Write);
     if (input_peer == nullptr) {
       return on_error(Status::Error(400, "Have no write access to the chat"));
+    }
+    if (!message_topic.is_accessible(td_)) {
+      return on_error(Status::Error(400, "Can't access the topic"));
     }
 
     auto reply_to = input_reply_to.get_input_reply_to(td_, message_topic, false, dialog_id, flags);
@@ -1790,6 +1808,9 @@ class ForwardMessagesQuery final : public Td::ResultHandler {
     auto to_input_peer = td_->dialog_manager_->get_input_peer(to_dialog_id, AccessRights::Write);
     if (to_input_peer == nullptr) {
       return on_error(Status::Error(400, "Have no write access to the chat"));
+    }
+    if (!message_topic.is_accessible(td_)) {
+      return on_error(Status::Error(400, "Can't access the topic"));
     }
 
     auto from_input_peer = td_->dialog_manager_->get_input_peer(from_dialog_id, AccessRights::Read);
@@ -23052,10 +23073,10 @@ void MessagesManager::do_send_inline_query_result_message(DialogId dialog_id, Me
   if (!m->via_bot_user_id.is_valid() || m->hide_via_bot) {
     flags |= SEND_MESSAGE_FLAG_HIDE_VIA;
   }
-  m->send_query_ref = td_->create_handler<SendInlineBotResultQuery>()->send(
+  td_->create_handler<SendInlineBotResultQuery>()->send(
       flags, dialog_id, get_send_message_as_input_peer(m), *get_message_input_reply_to(m),
       get_send_message_topic(dialog_id, m), get_message_schedule_date(m), m->paid_message_star_count, random_id,
-      query_id, result_id);
+      query_id, result_id, &m->send_query_ref);
 }
 
 bool MessagesManager::can_edit_message(DialogId dialog_id, const Message *m, bool is_editing,

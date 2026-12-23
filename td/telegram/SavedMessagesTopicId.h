@@ -29,8 +29,6 @@ class SavedMessagesTopicId {
 
   friend StringBuilder &operator<<(StringBuilder &string_builder, SavedMessagesTopicId saved_messages_topic_id);
 
-  bool have_input_peer(Td *td) const;
-
  public:
   SavedMessagesTopicId() = default;
 
@@ -45,6 +43,8 @@ class SavedMessagesTopicId {
   }
 
   Status is_valid_in(Td *td, DialogId dialog_id) const;
+
+  bool have_input_peer(Td *td) const;
 
   bool is_author_hidden() const;
 

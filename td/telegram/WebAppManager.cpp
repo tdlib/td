@@ -206,6 +206,9 @@ class RequestWebViewQuery final : public Td::ResultHandler {
 
     auto input_peer = td_->dialog_manager_->get_input_peer(dialog_id, AccessRights::Write);
     CHECK(input_peer != nullptr);
+    if (!message_topic_.is_accessible(td_)) {
+      return on_error(Status::Error(400, "Can't access the topic"));
+    }
 
     string start_parameter;
     bool from_bot_menu = false;
@@ -266,7 +269,7 @@ class ProlongWebViewQuery final : public Td::ResultHandler {
 
     auto input_peer = td_->dialog_manager_->get_input_peer(dialog_id, AccessRights::Write);
     auto r_input_user = td_->user_manager_->get_input_user(bot_user_id);
-    if (input_peer == nullptr || r_input_user.is_error()) {
+    if (input_peer == nullptr || r_input_user.is_error() || !message_topic.is_accessible(td_)) {
       return;
     }
 
