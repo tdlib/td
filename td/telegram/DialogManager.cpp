@@ -1494,8 +1494,13 @@ tl_object_ptr<telegram_api::InputDialogPeer> DialogManager::get_input_dialog_pee
     case DialogType::User:
     case DialogType::Chat:
     case DialogType::Channel:
-    case DialogType::None:
-      return make_tl_object<telegram_api::inputDialogPeer>(get_input_peer(dialog_id, access_rights));
+    case DialogType::None: {
+      auto input_peer = get_input_peer(dialog_id, access_rights);
+      if (input_peer == nullptr) {
+        return nullptr;
+      }
+      return make_tl_object<telegram_api::inputDialogPeer>(std::move(input_peer));
+    }
     case DialogType::SecretChat:
       return nullptr;
     default:
@@ -4020,7 +4025,8 @@ void DialogManager::on_binlog_events(vector<BinlogEvent> &&events) {
         Dependencies dependencies;
         saved_messages_topic_id.add_dependencies(dependencies);
         dependencies.add_dialog_and_dependencies(dialog_id);
-        if (!dependencies.resolve_force(td_, "ToggleDialogIsMarkedAsUnreadOnServer")) {
+        if (!dependencies.resolve_force(td_, "ToggleDialogIsMarkedAsUnreadOnServer") ||
+            !have_input_peer(dialog_id, true, AccessRights::Read)) {
           binlog_erase(G()->td_db()->get_binlog(), event.id_);
           break;
         }

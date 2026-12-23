@@ -112,7 +112,11 @@ telegram_api::object_ptr<telegram_api::InputPeer> SavedMessagesTopicId::get_inpu
 
 telegram_api::object_ptr<telegram_api::InputDialogPeer> SavedMessagesTopicId::get_input_dialog_peer(
     const Td *td) const {
-  return telegram_api::make_object<telegram_api::inputDialogPeer>(get_input_peer(td));
+  auto input_peer = get_input_peer(td);
+  if (input_peer == nullptr) {
+    return nullptr;
+  }
+  return telegram_api::make_object<telegram_api::inputDialogPeer>(std::move(input_peer));
 }
 
 void SavedMessagesTopicId::add_dependencies(Dependencies &dependencies) const {
