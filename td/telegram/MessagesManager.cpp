@@ -14863,6 +14863,9 @@ void MessagesManager::on_get_discussion_message(DialogId dialog_id, MessageId me
     }
     expected_dialog_id = dialog_id;
   }
+  if (message_thread_info.dialog_id != expected_dialog_id) {
+    return promise.set_error(400, "Message thread has changed");
+  }
 
   if (expected_dialog_id != dialog_id && m->reply_info.is_comment_ &&
       m->linked_top_thread_message_id != message_thread_info.message_ids.back()) {
