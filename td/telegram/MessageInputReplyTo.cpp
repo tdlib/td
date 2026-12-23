@@ -45,7 +45,7 @@ MessageInputReplyTo::MessageInputReplyTo(Td *td,
     case telegram_api::inputReplyToMessage::ID: {
       auto reply_to = telegram_api::move_object_as<telegram_api::inputReplyToMessage>(input_reply_to);
       MessageId message_id(ServerMessageId(reply_to->reply_to_msg_id_));
-      if (!message_id.is_valid() && !message_id_.is_valid_scheduled()) {
+      if (!message_id.is_valid()) {
         return;
       }
       DialogId dialog_id;
