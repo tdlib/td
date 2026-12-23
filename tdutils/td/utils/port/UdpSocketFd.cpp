@@ -275,7 +275,10 @@ class UdpSocketFdImpl final : private Iocp::Callback {
       if (!is_receive_active_) {
         loop_receive();
       }
-      return on_send(size);
+      if (!is_send_active_) {
+        loop_send();
+      }
+      return;
     }
 
     if (overlapped == &receive_overlapped_) {
@@ -323,12 +326,6 @@ class UdpSocketFdImpl final : private Iocp::Callback {
 
   void on_send(size_t size) {
     VLOG(fd) << get_native_fd() << " on send " << size;
-    if (size == 0) {
-      if (is_send_active_) {
-        return;
-      }
-      is_send_active_ = true;
-    }
     CHECK(is_send_active_);
     is_send_active_ = false;
     loop_send();
