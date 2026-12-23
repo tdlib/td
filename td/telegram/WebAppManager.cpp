@@ -439,6 +439,9 @@ void WebAppManager::get_web_app(UserId bot_user_id, const string &web_app_short_
                                 Promise<td_api::object_ptr<td_api::foundWebApp>> &&promise) {
   TRY_RESULT_PROMISE(promise, input_user, td_->user_manager_->get_input_user(bot_user_id));
   TRY_RESULT_PROMISE(promise, bot_data, td_->user_manager_->get_bot_data(bot_user_id));
+  if (web_app_short_name.empty()) {
+    return promise.set_value(nullptr);
+  }
   auto query_promise =
       PromiseCreator::lambda([actor_id = actor_id(this), bot_user_id, web_app_short_name, promise = std::move(promise)](
                                  Result<telegram_api::object_ptr<telegram_api::messages_botApp>> result) mutable {
