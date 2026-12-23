@@ -41,7 +41,7 @@ int32 PartsManager::set_streaming_offset(int64 offset, int64 limit) {
   if (offset < 0 || need_check_ || (!unknown_size_flag_ && get_size() < offset)) {
     streaming_offset_ = 0;
     LOG_IF(ERROR, offset != 0) << "Ignore streaming_offset " << offset << ", need_check_ = " << need_check_
-                               << ", unknown_size_flag_ = " << unknown_size_flag_ << ", size = " << get_size();
+                               << ", unknown_size_flag_ = " << unknown_size_flag_ << ", size = " << get_size_or_zero();
 
     return finish();
   }
