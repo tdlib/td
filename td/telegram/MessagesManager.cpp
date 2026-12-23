@@ -5390,6 +5390,10 @@ void MessagesManager::on_update_channel_max_unavailable_message_id(ChannelId cha
     LOG(ERROR) << "Receive wrong max_unavailable_message_id: " << max_unavailable_message_id << " from " << source;
     max_unavailable_message_id = MessageId();
   }
+  if (max_unavailable_message_id == MessageId::max()) {
+    LOG(ERROR) << "Ignore max unavailable " << max_unavailable_message_id << " in " << dialog_id << " from " << source;
+    return;
+  }
   set_dialog_max_unavailable_message_id(dialog_id, max_unavailable_message_id, true, source);
 }
 
