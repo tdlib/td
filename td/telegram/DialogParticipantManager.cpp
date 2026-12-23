@@ -3016,8 +3016,10 @@ void DialogParticipantManager::set_channel_participant_status_impl(ChannelId cha
       need_promote = true;
     } else if (old_status.is_restricted() || old_status.is_banned()) {
       need_restrict = true;
+    } else if (old_status.is_member()) {
+      // the user is already a member with a paid subscription
+      return promise.set_value(Unit());
     } else {
-      CHECK(!old_status.is_member());
       need_add = true;
     }
   }
