@@ -11,6 +11,7 @@
 #include "td/telegram/ChatManager.h"
 #include "td/telegram/ConfigManager.h"
 #include "td/telegram/DialogManager.h"
+#include "td/telegram/DialogParticipant.h"
 #include "td/telegram/Global.h"
 #include "td/telegram/logevent/LogEvent.h"
 #include "td/telegram/SuggestedAction.hpp"
@@ -242,7 +243,7 @@ void SuggestedActionManager::set_dialog_pending_suggestions(DialogId dialog_id, 
     return;
   }
   auto it = dialog_suggested_actions_.find(dialog_id);
-  if (it == dialog_suggested_actions_.end() && !pending_suggestions.empty()) {
+  if (it == dialog_suggested_actions_.end() && pending_suggestions.empty()) {
     return;
   }
   vector<SuggestedAction> suggested_actions;
@@ -251,7 +252,9 @@ void SuggestedActionManager::set_dialog_pending_suggestions(DialogId dialog_id, 
     if (!suggested_action.is_empty()) {
       if (suggested_action == SuggestedAction{SuggestedAction::Type::ConvertToGigagroup, dialog_id} &&
           (dialog_id.get_type() != DialogType::Channel ||
-           !td_->chat_manager_->can_convert_channel_to_gigagroup(dialog_id.get_channel_id()))) {
+           !td_->chat_manager_->can_convert_channel_to_gigagroup(dialog_id.get_channel_id()) ||
+           td_->chat_manager_->get_channel_default_permissions(dialog_id.get_channel_id()) !=
+               RestrictedRights::restrict_all())) {
         LOG(INFO) << "Skip ConvertToGigagroup suggested action";
       } else {
         suggested_actions.push_back(suggested_action);
