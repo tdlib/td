@@ -1328,6 +1328,7 @@ void QuickReplyManager::set_quick_reply_shortcut_name(QuickReplyShortcutId short
   if (shortcut == nullptr) {
     return promise.set_error(400, "Shortcut not found");
   }
+  shortcut_id = shortcut->shortcut_id_;
   if (check_shortcut_name(name).is_error()) {
     return promise.set_error(400, "Shortcut name is invalid");
   }
@@ -1370,6 +1371,7 @@ void QuickReplyManager::delete_quick_reply_shortcut(QuickReplyShortcutId shortcu
   if (it == shortcuts_.shortcuts_.end()) {
     return promise.set_error(400, "Shortcut not found");
   }
+  shortcut_id = (*it)->shortcut_id_;
   send_update_quick_reply_shortcut_deleted(it->get());
 
   for (auto &message : (*it)->messages_) {
@@ -1404,11 +1406,12 @@ void QuickReplyManager::reorder_quick_reply_shortcuts(const vector<QuickReplySho
   load_quick_reply_shortcuts();
   FlatHashSet<QuickReplyShortcutId, QuickReplyShortcutIdHash> unique_shortcut_ids;
   for (const auto &shortcut_id : shortcut_ids) {
-    if (get_shortcut(shortcut_id) == nullptr) {
+    const auto *shortcut = get_shortcut(shortcut_id);
+    if (shortcut == nullptr) {
       return promise.set_error(400, "Shortcut not found");
     }
-    CHECK(shortcut_id.is_valid());
-    unique_shortcut_ids.insert(shortcut_id);
+    CHECK(shortcut->shortcut_id_.is_valid());
+    unique_shortcut_ids.insert(shortcut->shortcut_id_);
   }
   if (unique_shortcut_ids.size() != shortcut_ids.size()) {
     return promise.set_error(400, "Duplicate shortcut identifiers specified");
@@ -1610,6 +1613,7 @@ void QuickReplyManager::delete_quick_reply_shortcut_messages(QuickReplyShortcutI
   if (message_ids.empty()) {
     return promise.set_value(Unit());
   }
+  shortcut_id = s->shortcut_id_;
 
   vector<MessageId> deleted_server_message_ids;
   for (auto &message_id : message_ids) {
@@ -1631,7 +1635,7 @@ void QuickReplyManager::delete_quick_reply_shortcut_messages(QuickReplyShortcutI
 void QuickReplyManager::delete_quick_reply_messages_on_server(QuickReplyShortcutId shortcut_id,
                                                               const vector<MessageId> &message_ids,
                                                               Promise<Unit> &&promise) {
-  if (message_ids.empty()) {
+  if (message_ids.empty() || !shortcut_id.is_server()) {
     return promise.set_value(Unit());
   }
   td_->create_handler<DeleteQuickReplyMessagesQuery>(std::move(promise))->send(shortcut_id, message_ids);
@@ -2478,6 +2482,7 @@ void QuickReplyManager::get_quick_reply_shortcut_messages(QuickReplyShortcutId s
     return promise.set_value(Unit());
   }
 
+  shortcut_id = s->shortcut_id_;
   CHECK(shortcut_id.is_server());
   reload_quick_reply_messages(shortcut_id, std::move(promise));
 }
