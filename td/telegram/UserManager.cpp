@@ -7312,6 +7312,11 @@ int32 UserManager::get_user_photos_generation(UserId user_id) {
 void UserManager::on_get_user_photos(UserId user_id, int32 offset, int32 limit, int32 total_count,
                                      vector<telegram_api::object_ptr<telegram_api::Photo>> photos, bool is_outdated) {
   auto photo_count = narrow_cast<int32>(photos.size());
+  if (offset > std::numeric_limits<int32>::max() - photo_count) {
+    LOG(ERROR) << "Receive " << photo_count << " photos with offset " << offset << " for user " << user_id;
+    photos.clear();
+    photo_count = 0;
+  }
   int32 min_total_count = (offset >= 0 && photo_count > 0 ? offset : 0) + photo_count;
   if (total_count < min_total_count) {
     LOG(ERROR) << "Receive wrong photos total_count " << total_count << " for user " << user_id << ": receive "
@@ -7777,6 +7782,12 @@ void UserManager::on_get_user_saved_music(UserId user_id, int32 offset, int32 li
                                           vector<telegram_api::object_ptr<telegram_api::Document>> documents,
                                           int32 generation) {
   auto saved_music_count = narrow_cast<int32>(documents.size());
+  if (offset > std::numeric_limits<int32>::max() - saved_music_count) {
+    LOG(ERROR) << "Receive " << saved_music_count << " saved music files with offset " << offset << " for user "
+               << user_id;
+    documents.clear();
+    saved_music_count = 0;
+  }
   int32 min_total_count = (saved_music_count > 0 ? offset : 0) + saved_music_count;
   if (total_count < min_total_count) {
     LOG(ERROR) << "Receive wrong saved music total_count " << total_count << " for user " << user_id << ": receive "
