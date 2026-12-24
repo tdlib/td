@@ -7619,6 +7619,7 @@ InputGroupCallId GroupCallManager::update_group_call(const tl_object_ptr<telegra
   if (!group_call->is_inited) {
     call.is_joined = group_call->is_joined;
     call.need_rejoin = group_call->need_rejoin;
+    call.is_being_joined = group_call->is_being_joined;
     call.is_being_left = group_call->is_being_left;
     call.is_speaking = group_call->is_speaking;
     call.is_my_video_paused = group_call->is_my_video_paused;
