@@ -7932,6 +7932,10 @@ void UserManager::on_get_my_saved_music_list(
   auto saved_music_ids = r_saved_music_ids.move_as_ok();
   switch (saved_music_ids->get_id()) {
     case telegram_api::account_savedMusicIdsNotModified::ID:
+      if (!are_my_saved_music_ids_inited_) {
+        // the list of saved music is empty
+        save_my_saved_music_ids();
+      }
       break;
     case telegram_api::account_savedMusicIds::ID:
       my_saved_music_ids_.clear();
