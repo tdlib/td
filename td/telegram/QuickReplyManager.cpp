@@ -2751,6 +2751,16 @@ Result<vector<QuickReplyManager::QuickReplyMessageContent>> QuickReplyManager::g
   return std::move(result);
 }
 
+QuickReplyShortcutId QuickReplyManager::get_persistent_shortcut_id(QuickReplyShortcutId shortcut_id) const {
+  if (shortcut_id.is_local()) {
+    auto it = persistent_shortcut_ids_.find(shortcut_id);
+    if (it != persistent_shortcut_ids_.end()) {
+      return it->second;
+    }
+  }
+  return shortcut_id;
+}
+
 QuickReplyManager::Shortcut *QuickReplyManager::get_shortcut(QuickReplyShortcutId shortcut_id) {
   if (!shortcuts_.are_inited_) {
     return nullptr;

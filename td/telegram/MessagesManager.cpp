@@ -24981,6 +24981,7 @@ Result<vector<td_api::object_ptr<td_api::message>>> MessagesManager::forward_mes
 
 Result<td_api::object_ptr<td_api::messages>> MessagesManager::send_quick_reply_shortcut_messages(
     DialogId dialog_id, QuickReplyShortcutId shortcut_id, int32 sending_id) {
+  shortcut_id = td_->quick_reply_manager_->get_persistent_shortcut_id(shortcut_id);
   TRY_RESULT(message_contents, td_->quick_reply_manager_->get_quick_reply_message_contents(dialog_id, shortcut_id));
 
   if (message_contents.empty()) {
