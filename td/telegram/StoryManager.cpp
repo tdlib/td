@@ -6660,11 +6660,12 @@ void StoryManager::edit_story_cover(DialogId owner_dialog_id, StoryId story_id, 
 Result<telegram_api::object_ptr<telegram_api::InputDocument>> StoryManager::get_story_music_input_document(
     FileId music_file_id) const {
   auto file_view = td_->file_manager_->get_file_view(music_file_id);
-  if (file_view.empty() || file_view.get_type() != FileType::Audio) {
+  if (file_view.empty()) {
     return Status::Error(400, "Invalid audio file identifier specified");
   }
   const auto *main_remote_location = file_view.get_main_remote_location();
-  if (main_remote_location == nullptr || main_remote_location->is_web()) {
+  if (main_remote_location == nullptr || main_remote_location->is_web() ||
+      main_remote_location->file_type_ != FileType::Audio) {
     return Status::Error(400, "Invalid audio file identifier specified");
   }
   return main_remote_location->as_input_document();
