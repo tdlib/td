@@ -7476,7 +7476,7 @@ void UserManager::add_saved_music(FileId file_id, FileId after_file_id, Promise<
 
 void UserManager::on_add_saved_music(FileId file_id, FileId after_file_id, Promise<Unit> &&promise) {
   auto document_id = get_saved_music_document_id(file_id).first;
-  if (document_id != 0 && my_saved_music_ids_.count(document_id) == 0) {
+  if (document_id != 0 && are_my_saved_music_ids_inited_ && my_saved_music_ids_.count(document_id) == 0) {
     my_saved_music_ids_.insert(document_id);
     save_my_saved_music_ids();
   }
