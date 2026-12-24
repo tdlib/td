@@ -9481,6 +9481,7 @@ void UserManager::on_get_user_full(telegram_api::object_ptr<telegram_api::userFu
   do_update_user_photo(u, user_id,
                        as_profile_photo(td_->file_manager_.get(), user_id, u->access_hash, *photo_ptr, is_personal),
                        false, "on_get_user_full");
+  bool is_main_photo_changed = photo.id.get() != user_full->photo.id.get();
   if (photo != user_full->photo) {
     user_full->photo = std::move(photo);
     user_full->is_changed = true;
@@ -9501,6 +9502,21 @@ void UserManager::on_get_user_full(telegram_api::object_ptr<telegram_api::userFu
   }
   if (is_photo_empty) {
     drop_user_photos(user_id, true, "on_get_user_full");
+  } else {
+    // the main photo can be changed without change of the visible profile photo
+    auto user_photos = user_photos_.get(user_id);
+    if (user_photos != nullptr) {
+      bool need_drop = false;
+      if (user_photos->offset == 0) {
+        need_drop = user_photos->photos.empty() ? !user_full->photo.is_empty()
+                                                : user_photos->photos[0].id.get() != user_full->photo.id.get();
+      } else if (user_photos->offset > 0) {
+        need_drop = is_main_photo_changed;
+      }
+      if (need_drop) {
+        drop_user_photos(user_id, false, "on_get_user_full 2");
+      }
+    }
   }
 
   // User must be updated before UserFull
