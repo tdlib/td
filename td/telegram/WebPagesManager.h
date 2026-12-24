@@ -169,6 +169,8 @@ class WebPagesManager final : public Actor {
   void on_get_web_page_instant_view(WebPageId web_page_id, WebPage *web_page, tl_object_ptr<telegram_api::page> &&page,
                                     int32 hash, DialogId owner_dialog_id);
 
+  void unregister_web_page_stories(const WebPage *web_page, WebPageId web_page_id);
+
   void save_web_page(const WebPage *web_page, WebPageId web_page_id, bool from_binlog);
 
   static string get_web_page_database_key(WebPageId web_page_id);

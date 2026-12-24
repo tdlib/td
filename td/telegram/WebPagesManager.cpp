@@ -597,6 +597,7 @@ WebPageId WebPagesManager::on_get_web_page(tl_object_ptr<telegram_api::WebPage> 
                                                   get_web_page_file_ids(web_page_to_delete), vector<FileId>(),
                                                   "on_get_web_page");
         }
+        unregister_web_page_stories(web_page_to_delete, web_page_id);
         web_pages_.erase(web_page_id);
       }
 
@@ -807,6 +808,18 @@ WebPageId WebPagesManager::on_get_web_page(tl_object_ptr<telegram_api::WebPage> 
   }
 }
 
+void WebPagesManager::unregister_web_page_stories(const WebPage *web_page, WebPageId web_page_id) {
+  for (const auto &story_full_id : web_page->story_full_ids_) {
+    auto it = story_web_pages_.find(story_full_id);
+    if (it != story_web_pages_.end()) {
+      it->second.erase(web_page_id);
+      if (it->second.empty()) {
+        story_web_pages_.erase(it);
+      }
+    }
+  }
+}
+
 void WebPagesManager::update_web_page(unique_ptr<WebPage> web_page, WebPageId web_page_id, bool from_binlog,
                                       bool from_database) {
   LOG(INFO) << "Update " << web_page_id << (from_database ? " from database" : (from_binlog ? " from binlog" : ""));
@@ -843,15 +856,7 @@ void WebPagesManager::update_web_page(unique_ptr<WebPage> web_page, WebPageId we
     }
 
     if (page->story_full_ids_ != web_page->story_full_ids_) {
-      for (const auto &story_full_id : page->story_full_ids_) {
-        auto it = story_web_pages_.find(story_full_id);
-        if (it != story_web_pages_.end()) {
-          it->second.erase(web_page_id);
-          if (it->second.empty()) {
-            story_web_pages_.erase(it);
-          }
-        }
-      }
+      unregister_web_page_stories(page.get(), web_page_id);
     }
 
     old_instant_view = std::move(page->instant_view_);
