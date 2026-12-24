@@ -344,7 +344,8 @@ class FileExternalGenerateActor final : public FileGenerateActor {
   }
 
   Status do_file_generate_progress(int64 expected_size, int64 local_prefix_size) {
-    if (local_prefix_size < 0) {
+    constexpr int64 MAX_FILE_SIZE = static_cast<int64>(4000) << 20;  // 4000MB
+    if (local_prefix_size < 0 || local_prefix_size > MAX_FILE_SIZE) {
       return Status::Error(400, "Invalid local prefix size");
     }
     callback_->on_partial_generate(PartialLocalFileLocation{generate_location_.file_type_, local_prefix_size, path_, "",
