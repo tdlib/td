@@ -7506,11 +7506,20 @@ void UserManager::on_add_saved_music(FileId file_id, FileId after_file_id, Promi
       }
     }
   }
-  if (!after_file_id.is_valid()) {
-    auto user_full = get_user_full_force(user_id, "on_add_saved_music");
-    if (user_full != nullptr) {
+  auto user_full = get_user_full_force(user_id, "on_add_saved_music");
+  if (user_full != nullptr) {
+    if (!after_file_id.is_valid()) {
       on_update_user_full_first_saved_music_file_id(user_full, file_id);
-      update_user_full(user_full, user_id, "on_add_saved_music");
+      update_user_full(user_full, user_id, "on_add_saved_music 1");
+    } else if (user_full->first_saved_music_file_id == file_id) {
+      // the first saved music was moved
+      if (user_saved_music != nullptr && user_saved_music->count != -1 && user_saved_music->offset == 0 &&
+          !user_saved_music->saved_music_file_ids.empty()) {
+        on_update_user_full_first_saved_music_file_id(user_full, user_saved_music->saved_music_file_ids[0]);
+        update_user_full(user_full, user_id, "on_add_saved_music 2");
+      } else {
+        return reload_user_full(user_id, std::move(promise), "on_add_saved_music");
+      }
     }
   }
   promise.set_value(Unit());
