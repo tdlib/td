@@ -846,8 +846,8 @@ void SecretChatActor::tear_down() {
 
 Result<std::tuple<uint64, BufferSlice, int32>> SecretChatActor::decrypt(BufferSlice &encrypted_message) {
   MutableSlice data = encrypted_message.as_mutable_slice();
-  CHECK(is_aligned_pointer<4>(data.data()));
   TRY_RESULT(auth_key_id, mtproto::Transport::read_auth_key_id(data));
+  CHECK(is_aligned_pointer<4>(data.data()));
   mtproto::AuthKey *auth_key = nullptr;
   if (auth_key_id == 0) {
     return Status::Error(1, "Invalid auth_key_id");
