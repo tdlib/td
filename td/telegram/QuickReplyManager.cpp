@@ -2101,7 +2101,7 @@ void QuickReplyManager::do_send_message_group(QuickReplyShortcutId shortcut_id, 
   for (size_t i = 0; i < request.message_ids.size(); i++) {
     CHECK(request.is_finished[i]);
     const auto *m = get_message(s, request.message_ids[i]);
-    if (m == nullptr) {
+    if (m == nullptr || m->media_album_id != media_album_id) {
       // skip deleted messages
       continue;
     }
@@ -3171,6 +3171,7 @@ void QuickReplyManager::update_shortcut_from(Shortcut *new_shortcut, Shortcut *o
     }
   }
   new_shortcut->local_total_count_ = old_shortcut->local_total_count_;
+  new_shortcut->last_assigned_message_id_ = old_shortcut->last_assigned_message_id_;
   *is_shortcut_changed =
       new_shortcut->messages_.empty() || old_unique_id != get_quick_reply_unique_id(new_shortcut->messages_[0].get()) ||
       new_shortcut->name_ != old_shortcut->name_ || old_message_count != get_shortcut_message_count(new_shortcut);
@@ -3222,6 +3223,9 @@ void QuickReplyManager::load_quick_reply_shortcuts() {
   for (auto &shortcut : shortcuts_.shortcuts_) {
     if (shortcut->shortcut_id_.get() >= next_local_shortcut_id_) {
       next_local_shortcut_id_ = shortcut->shortcut_id_.get() + 1;
+    }
+    if (!shortcut->messages_.empty()) {
+      shortcut->last_assigned_message_id_ = shortcut->messages_.back()->message_id;
     }
     vector<const QuickReplyMessage *> being_sent_messages;
     vector<MessageId> failed_edit_message_ids;
