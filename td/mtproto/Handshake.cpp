@@ -102,6 +102,10 @@ Status AuthKeyHandshake::on_res_pq(Slice message, Callback *connection, PublicRs
   }
   auto rsa_key = r_rsa_key.move_as_ok();
 
+  if (res_pq->pq_.size() > 8u || (res_pq->pq_.size() == 8u && (res_pq->pq_[0] & 128) != 0)) {
+    return Status::Error("Receive too big pq");
+  }
+
   string p;
   string q;
   if (pq_factorize(res_pq->pq_, &p, &q) == -1) {
