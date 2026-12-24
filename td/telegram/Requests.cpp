@@ -7496,13 +7496,13 @@ void Requests::on_request(uint64 id, td_api::setBusinessGreetingMessageSettings 
   CHECK_IS_USER();
   CREATE_OK_REQUEST_PROMISE();
   td_->business_manager_->set_business_greeting_message(
-      BusinessGreetingMessage(std::move(request.greeting_message_settings_)), std::move(promise));
+      BusinessGreetingMessage(td_, std::move(request.greeting_message_settings_)), std::move(promise));
 }
 
 void Requests::on_request(uint64 id, td_api::setBusinessAwayMessageSettings &request) {
   CHECK_IS_USER();
   CREATE_OK_REQUEST_PROMISE();
-  td_->business_manager_->set_business_away_message(BusinessAwayMessage(std::move(request.away_message_settings_)),
+  td_->business_manager_->set_business_away_message(BusinessAwayMessage(td_, std::move(request.away_message_settings_)),
                                                     std::move(promise));
 }
 

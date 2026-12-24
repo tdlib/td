@@ -25,7 +25,7 @@ class BusinessGreetingMessage {
 
   explicit BusinessGreetingMessage(telegram_api::object_ptr<telegram_api::businessGreetingMessage> greeting_message);
 
-  explicit BusinessGreetingMessage(td_api::object_ptr<td_api::businessGreetingMessageSettings> greeting_message);
+  BusinessGreetingMessage(Td *td, td_api::object_ptr<td_api::businessGreetingMessageSettings> greeting_message);
 
   td_api::object_ptr<td_api::businessGreetingMessageSettings> get_business_greeting_message_settings_object(
       Td *td) const;
@@ -39,6 +39,10 @@ class BusinessGreetingMessage {
 
   bool is_valid() const {
     return shortcut_id_.is_server();
+  }
+
+  QuickReplyShortcutId get_shortcut_id() const {
+    return shortcut_id_;
   }
 
   void add_dependencies(Dependencies &dependencies) const;

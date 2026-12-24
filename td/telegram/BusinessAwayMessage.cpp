@@ -7,6 +7,8 @@
 #include "td/telegram/BusinessAwayMessage.h"
 
 #include "td/telegram/Dependencies.h"
+#include "td/telegram/QuickReplyManager.h"
+#include "td/telegram/Td.h"
 
 namespace td {
 
@@ -20,11 +22,11 @@ BusinessAwayMessage::BusinessAwayMessage(telegram_api::object_ptr<telegram_api::
   offline_only_ = away_message->offline_only_;
 }
 
-BusinessAwayMessage::BusinessAwayMessage(td_api::object_ptr<td_api::businessAwayMessageSettings> away_message) {
+BusinessAwayMessage::BusinessAwayMessage(Td *td, td_api::object_ptr<td_api::businessAwayMessageSettings> away_message) {
   if (away_message == nullptr) {
     return;
   }
-  shortcut_id_ = QuickReplyShortcutId(away_message->shortcut_id_);
+  shortcut_id_ = td->quick_reply_manager_->get_persistent_shortcut_id(QuickReplyShortcutId(away_message->shortcut_id_));
   recipients_ = BusinessRecipients(std::move(away_message->recipients_), false);
   schedule_ = BusinessAwayMessageSchedule(std::move(away_message->schedule_));
   offline_only_ = away_message->offline_only_;

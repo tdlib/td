@@ -26,7 +26,7 @@ class BusinessAwayMessage {
 
   explicit BusinessAwayMessage(telegram_api::object_ptr<telegram_api::businessAwayMessage> away_message);
 
-  explicit BusinessAwayMessage(td_api::object_ptr<td_api::businessAwayMessageSettings> away_message);
+  BusinessAwayMessage(Td *td, td_api::object_ptr<td_api::businessAwayMessageSettings> away_message);
 
   td_api::object_ptr<td_api::businessAwayMessageSettings> get_business_away_message_settings_object(Td *td) const;
 
@@ -38,6 +38,10 @@ class BusinessAwayMessage {
 
   bool is_valid() const {
     return shortcut_id_.is_server();
+  }
+
+  QuickReplyShortcutId get_shortcut_id() const {
+    return shortcut_id_;
   }
 
   void add_dependencies(Dependencies &dependencies) const;

@@ -7,6 +7,8 @@
 #include "td/telegram/BusinessGreetingMessage.h"
 
 #include "td/telegram/Dependencies.h"
+#include "td/telegram/QuickReplyManager.h"
+#include "td/telegram/Td.h"
 
 #include "td/utils/misc.h"
 
@@ -23,7 +25,7 @@ BusinessGreetingMessage::BusinessGreetingMessage(
 }
 
 BusinessGreetingMessage::BusinessGreetingMessage(
-    td_api::object_ptr<td_api::businessGreetingMessageSettings> greeting_message) {
+    Td *td, td_api::object_ptr<td_api::businessGreetingMessageSettings> greeting_message) {
   if (greeting_message == nullptr) {
     return;
   }
@@ -31,7 +33,8 @@ BusinessGreetingMessage::BusinessGreetingMessage(
   if (inactivity_days < 7 || inactivity_days > 28 || inactivity_days % 7 != 0) {
     return;
   }
-  shortcut_id_ = QuickReplyShortcutId(greeting_message->shortcut_id_);
+  shortcut_id_ =
+      td->quick_reply_manager_->get_persistent_shortcut_id(QuickReplyShortcutId(greeting_message->shortcut_id_));
   recipients_ = BusinessRecipients(std::move(greeting_message->recipients_), false);
   inactivity_days_ = inactivity_days;
 }

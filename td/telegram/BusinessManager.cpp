@@ -628,10 +628,16 @@ void BusinessManager::set_business_work_hours(BusinessWorkHours &&work_hours, Pr
 
 void BusinessManager::set_business_greeting_message(BusinessGreetingMessage &&greeting_message,
                                                     Promise<Unit> &&promise) {
+  if (greeting_message.get_shortcut_id().is_local()) {
+    return promise.set_error(400, "Shortcut isn't created yet");
+  }
   td_->create_handler<UpdateBusinessGreetingMessageQuery>(std::move(promise))->send(std::move(greeting_message));
 }
 
 void BusinessManager::set_business_away_message(BusinessAwayMessage &&away_message, Promise<Unit> &&promise) {
+  if (away_message.get_shortcut_id().is_local()) {
+    return promise.set_error(400, "Shortcut isn't created yet");
+  }
   td_->create_handler<UpdateBusinessAwayMessageQuery>(std::move(promise))->send(std::move(away_message));
 }
 
