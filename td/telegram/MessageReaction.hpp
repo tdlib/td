@@ -151,6 +151,15 @@ void MessageReactions::parse(ParserT &parser) {
   }
   if (has_chosen_reaction_order) {
     td::parse(chosen_reaction_order_, parser);
+
+    // the order could have been saved with reactions, which were already removed
+    td::remove_if(chosen_reaction_order_, [&](const ReactionType &reaction_type) {
+      const auto *reaction = get_reaction(reaction_type);
+      return reaction == nullptr || !reaction->is_chosen();
+    });
+    if (chosen_reaction_order_.size() == 1) {
+      reset_to_empty(chosen_reaction_order_);
+    }
   }
   if (has_top_reactors) {
     td::parse(top_reactors_, parser);

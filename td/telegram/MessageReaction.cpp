@@ -655,9 +655,9 @@ void MessageReactions::update_from(const MessageReactions &old_reactions, Dialog
         auto *reaction = get_reaction(old_reaction.get_reaction_type());
         if (reaction != nullptr) {
           reaction->update_from(old_reaction);
+        } else {
+          td::remove(chosen_reaction_order_, old_reaction.get_reaction_type());
         }
-      } else {
-        td::remove(chosen_reaction_order_, old_reaction.get_reaction_type());
       }
     }
     unread_reactions_ = old_reactions.unread_reactions_;
