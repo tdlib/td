@@ -140,12 +140,16 @@ td_api::object_ptr<td_api::storyInteraction> StoryViewer::get_story_interaction_
       case Type::Forward: {
         auto message_object =
             td->messages_manager_->get_message_object(message_full_id_, "storyInteractionTypeForward");
-        CHECK(message_object != nullptr);
+        if (message_object == nullptr) {
+          return nullptr;
+        }
         return td_api::make_object<td_api::storyInteractionTypeForward>(std::move(message_object));
       }
       case Type::Repost: {
         auto story_object = td->story_manager_->get_story_object({actor_dialog_id_, story_id_});
-        CHECK(story_object != nullptr);
+        if (story_object == nullptr) {
+          return nullptr;
+        }
         return td_api::make_object<td_api::storyInteractionTypeRepost>(std::move(story_object));
       }
       default:
@@ -153,6 +157,10 @@ td_api::object_ptr<td_api::storyInteraction> StoryViewer::get_story_interaction_
         return nullptr;
     }
   }();
+  if (type == nullptr) {
+    // the message or the story could have already been deleted or expired
+    return nullptr;
+  }
   auto block_list_id = BlockListId(is_blocked_, is_blocked_for_stories_);
   return td_api::make_object<td_api::storyInteraction>(
       get_message_sender_object(td, actor_dialog_id_, "storyInteraction"), date_, block_list_id.get_block_list_object(),
@@ -215,11 +223,15 @@ vector<DialogId> StoryViewers::get_actor_dialog_ids() const {
 }
 
 td_api::object_ptr<td_api::storyInteractions> StoryViewers::get_story_interactions_object(Td *td) const {
-  return td_api::make_object<td_api::storyInteractions>(
-      total_count_, total_forward_count_, total_reaction_count_,
-      transform(story_viewers_,
-                [td](const StoryViewer &story_viewer) { return story_viewer.get_story_interaction_object(td); }),
-      next_offset_);
+  vector<td_api::object_ptr<td_api::storyInteraction>> interactions;
+  for (const auto &story_viewer : story_viewers_) {
+    auto interaction = story_viewer.get_story_interaction_object(td);
+    if (interaction != nullptr) {
+      interactions.push_back(std::move(interaction));
+    }
+  }
+  return td_api::make_object<td_api::storyInteractions>(total_count_, total_forward_count_, total_reaction_count_,
+                                                        std::move(interactions), next_offset_);
 }
 
 StringBuilder &operator<<(StringBuilder &string_builder, const StoryViewers &viewers) {
