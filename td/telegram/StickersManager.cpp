@@ -3983,6 +3983,11 @@ void StickersManager::on_get_installed_sticker_sets(StickerType sticker_type,
   int32 constructor_id = stickers_ptr->get_id();
   if (constructor_id == telegram_api::messages_allStickersNotModified::ID) {
     LOG(INFO) << sticker_type << " stickers are not modified";
+    if (!are_installed_sticker_sets_loaded_[type]) {
+      // keep already known installed sticker sets
+      auto installed_sticker_set_ids = installed_sticker_set_ids_[type];
+      on_load_installed_sticker_sets_finished(sticker_type, std::move(installed_sticker_set_ids));
+    }
     return;
   }
   CHECK(constructor_id == telegram_api::messages_allStickers::ID);
@@ -7373,10 +7378,15 @@ void StickersManager::on_get_featured_sticker_sets(
   int32 constructor_id = sticker_sets_ptr->get_id();
   if (constructor_id == telegram_api::messages_featuredStickersNotModified::ID) {
     LOG(INFO) << "Trending sticker sets are not modified";
-    auto *stickers = static_cast<const telegram_api::messages_featuredStickersNotModified *>(sticker_sets_ptr.get());
-    if (offset >= 0 && generation == old_featured_sticker_set_generation_[type]) {
-      set_old_featured_sticker_set_count(sticker_type, stickers->count_);
-      fix_old_featured_sticker_set_count(sticker_type);
+    if (offset >= 0) {
+      if (generation == old_featured_sticker_set_generation_[type]) {
+        // there are no more old sticker sets
+        auto known_count = static_cast<int32>(old_featured_sticker_set_ids_[type].size());
+        set_old_featured_sticker_set_count(sticker_type, known_count);
+        on_load_old_featured_sticker_sets_finished(sticker_type, generation, {});
+      }
+    } else if (!are_featured_sticker_sets_loaded_[type]) {
+      on_load_featured_sticker_sets_finished(sticker_type, {}, are_featured_sticker_sets_premium_[type]);
     }
     send_update_featured_sticker_sets(sticker_type);
     return;
@@ -9015,6 +9025,9 @@ void StickersManager::on_get_recent_stickers(bool is_repair, bool is_attached,
       return on_get_recent_stickers_failed(true, is_attached, Status::Error(500, "Failed to reload recent stickers"));
     }
     LOG(INFO) << (is_attached ? "Attached r" : "R") << "ecent stickers are not modified";
+    if (!are_recent_stickers_loaded_[is_attached]) {
+      on_load_recent_stickers_finished(is_attached, {});
+    }
     return;
   }
   CHECK(constructor_id == telegram_api::messages_recentStickers::ID);
@@ -9411,6 +9424,9 @@ void StickersManager::on_get_favorite_stickers(
       return on_get_favorite_stickers_failed(true, Status::Error(500, "Failed to reload favorite stickers"));
     }
     LOG(INFO) << "Favorite stickers are not modified";
+    if (!are_favorite_stickers_loaded_) {
+      on_load_favorite_stickers_finished({});
+    }
     return;
   }
   CHECK(constructor_id == telegram_api::messages_favedStickers::ID);

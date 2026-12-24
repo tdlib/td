@@ -563,6 +563,9 @@ void AnimationsManager::on_get_saved_animations(
       return on_get_saved_animations_failed(true, Status::Error(500, "Failed to reload saved animations"));
     }
     LOG(INFO) << "Saved animations are not modified";
+    if (!are_saved_animations_loaded_) {
+      on_load_saved_animations_finished({});
+    }
     return;
   }
   CHECK(constructor_id == telegram_api::messages_savedGifs::ID);
