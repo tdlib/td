@@ -3619,6 +3619,7 @@ bool FileManager::delete_partial_remote_location(FileUploadId file_upload_id) {
   };
   if (node->remote_.is_full_alive) {
     LOG(INFO) << "Upload isn't needed for " << file_upload_id;
+    run_upload(node, vector<int>());
     return true;
   }
 
