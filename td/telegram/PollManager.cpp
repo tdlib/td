@@ -797,7 +797,10 @@ td_api::object_ptr<td_api::poll> PollManager::get_poll_object(PollId poll_id, co
       poll_option->is_being_chosen_ = td::contains(chosen_options, poll_option->id_);
       if (poll_option->is_chosen_ && !poll_option->is_being_chosen_) {
         voter_count_diff = -1;
-        poll_option->voter_count_--;
+        if (poll_option->voter_count_ > 0) {
+          // the number of voters can be unknown if poll results are hidden until the poll is closed
+          poll_option->voter_count_--;
+        }
         poll_option->is_chosen_ = false;
         remove_self(poll_option->recent_voter_ids_);
       }
