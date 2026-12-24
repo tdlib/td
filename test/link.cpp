@@ -1630,6 +1630,16 @@ TEST(Link, parse_internal_link_part3) {
       "22name--22--3A--22ton--5Faddr--22--7D--5D--7D-ret__none",
       ton_wallet_transfer(nullptr, 0));
 
+  const td::string ton_connect_startapp_link =
+      "t.me/sendgrams?startapp=tonconnect-v__2-id__123-r__--7B--22manifestUrl--22--3A--22https--3A--2F--2Fexample.com--"
+      "22--2C--22items--22--3A--5B--7B--22name--22--3A--22ton--5Faddr--22--7D--5D--7D-ret__none-trace--5Fid__1";
+  parse_internal_link(
+      ton_connect_startapp_link + "_",
+      ton_connect(2, "123", ton_connect_connect_request("https://example.com/", "", ""), "none", "", "1_"));
+  parse_internal_link(
+      ton_connect_startapp_link + "-",
+      ton_connect(2, "123", ton_connect_connect_request("https://example.com/", "", ""), "none", "", "1"));
+
   parse_internal_link("t.me/sendgrams?asdjlkass", ton_wallet_transfer(nullptr, 0));
   parse_internal_link("t.me/sendgrams", ton_wallet_transfer(nullptr, 0));
   parse_internal_link("t.me/sendgrams/", ton_wallet_transfer(nullptr, 0));

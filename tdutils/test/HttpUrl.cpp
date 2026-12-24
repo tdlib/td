@@ -68,6 +68,10 @@ TEST(HttpUrl, parse_url) {
   test_parse_url("example.com@.:1//", "Host is invalid");
   test_parse_url("exam%0gple.com", "Wrong percent-encoded symbol in URL host");
   test_parse_url("a%g0b@example.com", "Wrong percent-encoded symbol in URL userinfo");
+  test_parse_url("example.com%", "Wrong percent-encoded symbol in URL host");
+  test_parse_url("example.com%4", "Wrong percent-encoded symbol in URL host");
+  test_parse_url("a%@example.com", "Wrong percent-encoded symbol in URL userinfo");
+  test_parse_url("a%4@example.com", "Wrong percent-encoded symbol in URL userinfo");
 
   for (int c = 1; c <= 255; c++) {
     if (c == '%') {
