@@ -9560,14 +9560,16 @@ void UserManager::on_get_user_full(telegram_api::object_ptr<telegram_api::userFu
       first_saved_music_file_id = document.file_id;
     }
   }
+  bool is_first_saved_music_changed = user_full->first_saved_music_file_id != first_saved_music_file_id;
   on_update_user_full_first_saved_music_file_id(user_full, first_saved_music_file_id);
   if (!first_saved_music_file_id.is_valid()) {
     drop_user_saved_music(user_id, true, "on_get_user_full");
   } else {
     auto user_saved_music = user_saved_music_.get(user_id);
-    if (user_saved_music != nullptr && user_saved_music->offset == 0 &&
-        (user_saved_music->saved_music_file_ids.empty() ||
-         user_saved_music->saved_music_file_ids[0] != first_saved_music_file_id)) {
+    if (user_saved_music != nullptr &&
+        ((user_saved_music->offset == 0 && (user_saved_music->saved_music_file_ids.empty() ||
+                                            user_saved_music->saved_music_file_ids[0] != first_saved_music_file_id)) ||
+         (user_saved_music->offset > 0 && is_first_saved_music_changed))) {
       drop_user_saved_music(user_id, false, "on_get_user_full 2");
     }
   }
