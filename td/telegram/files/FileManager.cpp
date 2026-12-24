@@ -3630,20 +3630,25 @@ bool FileManager::delete_partial_remote_location(FileUploadId file_upload_id) {
     callback->on_upload_error(file_upload_id, Status::Error(200, "Canceled"));
   }
 
+  Status status;
   if (node->local_.type() != LocalFileLocation::Type::Full) {
     // TODO local location isn't actually required for upload
-    LOG(INFO) << "Need full local location to upload " << file_upload_id;
-    return false;
+    status = Status::Error(400, "File has no full local location");
+  } else {
+    status = check_local_location(node, false);
   }
-
-  auto status = check_local_location(node, false);
   if (status.is_error()) {
     LOG(INFO) << "Need full local location to upload " << file_upload_id << ": " << status;
-    return false;
+    run_generate(node);
   }
-
   run_upload(node, vector<int>());
-  return true;
+  if (status.is_error() && node->upload_id_ == 0 && node->generate_id_ == 0) {
+    // other uploads of the file can't be continued
+    for (auto file_id : vector<FileId>(node->file_ids_)) {
+      finish_uploads(file_id, Status::Error(400, "File not found"));
+    }
+  }
+  return status.is_ok();
 }
 
 void FileManager::delete_partial_remote_location_if_needed(FileUploadId file_upload_id, bool was_uploaded) {
