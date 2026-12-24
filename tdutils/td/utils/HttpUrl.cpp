@@ -151,13 +151,10 @@ Result<HttpUrl> parse_url(Slice url, HttpUrl::Protocol default_protocol) {
         continue;
       }
       if (c == '%') {
-        c = part[++i];
-        if (is_hex_digit(c)) {
-          c = part[++i];
-          if (is_hex_digit(c)) {
-            // percent encoded symbol as allowed by RFC 7230 and RFC 3986
-            continue;
-          }
+        if (i + 2 < part.size() && is_hex_digit(part[i + 1]) && is_hex_digit(part[i + 2])) {
+          // percent encoded symbol as allowed by RFC 7230 and RFC 3986
+          i += 2;
+          continue;
         }
         return Status::Error(PSLICE() << "Wrong percent-encoded symbol in URL " << name);
       }

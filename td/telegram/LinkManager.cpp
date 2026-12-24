@@ -257,10 +257,10 @@ static string get_ton_connect_query_from_startapp(Slice startapp) {
   }
   string connect_query = "?";
   for (size_t i = 11; i < startapp.size(); i++) {
-    if (startapp[i] == '_' && startapp[i + 1] == '_') {
+    if (startapp[i] == '_' && i + 1 < startapp.size() && startapp[i + 1] == '_') {
       i++;
       connect_query += '=';
-    } else if (startapp[i] == '-' && startapp[i + 1] == '-') {
+    } else if (startapp[i] == '-' && i + 1 < startapp.size() && startapp[i + 1] == '-') {
       i++;
       connect_query += '%';
     } else if (startapp[i] == '-') {
