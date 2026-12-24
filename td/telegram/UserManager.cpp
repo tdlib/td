@@ -6585,6 +6585,12 @@ bool UserManager::delete_my_profile_photo_from_cache(int64 profile_photo_id, boo
   bool need_reget_user = false;
   if (is_main_photo_deleted) {
     if (have_new_photo) {
+      if (user_full != nullptr && user_full->photo.id.get() == profile_photo_id) {
+        // update Photo in UserFull first, because do_update_user_photo drops photos, which differ from the new photo
+        LOG(INFO) << "Update full photo of " << user_id << " to " << user_photos->photos[0];
+        user_full->photo = user_photos->photos[0];
+        user_full->is_changed = true;
+      }
       do_update_user_photo(
           u, user_id,
           as_profile_photo(td_->file_manager_.get(), user_id, u->access_hash, user_photos->photos[0], false), false,
@@ -6595,30 +6601,8 @@ bool UserManager::delete_my_profile_photo_from_cache(int64 profile_photo_id, boo
     }
     update_user(u, user_id);
 
-    // update Photo in UserFull
+    // reload UserFull; unsuitable photos have already been dropped by do_update_user_photo
     if (user_full != nullptr) {
-      if (!user_full->fallback_photo.is_empty() && user_full->fallback_photo.id.get() == profile_photo_id) {
-        LOG(INFO) << "Drop full public photo of " << user_id;
-        user_full->fallback_photo = Photo();
-        user_full->is_changed = true;
-      } else if (have_new_photo) {
-        if (!user_full->photo.is_empty() && user_full->photo.id.get() == profile_photo_id &&
-            user_photos->photos[0] != user_full->photo) {
-          LOG(INFO) << "Update full photo of " << user_id << " to " << user_photos->photos[0];
-          user_full->photo = user_photos->photos[0];
-          user_full->is_changed = true;
-        }
-      } else {
-        // repair UserFull photo
-        if (!user_full->photo.is_empty()) {
-          user_full->photo = Photo();
-          user_full->is_changed = true;
-        }
-        if (!user_full->fallback_photo.is_empty()) {
-          user_full->fallback_photo = Photo();
-          user_full->is_changed = true;
-        }
-      }
       if (user_full->expires_at > 0.0) {
         user_full->expires_at = 0.0;
         user_full->need_save_to_database = true;
