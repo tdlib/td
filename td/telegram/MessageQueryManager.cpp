@@ -1484,7 +1484,9 @@ class GetDiscussionMessageQuery final : public Td::ResultHandler {
     expected_message_id_ = expected_message_id;
     CHECK(expected_dialog_id_.is_valid());
     auto input_peer = td_->dialog_manager_->get_input_peer(dialog_id, AccessRights::Read);
-    CHECK(input_peer != nullptr);
+    if (input_peer == nullptr) {
+      return on_error(Status::Error(400, "Can't access the chat"));
+    }
     send_query(G()->net_query_creator().create(
         telegram_api::messages_getDiscussionMessage(std::move(input_peer), message_id.get_server_message_id().get())));
   }

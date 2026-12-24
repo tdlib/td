@@ -28,6 +28,7 @@ Result<AffiliateType> AffiliateType::get_affiliate_type(Td *td, const td_api::ob
       if (!bot_data.can_be_edited) {
         return Status::Error(400, "The bot isn't owned");
       }
+      TRY_STATUS(td->user_manager_->get_input_user(user_id));
       return AffiliateType(DialogId(user_id));
     }
     case td_api::affiliateTypeChannel::ID: {

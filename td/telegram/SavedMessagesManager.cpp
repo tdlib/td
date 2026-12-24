@@ -2487,10 +2487,7 @@ void SavedMessagesManager::read_all_monoforum_topic_reactions(DialogId dialog_id
 
 void SavedMessagesManager::get_monoforum_topic_revenue(DialogId dialog_id, SavedMessagesTopicId saved_messages_topic_id,
                                                        Promise<td_api::object_ptr<td_api::starCount>> &&promise) {
-  auto *topic_list = get_topic_list(dialog_id);
-  if (topic_list == nullptr) {
-    return promise.set_error(400, "Topic not found");
-  }
+  TRY_RESULT_PROMISE(promise, topic_list, get_monoforum_topic_list(dialog_id));
   auto *topic = get_topic(topic_list, saved_messages_topic_id);
   if (topic == nullptr) {
     return promise.set_error(400, "Topic not found");
@@ -2505,10 +2502,7 @@ void SavedMessagesManager::get_monoforum_topic_revenue(DialogId dialog_id, Saved
 void SavedMessagesManager::toggle_monoforum_topic_nopaid_messages_exception(
     DialogId dialog_id, SavedMessagesTopicId saved_messages_topic_id, bool nopaid_messages_exception,
     bool refund_payments, Promise<Unit> &&promise) {
-  auto *topic_list = get_topic_list(dialog_id);
-  if (topic_list == nullptr) {
-    return promise.set_error(400, "Topic not found");
-  }
+  TRY_RESULT_PROMISE(promise, topic_list, get_monoforum_topic_list(dialog_id));
   auto *topic = get_topic(topic_list, saved_messages_topic_id);
   if (topic == nullptr) {
     return promise.set_error(400, "Topic not found");

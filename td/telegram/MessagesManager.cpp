@@ -786,14 +786,15 @@ class GetSearchResultCalendarQuery final : public Td::ResultHandler {
 
   void send(DialogId dialog_id, const MessageTopic &message_topic, MessageId from_message_id,
             MessageSearchFilter filter) {
-    auto input_peer = td_->dialog_manager_->get_input_peer(dialog_id, AccessRights::Read);
-    CHECK(input_peer != nullptr);
-
     dialog_id_ = dialog_id;
     message_topic_ = message_topic;
     from_message_id_ = from_message_id;
     filter_ = filter;
 
+    auto input_peer = td_->dialog_manager_->get_input_peer(dialog_id, AccessRights::Read);
+    if (input_peer == nullptr) {
+      return on_error(Status::Error(400, "Can't access the chat"));
+    }
     if (!message_topic.is_accessible(td_)) {
       return on_error(Status::Error(400, "Can't access the topic"));
     }
@@ -1236,7 +1237,9 @@ class SendInlineBotResultQuery final : public Td::ResultHandler {
     dialog_id_ = dialog_id;
 
     auto input_peer = td_->dialog_manager_->get_input_peer(dialog_id, AccessRights::Write);
-    CHECK(input_peer != nullptr);
+    if (input_peer == nullptr) {
+      return on_error(Status::Error(400, "Have no write access to the chat"));
+    }
     if (!message_topic.is_accessible(td_)) {
       return on_error(Status::Error(400, "Can't access the topic"));
     }
@@ -25353,11 +25356,13 @@ Result<const RequestedDialogType *> MessagesManager::get_message_requested_dialo
 
 void MessagesManager::process_suggested_post(MessageFullId message_full_id, bool is_rejected, int32 schedule_date,
                                              const string &comment, Promise<Unit> &&promise) {
-  const Message *m = get_message_force(message_full_id, "process_suggested_post");
+  auto dialog_id = message_full_id.get_dialog_id();
+  TRY_RESULT_PROMISE(promise, d, check_dialog_access(dialog_id, false, AccessRights::Read, "process_suggested_post"));
+
+  const Message *m = get_message_force(d, message_full_id.get_message_id(), "process_suggested_post");
   if (m == nullptr) {
     return promise.set_error(400, "Message not found");
   }
-  auto dialog_id = message_full_id.get_dialog_id();
   if (is_rejected ? !can_decline_message(dialog_id, m) : !can_approve_message(dialog_id, m)) {
     return promise.set_error(400, "Message can't be used in the method");
   }
