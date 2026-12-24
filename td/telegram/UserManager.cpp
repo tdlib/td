@@ -4864,7 +4864,7 @@ void UserManager::on_update_my_ton_wallet_card(unique_ptr<TonWalletCard> &&ton_w
 
 std::pair<int64, int64> UserManager::get_saved_music_document_id(FileId saved_music_file_id, bool from_server) const {
   auto file_view = td_->file_manager_->get_file_view(saved_music_file_id);
-  if (file_view.empty() || file_view.get_type() != FileType::Audio) {
+  if (file_view.empty()) {
     CHECK(!from_server);
     return {};
   }
@@ -4878,6 +4878,13 @@ std::pair<int64, int64> UserManager::get_saved_music_document_id(FileId saved_mu
   if (full_remote_location->is_web()) {
     if (from_server) {
       LOG(ERROR) << "Have a web saved music " << saved_music_file_id;
+    }
+    return {};
+  }
+  // the local file can have another type
+  if (full_remote_location->file_type_ != FileType::Audio) {
+    if (from_server) {
+      LOG(ERROR) << "Saved music " << saved_music_file_id << " has type " << full_remote_location->file_type_;
     }
     return {};
   }
@@ -7405,9 +7412,6 @@ Result<telegram_api::object_ptr<telegram_api::inputDocument>> UserManager::check
   if (file_view.empty()) {
     return Status::Error(400, "Unknown file identifier specified");
   }
-  if (file_view.get_type() != FileType::Audio) {
-    return Status::Error(400, "Invalid file identifier specified");
-  }
   file_id = file_view.get_main_file_id();
   if (!td_->audios_manager_->have_audio(file_id)) {
     return Status::Error(400, "Invalid file identifier specified");
@@ -7417,7 +7421,7 @@ Result<telegram_api::object_ptr<telegram_api::inputDocument>> UserManager::check
   if (main_remote_location == nullptr) {
     return Status::Error(400, "Invalid file identifier specified");
   }
-  if (main_remote_location->is_web()) {
+  if (main_remote_location->is_web() || main_remote_location->file_type_ != FileType::Audio) {
     return Status::Error(400, "Invalid file identifier specified");
   }
 
