@@ -177,7 +177,7 @@ class ForumTopicManager final : public Actor {
 
   static Status can_be_forum_topic_id(ForumTopicId forum_topic_id);
 
-  DialogTopics *add_dialog_topics(DialogId dialog_id);
+  DialogTopics *add_dialog_topics(DialogId dialog_id, const char *source);
 
   DialogTopics *get_dialog_topics(DialogId dialog_id);
 
