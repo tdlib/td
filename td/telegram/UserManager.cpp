@@ -6431,7 +6431,8 @@ void UserManager::on_set_profile_photo(UserId user_id, telegram_api::object_ptr<
   bool is_bot = is_user_bot(user_id);
   bool is_my = (user_id == get_my_id());
   if (is_my && !is_fallback) {
-    delete_my_profile_photo_from_cache(old_photo_id);
+    // the photo could be a suggested or a public photo, which isn't in the list of profile photos
+    delete_my_profile_photo_from_cache(old_photo_id, false);
   }
   bool have_user = false;
   for (const auto &user : photo->users_) {
@@ -6532,7 +6533,7 @@ void UserManager::add_set_profile_photo_to_cache(UserId user_id, Photo &&photo, 
   }
 }
 
-bool UserManager::delete_my_profile_photo_from_cache(int64 profile_photo_id) {
+bool UserManager::delete_my_profile_photo_from_cache(int64 profile_photo_id, bool was_in_list) {
   if (profile_photo_id == 0 || profile_photo_id == -2) {
     return false;
   }
@@ -6562,7 +6563,8 @@ bool UserManager::delete_my_profile_photo_from_cache(int64 profile_photo_id) {
         CHECK(user_photos->photos.empty());
         user_photos->offset = 0;
       }
-    } else if (user_photos->offset == 0 && static_cast<size_t>(user_photos->count) > user_photos->photos.size()) {
+    } else if (was_in_list && user_photos->offset == 0 &&
+               static_cast<size_t>(user_photos->count) > user_photos->photos.size()) {
       // failed to find photo to remove from cache, but offset doesn't need to be adjusted
       user_photos->count--;
     } else {
@@ -6666,7 +6668,7 @@ void UserManager::delete_profile_photo(int64 profile_photo_id, bool is_recursive
 }
 
 void UserManager::on_delete_profile_photo(int64 profile_photo_id, Promise<Unit> promise) {
-  bool need_reget_user = delete_my_profile_photo_from_cache(profile_photo_id);
+  bool need_reget_user = delete_my_profile_photo_from_cache(profile_photo_id, true);
   if (need_reget_user && !G()->close_flag()) {
     return reload_user(get_my_id(), std::move(promise), "on_delete_profile_photo");
   }

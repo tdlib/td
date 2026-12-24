@@ -1104,7 +1104,7 @@ class UserManager final : public Actor {
 
   void add_set_profile_photo_to_cache(UserId user_id, Photo &&photo, bool is_fallback);
 
-  bool delete_my_profile_photo_from_cache(int64 profile_photo_id);
+  bool delete_my_profile_photo_from_cache(int64 profile_photo_id, bool was_in_list);
 
   void toggle_username_is_active_impl(string &&username, bool is_active, Promise<Unit> &&promise);
 
