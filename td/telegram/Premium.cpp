@@ -196,16 +196,15 @@ Result<telegram_api::object_ptr<telegram_api::InputPeer>> get_boost_input_peer(T
   if (!td->dialog_manager_->have_dialog_force(dialog_id, "get_boost_input_peer")) {
     return Status::Error(400, "Chat to boost not found");
   }
-  if (dialog_id.get_type() != DialogType::Channel) {
+  if (dialog_id.get_type() != DialogType::Channel ||
+      td->chat_manager_->is_monoforum_channel(dialog_id.get_channel_id())) {
     return Status::Error(400, "Can't boost the chat");
   }
   if (!td->chat_manager_->get_channel_status(dialog_id.get_channel_id()).is_administrator()) {
     return Status::Error(400, "Not enough rights in the chat");
   }
   auto boost_input_peer = td->dialog_manager_->get_input_peer(dialog_id, AccessRights::Write);
-  if (boost_input_peer == nullptr) {
-    return Status::Error(400, "Have no write access to the chat");
-  }
+  CHECK(boost_input_peer != nullptr);
   return std::move(boost_input_peer);
 }
 

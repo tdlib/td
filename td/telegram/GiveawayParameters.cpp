@@ -29,12 +29,12 @@ Result<ChannelId> GiveawayParameters::get_boosted_channel_id(Td *td, DialogId di
     return Status::Error(400, "Can't boost the chat");
   }
   auto channel_id = dialog_id.get_channel_id();
+  if (td->chat_manager_->is_monoforum_channel(channel_id)) {
+    return Status::Error(400, "Can't boost the chat");
+  }
   auto status = td->chat_manager_->get_channel_status(channel_id);
   if (td->chat_manager_->is_broadcast_channel(channel_id) ? !status.can_post_messages() : !status.is_administrator()) {
     return Status::Error(400, "Not enough rights in the chat");
-  }
-  if (!td->dialog_manager_->have_input_peer(dialog_id, false, AccessRights::Write)) {
-    return Status::Error(400, "Have no write access to the chat");
   }
   return channel_id;
 }
