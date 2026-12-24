@@ -135,7 +135,7 @@ static size_t get_utf8_from_utf16_length(const jchar *p, jsize len) {
   for (jsize i = 0; i < len; i++) {
     uint32 cur = p[i];
     if ((cur & 0xF800) == 0xD800) {
-      if (i < len) {
+      if (i + 1 < len) {
         uint32 next = p[++i];
         if ((next & 0xFC00) == 0xDC00 && (cur & 0x400) == 0) {
           result += 4;
