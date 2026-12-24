@@ -203,7 +203,9 @@ Result<telegram_api::object_ptr<telegram_api::InputPeer>> get_boost_input_peer(T
     return Status::Error(400, "Not enough rights in the chat");
   }
   auto boost_input_peer = td->dialog_manager_->get_input_peer(dialog_id, AccessRights::Write);
-  CHECK(boost_input_peer != nullptr);
+  if (boost_input_peer == nullptr) {
+    return Status::Error(400, "Have no write access to the chat");
+  }
   return std::move(boost_input_peer);
 }
 
