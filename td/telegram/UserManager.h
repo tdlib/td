@@ -473,8 +473,10 @@ class UserManager final : public Actor {
   void get_user_profile_photos(UserId user_id, int32 offset, int32 limit,
                                Promise<td_api::object_ptr<td_api::chatPhotos>> &&promise);
 
+  int32 get_user_photos_generation(UserId user_id);
+
   void on_get_user_photos(UserId user_id, int32 offset, int32 limit, int32 total_count,
-                          vector<telegram_api::object_ptr<telegram_api::Photo>> photos);
+                          vector<telegram_api::object_ptr<telegram_api::Photo>> photos, bool is_outdated);
 
   void reload_user_profile_photo(UserId user_id, int64 photo_id, Promise<Unit> &&promise);
 
@@ -496,7 +498,7 @@ class UserManager final : public Actor {
                             Promise<td_api::object_ptr<td_api::audios>> &&promise);
 
   void on_get_user_saved_music(UserId user_id, int32 offset, int32 limit, int32 total_count,
-                               vector<telegram_api::object_ptr<telegram_api::Document>> documents);
+                               vector<telegram_api::object_ptr<telegram_api::Document>> documents, int32 generation);
 
   void reload_user_saved_music(UserId user_id, int64 document_id, int64 access_hash, Promise<Unit> &&promise);
 
@@ -876,6 +878,7 @@ class UserManager final : public Actor {
     vector<Photo> photos;
     int32 count = -1;
     int32 offset = -1;
+    int32 generation = 0;  // increased after each local change
   };
 
   struct PendingGetSavedMusicRequest {
@@ -889,6 +892,7 @@ class UserManager final : public Actor {
     vector<FileId> saved_music_file_ids;
     int32 count = -1;
     int32 offset = -1;
+    int32 generation = 0;  // increased after each local change
   };
 
   class UserLogEvent;

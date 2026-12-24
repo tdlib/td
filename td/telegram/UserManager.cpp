@@ -1500,6 +1500,7 @@ class GetUserPhotosQuery final : public Td::ResultHandler {
   UserId user_id_;
   int32 offset_;
   int32 limit_;
+  int32 generation_;
 
  public:
   explicit GetUserPhotosQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
@@ -1510,6 +1511,7 @@ class GetUserPhotosQuery final : public Td::ResultHandler {
     user_id_ = user_id;
     offset_ = offset;
     limit_ = limit;
+    generation_ = td_->user_manager_->get_user_photos_generation(user_id);
     send_query(G()->net_query_creator().create(
         telegram_api::photos_getUserPhotos(std::move(input_user), offset, photo_id, limit)));
   }
@@ -1523,19 +1525,23 @@ class GetUserPhotosQuery final : public Td::ResultHandler {
     auto ptr = result_ptr.move_as_ok();
 
     LOG(INFO) << "Receive result for GetUserPhotosQuery: " << to_string(ptr);
+    // must be checked before on_get_users, which can apply the actual profile photo
+    bool is_outdated = generation_ != td_->user_manager_->get_user_photos_generation(user_id_);
     int32 constructor_id = ptr->get_id();
     if (constructor_id == telegram_api::photos_photos::ID) {
       auto photos = move_tl_object_as<telegram_api::photos_photos>(ptr);
 
       td_->user_manager_->on_get_users(std::move(photos->users_), "GetUserPhotosQuery");
       auto photos_size = narrow_cast<int32>(photos->photos_.size());
-      td_->user_manager_->on_get_user_photos(user_id_, offset_, limit_, photos_size, std::move(photos->photos_));
+      td_->user_manager_->on_get_user_photos(user_id_, offset_, limit_, photos_size, std::move(photos->photos_),
+                                             is_outdated);
     } else {
       CHECK(constructor_id == telegram_api::photos_photosSlice::ID);
       auto photos = move_tl_object_as<telegram_api::photos_photosSlice>(ptr);
 
       td_->user_manager_->on_get_users(std::move(photos->users_), "GetUserPhotosQuery slice");
-      td_->user_manager_->on_get_user_photos(user_id_, offset_, limit_, photos->count_, std::move(photos->photos_));
+      td_->user_manager_->on_get_user_photos(user_id_, offset_, limit_, photos->count_, std::move(photos->photos_),
+                                             is_outdated);
     }
 
     promise_.set_value(Unit());
@@ -1645,15 +1651,18 @@ class GetUserSavedMusicQuery final : public Td::ResultHandler {
   UserId user_id_;
   int32 offset_;
   int32 limit_;
+  int32 generation_;
 
  public:
   explicit GetUserSavedMusicQuery(Promise<Unit> &&promise) : promise_(std::move(promise)) {
   }
 
-  void send(UserId user_id, telegram_api::object_ptr<telegram_api::InputUser> &&input_user, int32 offset, int32 limit) {
+  void send(UserId user_id, telegram_api::object_ptr<telegram_api::InputUser> &&input_user, int32 offset, int32 limit,
+            int32 generation) {
     user_id_ = user_id;
     offset_ = offset;
     limit_ = limit;
+    generation_ = generation;
     send_query(
         G()->net_query_creator().create(telegram_api::users_getSavedMusic(std::move(input_user), offset, limit, 0)));
   }
@@ -1672,7 +1681,7 @@ class GetUserSavedMusicQuery final : public Td::ResultHandler {
     }
     auto saved_music = telegram_api::move_object_as<telegram_api::users_savedMusic>(ptr);
     td_->user_manager_->on_get_user_saved_music(user_id_, offset_, limit_, saved_music->count_,
-                                                std::move(saved_music->documents_));
+                                                std::move(saved_music->documents_), generation_);
 
     promise_.set_value(Unit());
   }
@@ -6466,6 +6475,9 @@ void UserManager::add_set_profile_photo_to_cache(UserId user_id, Photo &&photo, 
 
   // update photo list
   auto user_photos = user_photos_.get(user_id);
+  if (user_photos != nullptr) {
+    user_photos->generation++;
+  }
   if (is_me && !is_fallback && user_photos != nullptr && user_photos->count != -1 && !photo.is_empty()) {
     if (user_photos->offset == 0) {
       if (user_photos->photos.empty() || user_photos->photos[0].id.get() != photo.id.get()) {
@@ -6549,6 +6561,9 @@ bool UserManager::delete_my_profile_photo_from_cache(int64 profile_photo_id, boo
 
   // update photo list
   auto user_photos = user_photos_.get(user_id);
+  if (user_photos != nullptr) {
+    user_photos->generation++;
+  }
   if (user_photos != nullptr && user_photos->count > 0) {
     auto old_size = user_photos->photos.size();
     if (td::remove_if(user_photos->photos,
@@ -7289,8 +7304,13 @@ UserManager::UserPhotos *UserManager::add_user_photos(UserId user_id) {
   return &user_photos_[user_id];
 }
 
+int32 UserManager::get_user_photos_generation(UserId user_id) {
+  auto user_photos = user_photos_.get(user_id);
+  return user_photos == nullptr ? 0 : user_photos->generation;
+}
+
 void UserManager::on_get_user_photos(UserId user_id, int32 offset, int32 limit, int32 total_count,
-                                     vector<telegram_api::object_ptr<telegram_api::Photo>> photos) {
+                                     vector<telegram_api::object_ptr<telegram_api::Photo>> photos, bool is_outdated) {
   auto photo_count = narrow_cast<int32>(photos.size());
   int32 min_total_count = (offset >= 0 && photo_count > 0 ? offset : 0) + photo_count;
   if (total_count < min_total_count) {
@@ -7327,6 +7347,12 @@ void UserManager::on_get_user_photos(UserId user_id, int32 offset, int32 limit, 
         register_user_photo(u, user_id, photo);
       }
     }
+    return;
+  }
+
+  if (is_outdated) {
+    // the photos were changed after the request was sent
+    LOG(INFO) << "Ignore outdated photos of " << user_id;
     return;
   }
 
@@ -7475,6 +7501,9 @@ void UserManager::on_add_saved_music(FileId file_id, FileId after_file_id, Promi
 
   auto user_id = get_my_id();
   auto user_saved_music = user_saved_music_.get(user_id);
+  if (user_saved_music != nullptr) {
+    user_saved_music->generation++;
+  }
   if (user_saved_music != nullptr && user_saved_music->count != -1 && user_saved_music->offset != -1) {
     bool is_full = user_saved_music->offset == 0 &&
                    static_cast<size_t>(user_saved_music->count) == user_saved_music->saved_music_file_ids.size();
@@ -7542,6 +7571,9 @@ void UserManager::on_remove_saved_music(FileId file_id, Promise<Unit> &&promise)
 
   auto user_id = get_my_id();
   auto user_saved_music = user_saved_music_.get(user_id);
+  if (user_saved_music != nullptr) {
+    user_saved_music->generation++;
+  }
   if (user_saved_music != nullptr && user_saved_music->count != -1 && user_saved_music->offset != -1) {
     if (td::remove(user_saved_music->saved_music_file_ids, file_id)) {
       user_saved_music->count--;
@@ -7646,7 +7678,8 @@ void UserManager::send_get_user_saved_music_query(UserId user_id, const UserSave
     send_closure(actor_id, &UserManager::finish_get_user_saved_music, user_id, std::move(result));
   });
   td_->create_handler<GetUserSavedMusicQuery>(std::move(query_promise))
-      ->send(user_id, get_input_user_force(user_id), offset, max(limit, MAX_GET_SAVED_MUSIC / 5));
+      ->send(user_id, get_input_user_force(user_id), offset, max(limit, MAX_GET_SAVED_MUSIC / 5),
+             user_saved_music->generation);
 }
 
 void UserManager::finish_get_user_saved_music(UserId user_id, Result<Unit> &&result) {
@@ -7741,7 +7774,8 @@ UserManager::UserSavedMusic *UserManager::add_user_saved_music(UserId user_id) {
 }
 
 void UserManager::on_get_user_saved_music(UserId user_id, int32 offset, int32 limit, int32 total_count,
-                                          vector<telegram_api::object_ptr<telegram_api::Document>> documents) {
+                                          vector<telegram_api::object_ptr<telegram_api::Document>> documents,
+                                          int32 generation) {
   auto saved_music_count = narrow_cast<int32>(documents.size());
   int32 min_total_count = (saved_music_count > 0 ? offset : 0) + saved_music_count;
   if (total_count < min_total_count) {
@@ -7758,6 +7792,11 @@ void UserManager::on_get_user_saved_music(UserId user_id, int32 offset, int32 li
   LOG(INFO) << "Receive " << saved_music_count << " saved music files of " << user_id << " out of " << total_count
             << " with offset " << offset << " and limit " << limit;
   UserSavedMusic *user_saved_music = add_user_saved_music(user_id);
+  if (user_saved_music->generation != generation) {
+    // the saved music was changed after the request was sent
+    LOG(INFO) << "Ignore outdated saved music of " << user_id;
+    return;
+  }
   user_saved_music->count = total_count;
   CHECK(pending_get_user_saved_music_requests_.count(user_id));
 
@@ -9529,10 +9568,7 @@ void UserManager::on_get_user_full(telegram_api::object_ptr<telegram_api::userFu
     if (user_saved_music != nullptr && user_saved_music->offset == 0 &&
         (user_saved_music->saved_music_file_ids.empty() ||
          user_saved_music->saved_music_file_ids[0] != first_saved_music_file_id)) {
-      LOG(INFO) << "Drop cache of saved music of " << user_id;
-      user_saved_music->saved_music_file_ids.clear();
-      user_saved_music->count = -1;
-      user_saved_music->offset = -1;
+      drop_user_saved_music(user_id, false, "on_get_user_full 2");
     }
   }
 
@@ -9755,6 +9791,7 @@ void UserManager::drop_user_full_photos(UserFull *user_full, UserId user_id, int
 void UserManager::drop_user_photos(UserId user_id, bool is_empty, const char *source) {
   auto user_photos = user_photos_.get(user_id);
   if (user_photos != nullptr) {
+    user_photos->generation++;
     int32 new_count = is_empty ? 0 : -1;
     if (user_photos->count == new_count) {
       CHECK(user_photos->photos.empty());
@@ -9771,6 +9808,7 @@ void UserManager::drop_user_photos(UserId user_id, bool is_empty, const char *so
 void UserManager::drop_user_saved_music(UserId user_id, bool is_empty, const char *source) {
   auto user_saved_music = user_saved_music_.get(user_id);
   if (user_saved_music != nullptr) {
+    user_saved_music->generation++;
     int32 new_count = is_empty ? 0 : -1;
     if (user_saved_music->count == new_count) {
       CHECK(user_saved_music->saved_music_file_ids.empty());
