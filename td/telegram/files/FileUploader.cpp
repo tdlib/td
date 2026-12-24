@@ -337,6 +337,9 @@ void FileUploader::update_resources(const ResourceState &other) {
 }
 
 void FileUploader::update_local_file_location(const LocalFileLocation &local) {
+  if (stop_flag_) {
+    return;
+  }
   auto r_prefix_info = on_update_local_location(local, parts_manager_.get_size_or_zero());
   if (r_prefix_info.is_error()) {
     return on_error(r_prefix_info.move_as_error());
