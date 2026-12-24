@@ -7531,14 +7531,13 @@ void UserManager::on_remove_saved_music(FileId file_id, Promise<Unit> &&promise)
   auto user_id = get_my_id();
   auto user_saved_music = user_saved_music_.get(user_id);
   if (user_saved_music != nullptr && user_saved_music->count != -1 && user_saved_music->offset != -1) {
-    auto is_deleted = td::remove(user_saved_music->saved_music_file_ids, file_id);
-    if (is_deleted || user_saved_music->offset == 0) {
-      if (user_saved_music->count > 0) {
-        user_saved_music->count--;
-        if (user_saved_music->offset > user_saved_music->count) {
-          user_saved_music->offset = user_saved_music->count;
-        }
-      }
+    if (td::remove(user_saved_music->saved_music_file_ids, file_id)) {
+      user_saved_music->count--;
+      CHECK(user_saved_music->count >= 0);
+    } else if (user_saved_music->offset == 0 &&
+               static_cast<size_t>(user_saved_music->count) > user_saved_music->saved_music_file_ids.size()) {
+      // can't find the removed saved music, but offset doesn't need to be adjusted
+      user_saved_music->count--;
     } else {
       // can't find the removed saved music; drop cache, because offset could have been changed
       drop_user_saved_music(user_id, false, "on_remove_saved_music");
