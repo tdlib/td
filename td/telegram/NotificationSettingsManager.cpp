@@ -1137,10 +1137,10 @@ void NotificationSettingsManager::add_saved_ringtone(td_api::object_ptr<td_api::
   }
   const auto *main_remote_location = file_view.get_main_remote_location();
   if (main_remote_location != nullptr && !file_view.is_encrypted()) {
-    CHECK(main_remote_location->is_document());
     if (main_remote_location->is_web()) {
       return promise.set_error(400, "Can't use web document as notification sound");
     }
+    CHECK(main_remote_location->is_document());
 
     FileId ringtone_file_id = file_view.get_main_file_id();
     if (file_type != FileType::Ringtone) {
