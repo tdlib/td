@@ -3911,6 +3911,13 @@ void FileManager::run_upload(FileNodePtr node, vector<int> bad_parts) {
     return;
   }
 
+  if (!file_view.has_full_local_location() && node->generate_id_ == 0) {
+    LOG(INFO) << "Have nothing to upload for file " << node->main_file_id_;
+    FileUploadManager::QueryId query_id = upload_queries_.create(UploadQuery{file_id, UploadQuery::Type::Upload});
+    node->upload_id_ = query_id;
+    return on_upload_error(query_id, Status::Error(400, "Can't upload file: have no valid file reference"));
+  }
+
   if (!node->remote_.partial && node->get_by_hash_) {
     LOG(INFO) << "Get file " << node->main_file_id_ << " by hash";
     FileUploadManager::QueryId query_id = upload_queries_.create(UploadQuery{file_id, UploadQuery::Type::UploadByHash});
