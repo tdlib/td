@@ -4628,7 +4628,8 @@ void StickersManager::on_find_stickers_by_query_success(
     case telegram_api::messages_foundStickersNotModified::ID: {
       auto it = found_stickers_[type].find(emoji);
       if (it == found_stickers_[type].end()) {
-        return on_find_stickers_fail(emoji, Status::Error(500, "Receive messages.foundStickerNotModified"));
+        return on_find_stickers_by_query_fail(sticker_type, emoji,
+                                              Status::Error(500, "Receive messages.foundStickerNotModified"));
       }
       auto &found_stickers = it->second;
       found_stickers.next_reload_time_ = Time::now() + found_stickers.cache_time_;
@@ -4658,7 +4659,8 @@ void StickersManager::on_find_stickers_by_query_fail(StickerType sticker_type, c
   auto type = static_cast<int32>(sticker_type);
   if (found_stickers_[type].count(emoji) != 0) {
     found_stickers_[type][emoji].cache_time_ = Random::fast(40, 80);
-    return on_find_stickers_success(emoji, telegram_api::make_object<telegram_api::messages_stickersNotModified>());
+    return on_find_stickers_by_query_success(
+        sticker_type, emoji, false, telegram_api::make_object<telegram_api::messages_foundStickersNotModified>());
   }
 
   on_search_stickers_failed(sticker_type, emoji, std::move(error));
