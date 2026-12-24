@@ -405,6 +405,11 @@ telegram_api::object_ptr<telegram_api::keyboardInlineButton> InlineKeyboardButto
       case Type::Buy:
         return telegram_api::make_object<telegram_api::inlineButtonTypeBuy>();
       case Type::UrlAuth: {
+        if (!user_manager->is_user_bot(user_manager->get_my_id())) {
+          // regular users can't send login buttons, and identifiers of received buttons aren't bot user identifiers
+          return telegram_api::make_object<telegram_api::inlineButtonTypeUrl>(data_);
+        }
+
         bool request_write_access = false;
         int64 bot_user_id = id_;
         if (bot_user_id >= 0) {
