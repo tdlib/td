@@ -521,6 +521,9 @@ Status PartsManager::init_common(const std::vector<int> &ready_parts) {
     bitmask_.set(i);
     auto part = get_part(i);
     ready_size_ += narrow_cast<int64>(part.size);
+    if (unknown_size_flag_) {
+      min_size_ = max(min_size_, part.offset + narrow_cast<int64>(part.size));
+    }
   }
 
   checked_prefix_size_ = get_ready_prefix_count() * narrow_cast<int64>(part_size_);
