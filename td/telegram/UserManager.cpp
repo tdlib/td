@@ -7476,19 +7476,35 @@ void UserManager::add_saved_music(FileId file_id, FileId after_file_id, Promise<
 
 void UserManager::on_add_saved_music(FileId file_id, FileId after_file_id, Promise<Unit> &&promise) {
   auto document_id = get_saved_music_document_id(file_id).first;
-  if (document_id != 0 && are_my_saved_music_ids_inited_ && my_saved_music_ids_.count(document_id) == 0) {
-    my_saved_music_ids_.insert(document_id);
-    save_my_saved_music_ids();
+  bool is_new = false;
+  bool is_old = false;
+  if (document_id != 0 && are_my_saved_music_ids_inited_) {
+    if (my_saved_music_ids_.insert(document_id).second) {
+      is_new = true;
+      save_my_saved_music_ids();
+    } else {
+      is_old = true;
+    }
   }
 
   auto user_id = get_my_id();
   auto user_saved_music = user_saved_music_.get(user_id);
   if (user_saved_music != nullptr && user_saved_music->count != -1 && user_saved_music->offset != -1) {
-    auto is_deleted = td::remove(user_saved_music->saved_music_file_ids, file_id);
-    if (!is_deleted) {
-      user_saved_music->count++;
+    bool is_full = user_saved_music->offset == 0 &&
+                   static_cast<size_t>(user_saved_music->count) == user_saved_music->saved_music_file_ids.size();
+    bool need_drop = false;
+    if (!td::remove(user_saved_music->saved_music_file_ids, file_id)) {
+      if (is_new || is_full) {
+        user_saved_music->count++;
+      } else if (!is_old || user_saved_music->offset > 0) {
+        // can't find the previous position of the saved music
+        need_drop = true;
+      }
     }
-    if (!after_file_id.is_valid()) {
+    if (need_drop) {
+      // drop cache, because count and offset could have been changed
+      drop_user_saved_music(user_id, false, "on_add_saved_music");
+    } else if (!after_file_id.is_valid()) {
       if (user_saved_music->offset > 0) {
         user_saved_music->offset++;
       } else {
@@ -7533,7 +7549,8 @@ void UserManager::remove_saved_music(FileId file_id, Promise<Unit> &&promise) {
 
 void UserManager::on_remove_saved_music(FileId file_id, Promise<Unit> &&promise) {
   auto document_id = get_saved_music_document_id(file_id).first;
-  if (my_saved_music_ids_.erase(document_id) > 0) {
+  auto is_erased = my_saved_music_ids_.erase(document_id) > 0;
+  if (is_erased) {
     save_my_saved_music_ids();
   }
 
@@ -7543,12 +7560,12 @@ void UserManager::on_remove_saved_music(FileId file_id, Promise<Unit> &&promise)
     if (td::remove(user_saved_music->saved_music_file_ids, file_id)) {
       user_saved_music->count--;
       CHECK(user_saved_music->count >= 0);
-    } else if (user_saved_music->offset == 0 &&
+    } else if (is_erased && user_saved_music->offset == 0 &&
                static_cast<size_t>(user_saved_music->count) > user_saved_music->saved_music_file_ids.size()) {
-      // can't find the removed saved music, but offset doesn't need to be adjusted
+      // the removed saved music was after the known saved music
       user_saved_music->count--;
     } else {
-      // can't find the removed saved music; drop cache, because offset could have been changed
+      // can't find the removed saved music; drop cache, because count and offset could have been changed
       drop_user_saved_music(user_id, false, "on_remove_saved_music");
     }
   }
