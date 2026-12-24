@@ -6706,6 +6706,13 @@ Result<string> MessagesManager::get_login_button_url(MessageFullId message_full_
 
   if (rich_message != nullptr) {
     const auto *url = rich_message->get_login_button_url(button_id);
+    if (url == nullptr && !rich_message->is_full()) {
+      const auto *full_rich_message =
+          td_->message_query_manager_->get_cached_full_rich_message(message_full_id, m->edit_date);
+      if (full_rich_message != nullptr) {
+        url = full_rich_message->get_login_button_url(button_id);
+      }
+    }
     if (url != nullptr) {
       return *url;
     }
