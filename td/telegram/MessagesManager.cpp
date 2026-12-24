@@ -5818,6 +5818,7 @@ void MessagesManager::on_message_edited(MessageFullId message_full_id, int32 pts
   Message *m = get_message(d, message_full_id.get_message_id());
   CHECK(m != nullptr);
   m->last_edit_pts = pts;
+  td_->message_query_manager_->delete_cached_full_rich_message(message_full_id);
   d->last_edited_message_id = m->message_id;
   if (td_->auth_manager_->is_bot()) {
     send_update_message_edited(dialog_id, m);
@@ -13769,6 +13770,7 @@ void MessagesManager::on_message_deleted(Dialog *d, Message *m, bool is_permanen
   ttl_period_unregister_message(d->dialog_id, m);
   delete_bot_command_message_id(d->dialog_id, m->message_id);
   unregister_message_content(td_, m->content.get(), {d->dialog_id, m->message_id}, "on_message_deleted");
+  td_->message_query_manager_->delete_cached_full_rich_message({d->dialog_id, m->message_id});
   unregister_message_reply(d->dialog_id, m);
   if (m->notification_id.is_valid()) {
     delete_notification_id_to_message_id_correspondence(d->notification_info.get(), m->notification_id, m->message_id);
@@ -15407,6 +15409,10 @@ void MessagesManager::get_full_rich_message(MessageFullId message_full_id,
   }
   if (m->ephemeral_message != nullptr || m->content->get_type() != MessageContentType::RichText) {
     return promise.set_error(400, "Invalid message specified");
+  }
+  const auto *rich_message = td_->message_query_manager_->get_cached_full_rich_message(message_full_id, m->edit_date);
+  if (rich_message != nullptr) {
+    return promise.set_value(rich_message->get_rich_message_object(td_, true));
   }
   td_->message_query_manager_->get_full_rich_message(message_full_id, std::move(promise));
 }
@@ -32953,6 +32959,7 @@ bool MessagesManager::update_message_content(DialogId dialog_id, Message *old_me
     if (is_message_in_dialog && !update_edited_content) {
       reregister_message_content(td_, old_content.get(), new_content.get(), {dialog_id, old_message->message_id},
                                  old_message->date, "update_message_content");
+      td_->message_query_manager_->delete_cached_full_rich_message({dialog_id, old_message->message_id});
     }
     old_content = std::move(new_content);
     old_message->last_edit_pts = 0;

@@ -80,6 +80,10 @@ class MessageQueryManager final : public Actor {
 
   void reload_full_rich_message(MessageFullId message_full_id, Promise<Unit> &&promise);
 
+  const RichMessage *get_cached_full_rich_message(MessageFullId message_full_id, int32 edit_date) const;
+
+  void delete_cached_full_rich_message(MessageFullId message_full_id);
+
   FileSourceId get_rich_message_file_source_id(MessageFullId message_full_id);
 
   void upload_message_covers(BusinessConnectionId business_connection_id, DialogId dialog_id,
@@ -396,6 +400,8 @@ class MessageQueryManager final : public Actor {
   class UnpinAllDialogMessagesOnServerLogEvent;
   class UnpinAllTopicMessagesOnServerLogEvent;
 
+  class GetRichMessageQuery;
+
   class UploadCoverCallback;
   class UploadMediaCallback;
   class UploadThumbnailCallback;
@@ -407,6 +413,8 @@ class MessageQueryManager final : public Actor {
   static constexpr int32 MAX_DATABASE_MESSAGE_DELETION_BATCH_SIZE = 100;
 
   static constexpr int32 MAX_TIME_IN_VIEW_MS = 1000000000;
+
+  struct FullRichMessage;
 
   // deletion of messages sent by sender_dialog_id_ or of all messages if sender_dialog_id_ is invalid
   struct DatabaseMessageDeletionKey {
@@ -486,7 +494,7 @@ class MessageQueryManager final : public Actor {
   void on_get_affected_history(DialogId dialog_id, AffectedHistoryQuery query, bool get_affected_messages,
                                AffectedHistory affected_history, Promise<Unit> &&promise);
 
-  void on_get_full_rich_message(MessageFullId message_full_id, Result<RichMessage> &&r_rich_message);
+  void on_get_full_rich_message(MessageFullId message_full_id, Result<FullRichMessage> &&r_rich_message);
 
   void on_upload_cover(FileUploadId file_upload_id, telegram_api::object_ptr<telegram_api::InputFile> input_file);
 
@@ -687,6 +695,7 @@ class MessageQueryManager final : public Actor {
 
   FlatHashMap<MessageFullId, vector<Promise<td_api::object_ptr<td_api::richMessage>>>, MessageFullIdHash>
       get_full_rich_message_queries_;
+  FlatHashMap<MessageFullId, unique_ptr<FullRichMessage>, MessageFullIdHash> full_rich_messages_;
   FlatHashMap<MessageFullId, vector<FileId>, MessageFullIdHash> rich_message_file_ids_;
 
   WaitFreeHashMap<MessageFullId, FileSourceId, MessageFullIdHash> rich_message_full_id_to_file_source_id_;

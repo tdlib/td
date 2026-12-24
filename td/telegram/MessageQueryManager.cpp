@@ -89,13 +89,18 @@
 
 namespace td {
 
-class GetRichMessageQuery final : public Td::ResultHandler {
-  Promise<RichMessage> promise_;
+struct MessageQueryManager::FullRichMessage {
+  RichMessage message_;
+  int32 edit_date_ = 0;
+};
+
+class MessageQueryManager::GetRichMessageQuery final : public Td::ResultHandler {
+  Promise<FullRichMessage> promise_;
   DialogId dialog_id_;
   MessageId message_id_;
 
  public:
-  explicit GetRichMessageQuery(Promise<RichMessage> &&promise) : promise_(std::move(promise)) {
+  explicit GetRichMessageQuery(Promise<FullRichMessage> &&promise) : promise_(std::move(promise)) {
   }
 
   void send(MessageFullId message_full_id) {
@@ -121,11 +126,14 @@ class GetRichMessageQuery final : public Td::ResultHandler {
     if (info.messages.size() != 1u || info.messages[0]->get_id() != telegram_api::message::ID) {
       return promise_.set_error(500, "Receive invalid response");
     }
-    auto rich_message = std::move(static_cast<telegram_api::message *>(info.messages[0].get())->rich_message_);
-    if (rich_message == nullptr) {
+    auto message = telegram_api::move_object_as<telegram_api::message>(info.messages[0]);
+    if (message->rich_message_ == nullptr) {
       return promise_.set_error(500, "Receive invalid response");
     }
-    promise_.set_value(RichMessage(td_, std::move(rich_message), dialog_id_));
+    FullRichMessage result;
+    result.message_ = RichMessage(td_, std::move(message->rich_message_), dialog_id_);
+    result.edit_date_ = message->edit_date_;
+    promise_.set_value(std::move(result));
   }
 
   void on_error(Status status) final {
@@ -2676,14 +2684,14 @@ void MessageQueryManager::get_full_rich_message(MessageFullId message_full_id,
     return;
   }
   auto query_promise = PromiseCreator::lambda([actor_id = actor_id(this),
-                                               message_full_id](Result<RichMessage> r_rich_message) {
+                                               message_full_id](Result<FullRichMessage> r_rich_message) {
     send_closure(actor_id, &MessageQueryManager::on_get_full_rich_message, message_full_id, std::move(r_rich_message));
   });
   td_->create_handler<GetRichMessageQuery>(std::move(query_promise))->send(message_full_id);
 }
 
 void MessageQueryManager::on_get_full_rich_message(MessageFullId message_full_id,
-                                                   Result<RichMessage> &&r_rich_message) {
+                                                   Result<FullRichMessage> &&r_rich_message) {
   auto it = get_full_rich_message_queries_.find(message_full_id);
   CHECK(it != get_full_rich_message_queries_.end());
   auto promises = std::move(it->second);
@@ -2692,7 +2700,8 @@ void MessageQueryManager::on_get_full_rich_message(MessageFullId message_full_id
   if (r_rich_message.is_error()) {
     return fail_promises(promises, r_rich_message.move_as_error());
   }
-  auto rich_message = r_rich_message.move_as_ok();
+  auto full_rich_message = td::make_unique<FullRichMessage>(r_rich_message.move_as_ok());
+  const auto &rich_message = full_rich_message->message_;
   auto file_source_id = get_rich_message_file_source_id(message_full_id);
   if (file_source_id.is_valid()) {
     vector<FileId> file_ids;
@@ -2708,6 +2717,11 @@ void MessageQueryManager::on_get_full_rich_message(MessageFullId message_full_id
   for (auto &promise : promises) {
     promise.set_value(rich_message.get_rich_message_object(td_, true));
   }
+
+  if (td_->messages_manager_->have_message_force(message_full_id, "on_get_full_rich_message")) {
+    // the rich message will be deleted from the cache together with the message
+    full_rich_messages_[message_full_id] = std::move(full_rich_message);
+  }
 }
 
 void MessageQueryManager::reload_full_rich_message(MessageFullId message_full_id, Promise<Unit> &&promise) {
@@ -2720,6 +2734,19 @@ void MessageQueryManager::reload_full_rich_message(MessageFullId message_full_id
           promise.set_value(Unit());
         }
       }));
+}
+
+const RichMessage *MessageQueryManager::get_cached_full_rich_message(MessageFullId message_full_id,
+                                                                     int32 edit_date) const {
+  auto it = full_rich_messages_.find(message_full_id);
+  if (it == full_rich_messages_.end() || it->second->edit_date_ < edit_date) {
+    return nullptr;
+  }
+  return &it->second->message_;
+}
+
+void MessageQueryManager::delete_cached_full_rich_message(MessageFullId message_full_id) {
+  full_rich_messages_.erase(message_full_id);
 }
 
 FileSourceId MessageQueryManager::get_rich_message_file_source_id(MessageFullId message_full_id) {
