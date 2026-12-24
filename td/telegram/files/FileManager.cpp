@@ -5497,6 +5497,11 @@ void FileManager::hangup() {
       }
     }
   }
+  while (!file_upload_requests_.empty()) {
+    // finish uploads, which wait for another upload of the same file
+    auto file_id = file_upload_requests_.begin()->first;
+    finish_uploads(file_id, Global::request_aborted_error());
+  }
   is_closed_ = true;
   stop();
 }
