@@ -599,6 +599,7 @@ void SetSecureValue::on_result(NetQueryPtr query) {
       state_ = State::WaitSecret;
       send_closure(G()->password_manager(), &PasswordManager::drop_cached_secret);
       load_secret();
+      start_upload_all();
       return loop();
     }
     if (r_result.error().message() == "SECURE_SECRET_INVALID") {
