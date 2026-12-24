@@ -839,6 +839,13 @@ bool RichText::is_hashtag() const {
   return type_ == Type::Hashtag;
 }
 
+const string *RichText::get_login_button_url(int64 button_id) const {
+  if (button_ == nullptr) {
+    return nullptr;
+  }
+  return button_->get_login_url(button_id);
+}
+
 RichText RichText::clone(CloneWebPageBlockContext &context, bool skip_texts) const {
   RichText result;
   result.type_ = type_;

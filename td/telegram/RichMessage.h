@@ -91,6 +91,8 @@ class RichMessage {
 
   int32 get_index_mask() const;
 
+  const string *get_login_button_url(int64 button_id) const;
+
   telegram_api::object_ptr<telegram_api::InputRichMessage> get_input_rich_message(
       const Td *td, bool with_input_media = false,
       vector<telegram_api::object_ptr<telegram_api::InputMedia>> input_media = {}) const;

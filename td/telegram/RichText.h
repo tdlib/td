@@ -126,6 +126,8 @@ class RichText {
 
   bool is_hashtag() const;
 
+  const string *get_login_button_url(int64 button_id) const;
+
   RichText clone(CloneWebPageBlockContext &context, bool skip_texts = false) const;
 
   telegram_api::object_ptr<telegram_api::RichText> get_input_rich_text(GetInputPageBlockContext &context) const;

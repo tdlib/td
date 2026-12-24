@@ -217,6 +217,10 @@ int32 RichMessage::get_index_mask() const {
   return get_web_page_blocks_index_mask(blocks_);
 }
 
+const string *RichMessage::get_login_button_url(int64 button_id) const {
+  return get_web_page_blocks_login_button_url(blocks_, button_id);
+}
+
 vector<telegram_api::object_ptr<telegram_api::InputRichFile>> RichMessage::get_input_rich_files(
     const Td *td, bool with_input_media, vector<telegram_api::object_ptr<telegram_api::InputMedia>> input_media) const {
   vector<telegram_api::object_ptr<telegram_api::InputRichFile>> input_rich_files;

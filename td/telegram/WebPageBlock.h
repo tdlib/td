@@ -175,6 +175,9 @@ class WebPageBlock {
 
   virtual int32 get_index_mask() const = 0;
 
+  // must be overridden by blocks with nested blocks, which can contain button rows
+  virtual const string *get_login_button_url(int64 button_id) const;
+
   virtual unique_ptr<WebPageBlock> clone(CloneContext &context) const = 0;
 
   virtual telegram_api::object_ptr<telegram_api::PageBlock> get_input_page_block(InputContext &context) const = 0;
@@ -206,6 +209,9 @@ Result<vector<unique_ptr<WebPageBlock>>> get_web_page_blocks(
     Td *td, DialogId dialog_id, vector<td_api::object_ptr<td_api::InputPageBlock>> input_page_blocks);
 
 int32 get_web_page_blocks_index_mask(const vector<unique_ptr<WebPageBlock>> &page_blocks);
+
+const string *get_web_page_blocks_login_button_url(const vector<unique_ptr<WebPageBlock>> &page_blocks,
+                                                   int64 button_id);
 
 vector<unique_ptr<WebPageBlock>> clone_web_page_blocks(const vector<unique_ptr<WebPageBlock>> &page_blocks,
                                                        CloneWebPageBlockContext &context);
