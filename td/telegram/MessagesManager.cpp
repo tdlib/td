@@ -6688,8 +6688,9 @@ Result<string> MessagesManager::get_login_button_url(MessageFullId message_full_
   if (m == nullptr) {
     return Status::Error(400, "Message not found");
   }
-  if (m->reply_markup == nullptr) {
-    return Status::Error(400, "Message has no inline keyboard");
+  const auto *rich_message = get_message_content_rich_message(m->content.get());
+  if (m->reply_markup == nullptr && rich_message == nullptr) {
+    return Status::Error(400, "Message has no inline buttons");
   }
   if (m->message_id.is_scheduled()) {
     return Status::Error(400, "Can't use login buttons from scheduled messages");
@@ -6702,9 +6703,17 @@ Result<string> MessagesManager::get_login_button_url(MessageFullId message_full_
     return Status::Error(400, "Invalid button identifier specified");
   }
 
-  const auto *url = m->reply_markup->get_login_button_url(button_id);
-  if (url != nullptr) {
-    return *url;
+  if (rich_message != nullptr) {
+    const auto *url = rich_message->get_login_button_url(button_id);
+    if (url != nullptr) {
+      return *url;
+    }
+  }
+  if (m->reply_markup != nullptr) {
+    const auto *url = m->reply_markup->get_login_button_url(button_id);
+    if (url != nullptr) {
+      return *url;
+    }
   }
   return Status::Error(400, "Button not found");
 }
