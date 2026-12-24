@@ -425,8 +425,7 @@ telegram_api::object_ptr<telegram_api::keyboardInlineButton> InlineKeyboardButto
             0, request_write_access, forward_text_, data_, std::move(input_user));
       }
       case Type::CallbackWithPassword:
-        UNREACHABLE();
-        break;
+        return telegram_api::make_object<telegram_api::inlineButtonTypeCallback>(0, true, BufferSlice(data_));
       case Type::User: {
         auto r_input_user = user_manager->get_input_user(user_id_);
         if (r_input_user.is_error()) {
