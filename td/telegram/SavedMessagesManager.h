@@ -344,6 +344,11 @@ class SavedMessagesManager final : public Actor {
 
   Result<TopicList *> get_monoforum_topic_list(DialogId dialog_id);
 
+  // returns the topic list even if the current user has no access to it anymore
+  TopicList *find_topic_list(DialogId dialog_id);
+
+  const TopicList *find_topic_list(DialogId dialog_id) const;
+
   TopicList *get_topic_list(DialogId dialog_id);
 
   const TopicList *get_topic_list(DialogId dialog_id) const;

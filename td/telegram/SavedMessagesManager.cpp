@@ -588,7 +588,7 @@ int64 SavedMessagesManager::get_saved_messages_topic_id_object(DialogId dialog_i
 
 bool SavedMessagesManager::is_last_topic_message(DialogId dialog_id, SavedMessagesTopicId saved_messages_topic_id,
                                                  MessageId message_id) const {
-  auto *topic_list = get_topic_list(dialog_id);
+  auto *topic_list = find_topic_list(dialog_id);
   if (topic_list == nullptr) {
     return false;
   }
@@ -880,19 +880,25 @@ void SavedMessagesManager::on_topic_message_deleted(DialogId dialog_id, SavedMes
 
   LOG(INFO) << "Delete " << message_id << " from " << saved_messages_topic_id << " of " << dialog_id << " from "
             << source;
-  auto *topic_list = get_topic_list(dialog_id);
-  CHECK(topic_list != nullptr);
+  auto *topic_list = find_topic_list(dialog_id);
+  if (topic_list == nullptr) {
+    return;
+  }
   auto *topic = get_topic(topic_list, saved_messages_topic_id);
-  CHECK(topic != nullptr);
+  if (topic == nullptr) {
+    return;
+  }
+  auto it = topic->ordered_messages_.get_const_iterator(message_id);
+  if (*it == nullptr || (*it)->get_message_id() != message_id) {
+    // the message was added when the current user had no access to the topic list
+    return;
+  }
 
   if (message_id == topic->last_message_id_) {
     CHECK(!only_from_memory);
 
     MessageId new_last_message_id;
     int32 new_last_message_date;
-    auto it = topic->ordered_messages_.get_const_iterator(message_id);
-    CHECK(*it != nullptr);
-    CHECK((*it)->get_message_id() == message_id);
     --it;
     if (*it != nullptr) {
       new_last_message_id = (*it)->get_message_id();
@@ -938,7 +944,7 @@ void SavedMessagesManager::on_all_dialog_messages_deleted(DialogId dialog_id) {
     return;
   }
 
-  auto *topic_list = get_topic_list(dialog_id);
+  auto *topic_list = find_topic_list(dialog_id);
   if (topic_list == nullptr) {
     return;
   }
@@ -1406,22 +1412,34 @@ Result<SavedMessagesManager::TopicList *> SavedMessagesManager::get_monoforum_to
   return add_topic_list(dialog_id);
 }
 
-SavedMessagesManager::TopicList *SavedMessagesManager::get_topic_list(DialogId dialog_id) {
-  return const_cast<TopicList *>(const_cast<const SavedMessagesManager *>(this)->get_topic_list(dialog_id));
+SavedMessagesManager::TopicList *SavedMessagesManager::find_topic_list(DialogId dialog_id) {
+  return const_cast<TopicList *>(const_cast<const SavedMessagesManager *>(this)->find_topic_list(dialog_id));
 }
 
-const SavedMessagesManager::TopicList *SavedMessagesManager::get_topic_list(DialogId dialog_id) const {
+const SavedMessagesManager::TopicList *SavedMessagesManager::find_topic_list(DialogId dialog_id) const {
   if (dialog_id == DialogId() || dialog_id == td_->dialog_manager_->get_my_dialog_id()) {
     return &topic_list_;
-  }
-  if (!td_->dialog_manager_->is_admined_monoforum_channel(dialog_id)) {
-    return nullptr;
   }
   auto it = monoforum_topic_lists_.find(dialog_id);
   if (it == monoforum_topic_lists_.end()) {
     return nullptr;
   }
   return it->second.get();
+}
+
+SavedMessagesManager::TopicList *SavedMessagesManager::get_topic_list(DialogId dialog_id) {
+  return const_cast<TopicList *>(const_cast<const SavedMessagesManager *>(this)->get_topic_list(dialog_id));
+}
+
+const SavedMessagesManager::TopicList *SavedMessagesManager::get_topic_list(DialogId dialog_id) const {
+  auto *topic_list = find_topic_list(dialog_id);
+  if (topic_list == nullptr || topic_list == &topic_list_) {
+    return topic_list;
+  }
+  if (!td_->dialog_manager_->is_admined_monoforum_channel(dialog_id)) {
+    return nullptr;
+  }
+  return topic_list;
 }
 
 SavedMessagesManager::TopicList *SavedMessagesManager::add_topic_list(DialogId dialog_id) {
