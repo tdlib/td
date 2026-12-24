@@ -472,6 +472,9 @@ void FileDownloader::hangup_shared() {
 }
 
 void FileDownloader::update_downloaded_part(int64 offset, int64 limit, int64 max_resource_limit) {
+  if (stop_flag_) {
+    return;
+  }
   if (parts_manager_.get_streaming_offset() != offset) {
     auto begin_part_id = parts_manager_.set_streaming_offset(offset, limit);
     auto new_end_part_id = limit <= 0 ? parts_manager_.get_part_count()
