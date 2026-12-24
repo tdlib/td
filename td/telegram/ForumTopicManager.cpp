@@ -1225,6 +1225,9 @@ ForumTopicId ForumTopicManager::on_get_forum_topic_impl(DialogId dialog_id,
     case telegram_api::forumTopic::ID: {
       auto forum_topic_info = td::make_unique<ForumTopicInfo>(td_, forum_topic, dialog_id);
       auto forum_topic_id = forum_topic_info->get_forum_topic_id();
+      if (can_be_forum_topic_id(forum_topic_id).is_error()) {
+        return ForumTopicId();
+      }
       Topic *topic = add_topic(dialog_id, forum_topic_id);
       if (topic == nullptr) {
         return ForumTopicId();
