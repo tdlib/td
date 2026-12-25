@@ -4208,8 +4208,12 @@ Result<FileId> FileManager::check_input_file_id(FileType type, Result<FileId> re
   FileType real_type = main_remote_location != nullptr ? main_remote_location->file_type_ : file_view.get_type();
   LOG(INFO) << "Checking file " << file_id << " of type " << type << "/" << real_type;
   if (!is_encrypted && !is_secure) {
-    if (real_type != type && !(real_type == FileType::Temp && file_view.has_url()) &&
-        !(is_document_file_type(real_type) && is_document_file_type(type)) &&
+    if (real_type == FileType::Temp && type != FileType::Temp && file_view.has_url()) {
+      // use a separate file by URL for each file type
+      return check_input_file_id(type, register_url(*file_view.get_url(), type, DialogId()), is_encrypted, allow_zero,
+                                 is_secure);
+    }
+    if (real_type != type && !(is_document_file_type(real_type) && is_document_file_type(type)) &&
         !(is_background_type(real_type) && is_background_type(type)) &&
         !(file_view.is_encrypted() && type == FileType::Ringtone) &&
         !(real_type == FileType::PhotoStory && type == FileType::Photo) &&
