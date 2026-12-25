@@ -1083,6 +1083,16 @@ void ConfigManager::on_result(NetQueryPtr net_query) {
     auto unit_promises = std::move(reload_app_config_queries_);
     reload_app_config_queries_.clear();
     CHECK(!promises.empty() || !unit_promises.empty());
+    auto auth_manager = G()->td().get_actor_unsafe()->auth_manager_.get();
+    if (auth_manager != nullptr && auth_manager->is_bot()) {
+      // the request was sent before the bot logged in
+      for (auto &promise : promises) {
+        promise.set_value(nullptr);
+      }
+      set_promises(unit_promises);
+      return;
+    }
+
     auto result_ptr = fetch_result<telegram_api::help_getAppConfig>(std::move(net_query));
     if (result_ptr.is_error()) {
       fail_promises(promises, result_ptr.error().clone());
