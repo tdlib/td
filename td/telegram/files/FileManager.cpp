@@ -4204,7 +4204,8 @@ Result<FileId> FileManager::check_input_file_id(FileType type, Result<FileId> re
     return Status::Error(400, "File not found");
   }
   auto file_view = FileView(file_node);
-  FileType real_type = file_view.get_type();
+  const auto *main_remote_location = file_view.get_main_remote_location();
+  FileType real_type = main_remote_location != nullptr ? main_remote_location->file_type_ : file_view.get_type();
   LOG(INFO) << "Checking file " << file_id << " of type " << type << "/" << real_type;
   if (!is_encrypted && !is_secure) {
     if (real_type != type && !(real_type == FileType::Temp && file_view.has_url()) &&
