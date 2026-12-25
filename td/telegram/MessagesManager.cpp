@@ -30593,6 +30593,9 @@ void MessagesManager::pin_dialog_message(BusinessConnectionId business_connectio
   if (as_business) {
     TRY_STATUS_PROMISE(promise,
                        td_->business_connection_manager_->check_business_connection(business_connection_id, dialog_id));
+    if (!message_id.is_server()) {
+      return promise.set_error(400, "Invalid message identifier specified");
+    }
   } else {
     TRY_RESULT_PROMISE(promise, d, check_dialog_access(dialog_id, false, AccessRights::Write, "pin_dialog_message"));
     const Message *m = get_message_force(d, message_id, "pin_dialog_message");
