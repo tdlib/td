@@ -22503,6 +22503,10 @@ void MessagesManager::on_upload_message_media_finished(int64 media_album_id, Dia
             << " out of " << request.results.size() << " with result " << result
             << " and previous finished_count = " << request.finished_count;
 
+  if (result.is_error() && get_message(message_full_id) == nullptr) {
+    // the message has already been deleted, so its error must not affect other messages of the album
+    result = Status::OK();
+  }
   request.results[pos] = std::move(result);
   request.is_finished[pos] = true;
   request.finished_count++;
