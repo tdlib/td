@@ -549,6 +549,10 @@ EncryptedSecureValue get_encrypted_secure_value(FileManager *file_manager,
   }
   if (secure_value->data_ != nullptr) {
     result.data = get_encrypted_secure_data(std::move(secure_value->data_));
+    if (!result.data.data.empty() && result.data.hash.empty()) {
+      LOG(ERROR) << "Receive encrypted data without hash in secure value of type " << result.type;
+      return EncryptedSecureValue();
+    }
   }
   result.files = get_encrypted_secure_files(file_manager, std::move(secure_value->files_));
   if (secure_value->front_side_ != nullptr) {
