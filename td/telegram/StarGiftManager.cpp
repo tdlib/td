@@ -3872,6 +3872,7 @@ void StarGiftManager::add_gift_collection_gifts(DialogId dialog_id, StarGiftColl
   if (star_gift_ids.empty()) {
     return promise.set_error(400, "Gift list must be non-empty");
   }
+  TRY_STATUS_PROMISE(promise, check_star_gift_ids(star_gift_ids, dialog_id));
   td_->create_handler<UpdateStarGiftCollectionQuery>(std::move(promise))
       ->send(dialog_id, collection_id, {}, {}, star_gift_ids, {});
 }
@@ -3887,6 +3888,7 @@ void StarGiftManager::remove_gift_collection_gifts(DialogId dialog_id, StarGiftC
   if (star_gift_ids.empty()) {
     return promise.set_error(400, "Gift list must be non-empty");
   }
+  TRY_STATUS_PROMISE(promise, check_star_gift_ids(star_gift_ids, dialog_id));
   td_->create_handler<UpdateStarGiftCollectionQuery>(std::move(promise))
       ->send(dialog_id, collection_id, {}, star_gift_ids, {}, {});
 }
@@ -3902,6 +3904,7 @@ void StarGiftManager::reorder_gift_collection_gifts(DialogId dialog_id, StarGift
   if (star_gift_ids.empty()) {
     return promise.set_error(400, "Gift list must be non-empty");
   }
+  TRY_STATUS_PROMISE(promise, check_star_gift_ids(star_gift_ids, dialog_id));
   td_->create_handler<UpdateStarGiftCollectionQuery>(std::move(promise))
       ->send(dialog_id, collection_id, {}, {}, {}, star_gift_ids);
 }
