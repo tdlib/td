@@ -5278,8 +5278,12 @@ void GroupCallManager::on_edit_group_call_title(InputGroupCallId input_group_cal
 
   bool is_different = group_call->pending_title != group_call->title;
   if (is_different && group_call->can_be_managed && !group_call->is_live_story) {
-    LOG(ERROR) << "Failed to set title to " << group_call->pending_title << " in " << input_group_call_id << ": "
-               << result.error();
+    if (result.is_error()) {
+      LOG(ERROR) << "Failed to set title to " << group_call->pending_title << " in " << input_group_call_id << ": "
+                 << result.error();
+    } else {
+      LOG(INFO) << "Failed to set title to " << group_call->pending_title << " in " << input_group_call_id;
+    }
   }
   group_call->pending_title.clear();
   if (is_different) {
