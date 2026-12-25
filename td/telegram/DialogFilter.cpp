@@ -145,12 +145,17 @@ Result<unique_ptr<DialogFilter>> DialogFilter::create_dialog_filter(Td *td, Dial
         continue;
       }
 
-      input_dialog_ids.push_back(td->dialog_manager_->get_input_dialog_id(DialogId(chat_id)));
+      DialogId dialog_id(chat_id);
+      if (!dialog_id.is_valid()) {
+        return Status::Error(400, "Invalid chat identifier specified");
+      }
+      input_dialog_ids.push_back(td->dialog_manager_->get_input_dialog_id(dialog_id));
     }
+    return Status::OK();
   };
-  add_chats(dialog_filter->pinned_dialog_ids_, filter->pinned_chat_ids_);
-  add_chats(dialog_filter->included_dialog_ids_, filter->included_chat_ids_);
-  add_chats(dialog_filter->excluded_dialog_ids_, filter->excluded_chat_ids_);
+  TRY_STATUS(add_chats(dialog_filter->pinned_dialog_ids_, filter->pinned_chat_ids_));
+  TRY_STATUS(add_chats(dialog_filter->included_dialog_ids_, filter->included_chat_ids_));
+  TRY_STATUS(add_chats(dialog_filter->excluded_dialog_ids_, filter->excluded_chat_ids_));
 
   dialog_filter->title_ = std::move(title);
   dialog_filter->animate_title_ = filter->name_->animate_custom_emoji_;
