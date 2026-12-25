@@ -8415,6 +8415,9 @@ void ChatManager::create_new_channel(const string &title, bool is_forum, bool is
   if (new_title.empty()) {
     return promise.set_error(400, "Title must be non-empty");
   }
+  if (location.empty() && !location.get_address().empty()) {
+    return promise.set_error(400, "Invalid chat location specified");
+  }
 
   td_->create_handler<CreateChannelQuery>(std::move(promise))
       ->send(new_title, is_forum, is_megagroup, strip_empty_characters(description, MAX_DESCRIPTION_LENGTH), location,
