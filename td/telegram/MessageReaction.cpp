@@ -1149,6 +1149,9 @@ void set_message_reactions(Td *td, MessageFullId message_full_id, vector<Reactio
   if (!td->messages_manager_->have_message_force(message_full_id, "set_message_reactions")) {
     return promise.set_error(400, "Message not found");
   }
+  if (!message_full_id.get_message_id().is_server()) {
+    return promise.set_error(400, "Message can't have reactions");
+  }
   for (const auto &reaction_type : reaction_types) {
     if (reaction_type.is_empty() || reaction_type.is_paid_reaction()) {
       return promise.set_error(400, "Invalid reaction type specified");
