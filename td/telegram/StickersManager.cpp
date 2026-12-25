@@ -8152,7 +8152,7 @@ void StickersManager::create_new_sticker_set(UserId user_id, string title, strin
 }
 
 void StickersManager::upload_sticker_file(UserId user_id, FileId file_id, Promise<Unit> &&promise) {
-  if (td_->file_manager_->get_file_view(file_id).get_type() == FileType::Sticker) {
+  if (get_sticker(file_id) != nullptr) {
     CHECK(get_input_media(file_id, nullptr, nullptr, string()) == nullptr);
   } else {
     CHECK(td_->documents_manager_->get_input_media(file_id, nullptr, nullptr) == nullptr);
@@ -8212,12 +8212,9 @@ void StickersManager::do_upload_sticker_file(UserId user_id, FileUploadId file_u
     return promise.set_error(400, "Have no access to the user");
   }
 
-  FileView file_view = td_->file_manager_->get_file_view(file_upload_id.get_file_id());
-  FileType file_type = file_view.get_type();
-
   bool had_input_file = input_file != nullptr;
   auto input_media = [&] {
-    if (file_type == FileType::Sticker) {
+    if (get_sticker(file_upload_id.get_file_id()) != nullptr) {
       return get_input_media(file_upload_id.get_file_id(), std::move(input_file), nullptr, string());
     } else {
       return td_->documents_manager_->get_input_media(file_upload_id.get_file_id(), std::move(input_file), nullptr);
@@ -8254,9 +8251,8 @@ void StickersManager::on_uploaded_sticker_file(FileUploadId file_upload_id, bool
   CHECK(document_id == telegram_api::document::ID);
 
   auto file_id = file_upload_id.get_file_id();
-  FileView file_view = td_->file_manager_->get_file_view(file_id);
-  FileType file_type = file_view.get_type();
-  auto expected_document_type = file_type == FileType::Sticker ? Document::Type::Sticker : Document::Type::General;
+  bool is_sticker = get_sticker(file_id) != nullptr;
+  auto expected_document_type = is_sticker ? Document::Type::Sticker : Document::Type::General;
 
   auto parsed_document = td_->documents_manager_->on_get_document(
       move_tl_object_as<telegram_api::document>(document_ptr), DialogId(), false, false);
@@ -8286,7 +8282,7 @@ void StickersManager::on_uploaded_sticker_file(FileUploadId file_upload_id, bool
   }
 
   if (parsed_document.file_id != file_id) {
-    if (file_type == FileType::Sticker) {
+    if (is_sticker) {
       merge_stickers(parsed_document.file_id, file_id);
     } else {
       // must not delete the old document, because the file_id could be used for simultaneous URL uploads
