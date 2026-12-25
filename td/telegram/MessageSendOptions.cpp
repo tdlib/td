@@ -59,6 +59,10 @@ Result<std::pair<int32, int32>> MessageSendOptions::get_message_schedule_date(
       if (send_date <= G()->unix_time() + 10) {
         return std::make_pair(0, 0);
       }
+      if (send_date <= (1 << 30)) {
+        // such dates can't be stored in message identifiers
+        return Status::Error(400, "Invalid send date specified");
+      }
       if (send_date - G()->unix_time() > 367 * 86400) {
         return Status::Error(400, "Send date is too far in the future");
       }
