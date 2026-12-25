@@ -1494,6 +1494,8 @@ void AccountManager::on_new_unconfirmed_authorization(bool is_bot, int64 hash, U
     }
     send_update_unconfirmed_session();
     save_unconfirmed_authorizations();
+  } else if (unconfirmed_authorizations_->is_empty()) {
+    unconfirmed_authorizations_ = nullptr;
   }
 }
 
