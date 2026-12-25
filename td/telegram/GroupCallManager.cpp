@@ -7224,6 +7224,9 @@ void GroupCallManager::on_closing() {
       need_update = true;
     }
     group_call->need_rejoin = false;
+    if (try_clear_group_call_participants(it.first)) {
+      need_update = true;
+    }
     if (need_update) {
       send_update_group_call(group_call, "on_closing");
     }
