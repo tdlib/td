@@ -233,6 +233,10 @@ class TQueueImpl final : public TQueue {
     auto total_event_length = q.total_event_length;
 
     auto end_it = q.events.end();
+    if (keep_count != 0 && q.events.rbegin()->second.data.empty()) {
+      // the last event was already forgotten
+      --end_it;
+    }
     for (size_t i = 0; i < keep_count; i++) {
       --end_it;
     }
