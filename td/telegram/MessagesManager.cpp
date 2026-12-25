@@ -32533,7 +32533,7 @@ bool MessagesManager::update_message(Dialog *d, Message *old_message, unique_ptr
                  << old_message->saved_messages_topic_id << " to " << new_message->saved_messages_topic_id << " from "
                  << source;
     }
-    if (is_message_in_dialog) {
+    if (is_message_in_dialog && !is_scheduled) {
       if (!old_message->saved_messages_topic_id.is_valid()) {
         old_message->saved_messages_topic_id = new_message->saved_messages_topic_id;
         need_send_update = true;
