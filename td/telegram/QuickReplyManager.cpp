@@ -1167,7 +1167,6 @@ void QuickReplyManager::on_reload_quick_reply_shortcuts(
           continue;
         }
         added_shortcut_ids.insert(shortcut_id);
-        added_shortcut_names.insert(quick_reply->shortcut_);
 
         MessageId first_message_id(ServerMessageId(quick_reply->top_message_));
         auto it = message_id_to_message.find(first_message_id);
@@ -1184,6 +1183,7 @@ void QuickReplyManager::on_reload_quick_reply_shortcuts(
           LOG(ERROR) << "Receive message from " << message->shortcut_id << " instead of " << shortcut_id;
           continue;
         }
+        added_shortcut_names.insert(quick_reply->shortcut_);
 
         auto shortcut = td::make_unique<Shortcut>();
         shortcut->name_ = std::move(quick_reply->shortcut_);
