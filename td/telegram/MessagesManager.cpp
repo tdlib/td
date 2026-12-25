@@ -36238,7 +36238,7 @@ void MessagesManager::on_binlog_events(vector<BinlogEvent> &&events) {
 
         auto dialog_id = log_event.dialog_id;
         auto message = std::move(log_event.message_out);
-        message->send_message_log_event_id = 0;  // to not allow event deletion by message deletion
+        message->send_message_log_event_id = event.id_;
 
         CHECK(message->content->get_type() == MessageContentType::ScreenshotTaken);
 
@@ -36250,6 +36250,8 @@ void MessagesManager::on_binlog_events(vector<BinlogEvent> &&events) {
         bool need_update_dialog_pos = false;
         auto result_message = continue_send_message(dialog_id, std::move(message), &need_update_dialog_pos, event.id_);
         if (result_message != nullptr) {
+          result_message->send_message_log_event_id = 0;  // to not allow event deletion by message deletion
+
           // order with other messages isn't kept
           do_send_screenshot_taken_notification_message(dialog_id, result_message, event.id_);
           Dialog *d = get_dialog(dialog_id);
