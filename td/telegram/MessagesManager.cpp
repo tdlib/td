@@ -7869,7 +7869,10 @@ void MessagesManager::on_get_scheduled_server_messages(DialogId dialog_id, uint3
   for (const auto &it : old_server_message_ids) {
     auto message_id = it.second;
     auto message = do_delete_scheduled_message(d, message_id, true, "on_get_scheduled_server_messages");
-    CHECK(message != nullptr);
+    if (message == nullptr) {
+      // the message has already been deleted by on_get_message
+      continue;
+    }
     send_update_delete_messages(dialog_id, {message->message_id.get()}, true);
   }
 
