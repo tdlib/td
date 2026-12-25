@@ -33934,15 +33934,16 @@ td_api::object_ptr<td_api::chatPosition> MessagesManager::get_chat_position_obje
 vector<td_api::object_ptr<td_api::chatPosition>> MessagesManager::get_chat_positions_object(const Dialog *d) const {
   vector<td_api::object_ptr<td_api::chatPosition>> positions;
   if (!td_->auth_manager_->is_bot()) {
-    for (auto dialog_list_id : get_dialog_list_ids(d)) {
-      auto position = get_chat_position_object(dialog_list_id, d);
-      if (position != nullptr) {
-        positions.push_back(std::move(position));
-      }
-    }
     if (is_dialog_sponsored(d)) {
-      CHECK(positions.empty());
+      // the chat may be not removed from the chat lists yet
       positions.push_back(get_chat_position_object(DialogListId(FolderId::main()), d));
+    } else {
+      for (auto dialog_list_id : get_dialog_list_ids(d)) {
+        auto position = get_chat_position_object(dialog_list_id, d);
+        if (position != nullptr) {
+          positions.push_back(std::move(position));
+        }
+      }
     }
   }
   return positions;
