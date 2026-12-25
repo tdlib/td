@@ -1520,7 +1520,8 @@ class SendMediaQuery final : public Td::ResultHandler {
       td_->messages_manager_->check_send_message_result(random_id_, dialog_id_, ptr.get(), "SendMedia");
     } else {
       auto sent_messages = UpdatesManager::get_new_ephemeral_messages(ptr.get());
-      if (sent_messages.size() != 1u || DialogId(sent_messages[0]->peer_id_) != dialog_id_) {
+      if (sent_messages.size() != 1u || sent_messages[0]->peer_id_ == nullptr ||
+          DialogId(sent_messages[0]->peer_id_) != dialog_id_) {
         LOG(ERROR) << "Receive wrong result for sending ephemeral message with random_id " << random_id_ << " to "
                    << dialog_id_ << ": " << oneline(to_string(ptr));
       } else {
