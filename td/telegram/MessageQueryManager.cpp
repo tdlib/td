@@ -4243,10 +4243,10 @@ void MessageQueryManager::report_music_listen(FileId file_id, int32 duration, Pr
   if (duration < 0) {
     return promise.set_error(400, "Invalid duration specified");
   }
-  if (!file_id.is_valid()) {
+  auto file_view = td_->file_manager_->get_file_view(file_id);
+  if (file_view.empty()) {
     return promise.set_error(400, "Invalid file identifier specified");
   }
-  auto file_view = td_->file_manager_->get_file_view(file_id);
   if (file_view.is_encrypted()) {
     return promise.set_value(Unit());
   }
