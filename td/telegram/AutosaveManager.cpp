@@ -295,24 +295,27 @@ void AutosaveManager::on_load_autosave_settings_from_database(string value) {
 
   LOG(INFO) << "Successfully loaded autosave settings from database";
 
-  auto status = log_event_parse(settings_, value);
+  AutosaveSettings settings;
+  auto status = log_event_parse(settings, value);
   if (status.is_error()) {
     LOG(ERROR) << "Can't load autosave settings: " << status;
-    settings_ = {};
     return reload_autosave_settings();
   }
 
   Dependencies dependencies;
-  for (auto &exception : settings_.exceptions_) {
+  for (auto &exception : settings.exceptions_) {
     dependencies.add_dialog_and_dependencies(exception.first);
   }
   if (!dependencies.resolve_force(td_, "on_load_autosave_settings_from_database", true)) {
     G()->td_db()->get_sqlite_pmc()->erase(get_autosave_settings_database_key(), Auto());
-    settings_ = {};
     return reload_autosave_settings();
   }
 
-  settings_.are_inited_ = true;
+  // the settings can be being reloaded from the server
+  settings.are_being_reloaded_ = settings_.are_being_reloaded_;
+  settings.need_reload_ = settings_.need_reload_;
+  settings.are_inited_ = true;
+  settings_ = std::move(settings);
   send_update_autosave_settings(td_api::make_object<td_api::autosaveSettingsScopePrivateChats>(),
                                 settings_.user_settings_);
   send_update_autosave_settings(td_api::make_object<td_api::autosaveSettingsScopeGroupChats>(),
