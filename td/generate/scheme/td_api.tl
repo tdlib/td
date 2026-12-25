@@ -10221,7 +10221,7 @@ optionValueEmpty = OptionValue;
 //@description Represents an integer option @value The value of the option
 optionValueInteger value:int64 = OptionValue;
 
-//@description Represents a string option @value The value of the option
+//@description Represents a string option @value The value of the option; must be at most 1 MB in size
 optionValueString value:string = OptionValue;
 
 

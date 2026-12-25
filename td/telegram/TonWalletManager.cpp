@@ -2188,7 +2188,7 @@ void TonWalletManager::get_nfts(const string &offset, int32 limit,
 void TonWalletManager::get_ton_wallet_card_background_gift_collection_names(
     Promise<td_api::object_ptr<td_api::upgradedGiftCollectionNames>> &&promise) {
   promise.set_value(td_api::make_object<td_api::upgradedGiftCollectionNames>(
-      full_split(G()->get_option_string("ton_wallet_card_background_gifts"), '\xFF')));
+      full_split(G()->get_option_string("ton_wallet_card_background_gifts"), '\x01')));
 }
 
 void TonWalletManager::get_ton_wallet_staking_info(

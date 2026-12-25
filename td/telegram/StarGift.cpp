@@ -251,7 +251,7 @@ static bool can_be_ton_wallet_card_background(Slice slug) {
   if (pos != Slice::npos) {
     slug = slug.substr(0, pos);
   }
-  return td::contains(full_split(G()->get_option_string("ton_wallet_card_background_gifts"), '\xFF'), slug);
+  return td::contains(full_split(G()->get_option_string("ton_wallet_card_background_gifts"), '\x01'), slug);
 }
 
 td_api::object_ptr<td_api::upgradedGift> StarGift::get_upgraded_gift_object(Td *td) const {
