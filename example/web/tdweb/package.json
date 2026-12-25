@@ -1,6 +1,6 @@
 {
   "name": "tdweb",
-  "version": "1.8.72",
+  "version": "1.8.73",
   "description": "JavaScript interface for TDLib (Telegram library)",
   "main": "dist/tdweb.js",
   "repository": {
