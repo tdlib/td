@@ -153,11 +153,11 @@ static bool is_valid_proxy_server(Slice server) {
 }
 
 static bool is_valid_proxy_username(Slice username) {
-  return check_utf8(username);
+  return username.size() <= 255u && check_utf8(username);
 }
 
 static bool is_valid_proxy_password(Slice password) {
-  return check_utf8(password);
+  return password.size() <= 255u && check_utf8(password);
 }
 
 static bool is_valid_invoice_name(Slice invoice_name) {

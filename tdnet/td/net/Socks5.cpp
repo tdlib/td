@@ -8,7 +8,6 @@
 
 #include "td/utils/common.h"
 #include "td/utils/logging.h"
-#include "td/utils/misc.h"
 #include "td/utils/Slice.h"
 #include "td/utils/SliceBuilder.h"
 
@@ -56,18 +55,18 @@ Status Socks5::wait_greeting_response() {
 
 Status Socks5::send_username_password() {
   VLOG(proxy) << "Send username and password";
-  if (username_.size() >= 128) {
+  if (username_.size() > 255) {
     return Status::Error("Username is too long");
   }
-  if (password_.size() >= 128) {
+  if (password_.size() > 255) {
     return Status::Error("Password is too long");
   }
 
   string request;
   request += '\x01';
-  request += narrow_cast<char>(username_.size());
+  request += static_cast<char>(static_cast<unsigned char>(username_.size()));
   request += username_;
-  request += narrow_cast<char>(password_.size());
+  request += static_cast<char>(static_cast<unsigned char>(password_.size()));
   request += password_;
   fd_.output_buffer().append(request);
   state_ = State::WaitPasswordResponse;
