@@ -1870,14 +1870,16 @@ void CommunityManager::update_community_notification_settings(Community *c, Comm
       get_community_full_force(community_id, true, "update_community_notification_settings") == nullptr) {
     // the list of community chats is needed to apply the new settings
     auto &pending_settings = pending_community_notification_settings_[community_id];
-    if (pending_settings == nullptr) {
+    bool need_reload = pending_settings == nullptr;
+    pending_settings = make_unique<DialogNotificationSettings>(std::move(new_settings));
+    if (need_reload) {
+      // the promise can be set synchronously, so the settings must be already saved
       reload_community_full(
           community_id, PromiseCreator::lambda([actor_id = actor_id(this), community_id](Result<Unit> &&) {
             send_closure(actor_id, &CommunityManager::on_reload_community_full_for_notification_settings, community_id);
           }),
           "update_community_notification_settings");
     }
-    pending_settings = make_unique<DialogNotificationSettings>(std::move(new_settings));
     return;
   }
 
