@@ -59,6 +59,13 @@ void NetQueryDispatcher::dispatch(NetQueryPtr net_query) {
   if (check_stop_flag(net_query)) {
     return;
   }
+  // MTProto packets must be smaller than 1 << 24 bytes; 1 MB is reserved for other queries and service messages
+  // in the same container, headers and padding
+  constexpr size_t MAX_QUERY_SIZE = 15 << 20;
+  if (!net_query->is_ready() && net_query->query().size() > MAX_QUERY_SIZE) {
+    net_query->set_error(Status::Error(400, "Request is too big"));
+    return complete_net_query(std::move(net_query));
+  }
   if (false && G()->get_option_boolean("test_flood_wait")) {
     net_query->set_error(Status::Error(429, "Too Many Requests: retry after 10"));
     return complete_net_query(std::move(net_query));
