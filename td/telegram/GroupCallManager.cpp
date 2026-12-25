@@ -3181,6 +3181,10 @@ void GroupCallManager::on_get_group_call_participants(
       if (process_pending_group_call_participant_updates(input_group_call_id)) {
         need_update = false;
       }
+      if (!need_group_call_participants(input_group_call_id, group_call)) {
+        // the group call was left, so group_call_participants have already been deleted
+        return;
+      }
       if (group_call->loaded_all_participants || !group_call_participants->min_order.has_video()) {
         set_group_call_unmuted_video_count(group_call, group_call_participants->local_unmuted_video_count,
                                            "on_get_group_call_participants 2");
