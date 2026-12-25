@@ -818,7 +818,7 @@ td_api::object_ptr<td_api::poll> PollManager::get_poll_object(PollId poll_id, co
     }
   }
 
-  auto total_voter_count = poll->total_voter_count_ + voter_count_diff;
+  auto total_voter_count = max(poll->total_voter_count_ + voter_count_diff, 0);
   auto can_get_voters = can_get_poll_voters(poll_id, poll, initial_dialog_id, initial_date) && is_real_message_content;
   auto can_see_results = can_get_voters || is_bot;
   if (!can_see_results) {
