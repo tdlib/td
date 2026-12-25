@@ -28032,10 +28032,11 @@ void MessagesManager::on_send_message_file_error(int64 random_id, size_t pos, ve
 
     add_random_id_to_message_id_correspondence(d, m->random_id, m->message_id);
 
-    auto log_event = SendMessageLogEvent(dialog_id, m);
-    CHECK(m->send_message_log_event_id != 0);
-    binlog_rewrite(G()->td_db()->get_binlog(), m->send_message_log_event_id, LogEvent::HandlerType::SendMessage,
-                   get_log_event_storer(log_event));
+    if (m->send_message_log_event_id != 0) {
+      auto log_event = SendMessageLogEvent(dialog_id, m);
+      binlog_rewrite(G()->td_db()->get_binlog(), m->send_message_log_event_id, LogEvent::HandlerType::SendMessage,
+                     get_log_event_storer(log_event));
+    }
   }
 
   on_send_message_file_error(dialog_id, m, m->content.get(), m->file_upload_ids, pos, std::move(bad_parts));
