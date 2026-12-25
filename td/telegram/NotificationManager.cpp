@@ -2520,6 +2520,11 @@ void NotificationManager::on_notification_group_count_max_changed(bool send_upda
       CHECK(pending_updates_.empty());
       groups_.clear();
       group_keys_.clear();
+      active_call_notifications_.clear();
+      for (auto &it : dialog_id_to_call_notification_group_id_) {
+        available_call_notification_group_ids_.insert(it.second);
+      }
+      dialog_id_to_call_notification_group_id_.clear();
     }
   }
 
