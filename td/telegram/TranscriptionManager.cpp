@@ -272,6 +272,9 @@ void TranscriptionManager::on_update_trial_parameters(int32 weekly_number, int32
 }
 
 void TranscriptionManager::set_trial_parameters(TrialParameters new_trial_parameters) {
+  if (!td_->auth_manager_->is_authorized()) {
+    return;
+  }
   new_trial_parameters.update_left_tries();
   if (new_trial_parameters == trial_parameters_) {
     return;
