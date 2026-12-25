@@ -18706,7 +18706,10 @@ void MessagesManager::schedule_active_live_location_expiration() {
 }
 
 void MessagesManager::save_active_live_locations() {
-  CHECK(are_active_live_location_messages_loaded_);
+  if (!are_active_live_location_messages_loaded_) {
+    // the list will be saved after it is loaded
+    return;
+  }
   LOG(INFO) << "Save active live locations of size " << active_live_location_message_full_ids_.size() << " to database";
   if (G()->use_message_database()) {
     G()->td_db()->get_sqlite_pmc()->set("di_active_live_location_messages",
