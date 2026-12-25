@@ -92,7 +92,7 @@ class TranslatePostsQuery final : public Td::ResultHandler {
 
   void send(const vector<MessageFullId> &message_full_ids, const string &to_language_code) {
     vector<telegram_api::object_ptr<telegram_api::InputFeedPost>> posts;
-    for (auto message_full_id : message_full_ids) {
+    for (const auto &message_full_id : message_full_ids) {
       auto input_peer = td_->dialog_manager_->get_input_peer(message_full_id.get_dialog_id(), AccessRights::Read);
       if (input_peer == nullptr) {
         return on_error(Status::Error(400, "Can't access the chat"));

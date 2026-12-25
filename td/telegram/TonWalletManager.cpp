@@ -27,9 +27,9 @@
 #include "td/telegram/UpdatesManager.h"
 #include "td/telegram/UserManager.h"
 
-#include "td/e2e/e2e_api.h"
-
 #include "td/actor/SleepActor.h"
+
+#include "td/e2e/e2e_api.h"
 
 #include "td/utils/algorithm.h"
 #include "td/utils/base64.h"

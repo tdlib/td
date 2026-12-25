@@ -648,7 +648,7 @@ SavedMessagesManager::SavedMessagesTopic *SavedMessagesManager::add_topic(TopicL
         result->draft_message_date_ = draft_message_object->date_;
       }
     }
-    send_update_saved_messages_topic(topic_list, result.get(), "add_topic");
+    send_update_saved_messages_topic(topic_list, result.get(), "SavedMessagesManager::add_topic");
   }
   if (from_server) {
     result->is_received_from_server_ = true;

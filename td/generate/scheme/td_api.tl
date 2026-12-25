@@ -10509,7 +10509,7 @@ simBindingDiagnosticSubscription subscription_id:int32 slot_index:int32 sim_stat
 
 //@description Describes a diagnostic event for SIM card binding
 //@id Unique identifier of the event; exactly 16 lowercase hexadecimal characters. The identifier must be kept the same when the event is sent again
-//@correlation_id Identifier of a group of related events in the same format as id; pass an empty string if none
+//@correlation_id Identifier of a group of related events in the same format as the identifier of the event; pass an empty string if none
 //@trigger Reason for the event; one of "foreground", "resume", "subscription_changed", "background", "bind", "recovery", "login", "logout"
 //@network_type Type of the network used by the device; one of "wifi", "cellular", "offline", "other"
 //@date Point in time (Unix timestamp) when the event happened according to the device clock

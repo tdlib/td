@@ -186,7 +186,7 @@ void SimBindingManager::on_sim_bind_required_error() {
 }
 
 void SimBindingManager::reload_sim_binding_state() {
-  if (is_reloading_ || G()->close_flag() || !td_->auth_manager_->is_authorized() || td_->auth_manager_->is_bot()) {
+  if (G()->close_flag() || is_reloading_ || !td_->auth_manager_->is_authorized() || td_->auth_manager_->is_bot()) {
     return;
   }
   auto now = Time::now();

@@ -1380,7 +1380,7 @@ ForumTopicManager::Topic *ForumTopicManager::get_topic(DialogTopics *dialog_topi
 }
 
 ForumTopicManager::Topic *ForumTopicManager::add_topic(DialogId dialog_id, ForumTopicId forum_topic_id) {
-  auto *dialog_topics = add_dialog_topics(dialog_id, "add_topic");
+  auto *dialog_topics = add_dialog_topics(dialog_id, "ForumTopicManager::add_topic");
   if (dialog_topics == nullptr) {
     return nullptr;
   }

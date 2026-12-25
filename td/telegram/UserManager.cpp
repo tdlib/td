@@ -5038,8 +5038,10 @@ void UserManager::on_frozen_method_invalid_error() {
 }
 
 void UserManager::reload_freeze_state() {
-  if (is_reloading_freeze_state_ || G()->close_flag() || !td_->auth_manager_->is_authorized() ||
-      td_->auth_manager_->is_bot()) {
+  if (G()->close_flag()) {
+    return;
+  }
+  if (is_reloading_freeze_state_ || !td_->auth_manager_->is_authorized() || td_->auth_manager_->is_bot()) {
     return;
   }
   auto now = Time::now();
@@ -6783,16 +6785,16 @@ void UserManager::toggle_user_can_manage_emoji_status(UserId user_id, bool can_m
 void UserManager::set_user_emoji_status(UserId user_id, const unique_ptr<EmojiStatus> &emoji_status,
                                         Promise<Unit> &&promise) {
   TRY_RESULT_PROMISE(promise, input_user, get_input_user(user_id));
-  auto query_promise = PromiseCreator::lambda(
-      [actor_id = actor_id(this), user_id, emoji_status = EmojiStatus::clone_emoji_status(emoji_status),
-       promise = std::move(promise)](Result<Unit> result) mutable {
-        if (result.is_ok()) {
-          send_closure(actor_id, &UserManager::on_set_user_emoji_status, user_id, std::move(emoji_status),
-                       std::move(promise));
-        } else {
-          promise.set_error(result.move_as_error());
-        }
-      });
+  auto query_promise = PromiseCreator::lambda([actor_id = actor_id(this), user_id,
+                                               emoji_status = EmojiStatus::clone_emoji_status(emoji_status),
+                                               promise = std::move(promise)](Result<Unit> result) mutable {
+    if (result.is_ok()) {
+      send_closure(actor_id, &UserManager::on_set_user_emoji_status, user_id, std::move(emoji_status),
+                   std::move(promise));
+    } else {
+      promise.set_error(result.move_as_error());
+    }
+  });
   td_->create_handler<UpdateUserEmojiStatusQuery>(std::move(query_promise))
       ->send(user_id, std::move(input_user), emoji_status);
 }
@@ -8401,15 +8403,15 @@ void UserManager::add_contact(UserId user_id, Contact contact, bool share_phone_
   TRY_RESULT_PROMISE(promise, input_user, get_input_user(user_id));
 
   if (!are_contacts_loaded_) {
-    load_contacts(PromiseCreator::lambda([actor_id = actor_id(this), user_id, contact = std::move(contact),
-                                          share_phone_number,
-                                          promise = std::move(promise)](Result<Unit> &&result) mutable {
-      if (result.is_error()) {
-        return promise.set_error(result.move_as_error());
-      }
-      send_closure(actor_id, &UserManager::add_contact, user_id, std::move(contact), share_phone_number,
-                   std::move(promise));
-    }));
+    load_contacts(
+        PromiseCreator::lambda([actor_id = actor_id(this), user_id, contact = std::move(contact), share_phone_number,
+                                promise = std::move(promise)](Result<Unit> &&result) mutable {
+          if (result.is_error()) {
+            return promise.set_error(result.move_as_error());
+          }
+          send_closure(actor_id, &UserManager::add_contact, user_id, std::move(contact), share_phone_number,
+                       std::move(promise));
+        }));
     return;
   }
 

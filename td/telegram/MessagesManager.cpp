@@ -15192,7 +15192,7 @@ void MessagesManager::translate_news_feed_messages(const vector<MessageFullId> &
                                                    const string &to_language_code,
                                                    Promise<td_api::object_ptr<td_api::formattedTexts>> &&promise) {
   vector<TranslationManager::InputMessage> input_messages;
-  for (auto message_full_id : message_full_ids) {
+  for (const auto &message_full_id : message_full_ids) {
     auto dialog_id = message_full_id.get_dialog_id();
     TRY_STATUS_PROMISE(promise, td_->dialog_manager_->check_dialog_access(dialog_id, false, AccessRights::Read,
                                                                           "translate_news_feed_messages"));

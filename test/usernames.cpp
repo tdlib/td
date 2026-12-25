@@ -307,7 +307,7 @@ TEST(Usernames, AddSecondary) {
   auto new_usernames = usernames.add_secondary("new");
   check_usernames(new_usernames, {"new", "ed", "c1"}, {"d1"}, "ed", {"c1", "d1"}, "new");
 
-  // there can be only one secondary username
+  // there can only be one secondary username
   ASSERT_FALSE(new_usernames.can_add_secondary("other"));
   ASSERT_EQ(new_usernames, new_usernames.add_secondary("other"));
   ASSERT_FALSE(get_usernames({{"s", Deletable}}).can_add_secondary("other"));
