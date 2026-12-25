@@ -16,7 +16,9 @@ bool MessageTtl::is_empty() const {
 
 MessageTtl::MessageTtl(int32 period, const char *source) : period_(period) {
   if (period_ < 0) {
-    LOG(ERROR) << "Receive message auto-delete time " << period_ << " from " << source;
+    if (source != nullptr) {
+      LOG(ERROR) << "Receive message auto-delete time " << period_ << " from " << source;
+    }
     period_ = 0;
   }
 }
