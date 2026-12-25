@@ -99,6 +99,11 @@ void SecretChatsManager::start_up() {
 }
 
 void SecretChatsManager::create_chat(UserId user_id, int64 user_access_hash, Promise<SecretChatId> promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
+  if (!use_secret_chats_) {
+    return promise.set_error(400, "Secret chats are disabled");
+  }
+
   int32 random_id;
   do {
     random_id = Random::secure_int32() & 0x7fffffff;
@@ -451,7 +456,7 @@ unique_ptr<SecretChatActor::Context> SecretChatsManager::make_secret_chat_contex
 }
 
 ActorId<SecretChatActor> SecretChatsManager::create_chat_actor_impl(int32 id, bool can_be_empty) {
-  if (id == 0) {
+  if (id == 0 || close_flag_ || !use_secret_chats_) {
     return Auto();
   }
   auto it_flag = id_to_actor_.emplace(id, ActorOwn<SecretChatActor>());
