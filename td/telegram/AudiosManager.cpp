@@ -156,7 +156,6 @@ td_api::object_ptr<td_api::notificationSound> AudiosManager::get_notification_so
   CHECK(audio != nullptr);
   auto file_view = td_->file_manager_->get_file_view(file_id);
   CHECK(!file_view.empty());
-  CHECK(file_view.get_type() == FileType::Ringtone);
   auto full_remote_location = file_view.get_full_remote_location();
   CHECK(full_remote_location != nullptr);
   auto document_id = full_remote_location->get_id();
