@@ -1250,6 +1250,7 @@ void QuickReplyManager::on_reload_quick_reply_shortcuts(
           shortcut->server_total_count_ = 0;
           shortcut->local_total_count_ = static_cast<int32>(old_shortcut->messages_.size());
           shortcut->messages_ = std::move(old_shortcut->messages_);
+          shortcut->last_assigned_message_id_ = old_shortcut->last_assigned_message_id_;
           if (is_changed) {
             changed_shortcut_ids.push_back(shortcut->shortcut_id_);
             changed_message_shortcut_ids.push_back(shortcut->shortcut_id_);
