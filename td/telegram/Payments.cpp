@@ -1149,6 +1149,9 @@ void export_invoice(Td *td, BusinessConnectionId business_connection_id,
   if (invoice == nullptr) {
     return promise.set_error(400, "Invoice must be non-empty");
   }
+  if (invoice->get_id() != td_api::inputMessageInvoice::ID) {
+    return promise.set_error(400, "Input message content type must be inputMessageInvoice");
+  }
   TRY_RESULT_PROMISE(promise, input_invoice,
                      InputInvoice::process_input_message_invoice(std::move(invoice), td, DialogId()));
   if (business_connection_id.is_valid()) {
