@@ -2881,6 +2881,12 @@ void GroupCallManager::finish_get_group_call(InputGroupCallId input_group_call_i
     if (update_group_call(result.ok()->call_, DialogId(), false) != input_group_call_id) {
       LOG(ERROR) << "Expected " << input_group_call_id << ", but received " << to_string(result.ok());
       result = Status::Error(500, "Receive another group call");
+    } else {
+      const auto *group_call = get_group_call(input_group_call_id);
+      if (group_call == nullptr || !group_call->is_inited) {
+        LOG(ERROR) << "Receive unexpected min " << to_string(result.ok());
+        result = Status::Error(500, "Receive invalid group call");
+      }
     }
   }
 
