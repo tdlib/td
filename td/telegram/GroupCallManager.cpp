@@ -4626,15 +4626,6 @@ void GroupCallManager::join_video_chat(GroupCallId group_call_id, DialogId as_di
   if (group_call->is_inited && group_call->is_conference) {
     return promise.set_error(400, "The group call must be joined using joinGroupCall");
   }
-  bool need_update = false;
-  bool old_is_joined = get_group_call_is_joined(group_call);
-  bool is_rejoin = group_call->need_rejoin;
-  if (group_call->need_rejoin) {
-    group_call->need_rejoin = false;
-    need_update = true;
-  }
-
-  cancel_join_group_call_request(input_group_call_id, group_call);
 
   bool have_as_dialog_id = true;
   {
@@ -4662,6 +4653,17 @@ void GroupCallManager::join_video_chat(GroupCallId group_call_id, DialogId as_di
       return promise.set_error(400, "Can't join live streams as another chat");
     }
   }
+
+  // there must be no errors after this point, because the previous request is canceled
+  bool need_update = false;
+  bool old_is_joined = get_group_call_is_joined(group_call);
+  bool is_rejoin = group_call->need_rejoin;
+  if (group_call->need_rejoin) {
+    group_call->need_rejoin = false;
+    need_update = true;
+  }
+
+  cancel_join_group_call_request(input_group_call_id, group_call);
 
   group_call->is_being_left = false;
   group_call->is_being_joined = true;
