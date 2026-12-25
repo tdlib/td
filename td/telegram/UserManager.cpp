@@ -7053,9 +7053,8 @@ void UserManager::on_set_main_profile_tab(ProfileTab main_profile_tab, Promise<U
 void UserManager::set_personal_channel(DialogId dialog_id, Promise<Unit> &&promise) {
   ChannelId channel_id;
   if (dialog_id != DialogId()) {
-    if (!td_->dialog_manager_->have_dialog_force(dialog_id, "set_personal_channel")) {
-      return promise.set_error(400, "Chat not found");
-    }
+    TRY_STATUS_PROMISE(promise, td_->dialog_manager_->check_dialog_access(dialog_id, false, AccessRights::Read,
+                                                                          "set_personal_channel"));
     if (!td_->dialog_manager_->is_broadcast_channel(dialog_id)) {
       return promise.set_error(400, "Chat can't be set as a personal chat");
     }
