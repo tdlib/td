@@ -94,7 +94,7 @@ class EditInlineMessageQuery final : public Td::ResultHandler {
     CHECK(!FileManager::extract_was_uploaded(input_media));
 
     int32 flags = 0;
-    auto input_reply_markup = get_input_reply_markup(td_->user_manager_.get(), reply_markup);
+    auto input_reply_markup = get_input_reply_markup(td_, reply_markup);
     vector<telegram_api::object_ptr<telegram_api::MessageEntity>> entities;
     if (force_edit_text || (text != nullptr && !text->is_empty())) {
       flags |= telegram_api::messages_editInlineBotMessage::MESSAGE_MASK;

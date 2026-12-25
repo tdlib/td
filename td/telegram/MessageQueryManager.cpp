@@ -1599,7 +1599,7 @@ class EditEphemeralMessageQuery final : public Td::ResultHandler {
     if (r_input_user.is_error()) {
       return on_error(Status::Error(400, "Can't access the user"));
     }
-    auto input_reply_markup = get_input_reply_markup(td_->user_manager_.get(), reply_markup);
+    auto input_reply_markup = get_input_reply_markup(td_, reply_markup);
     vector<telegram_api::object_ptr<telegram_api::MessageEntity>> entities;
     if (force_edit_text || (text != nullptr && !text->is_empty())) {
       flags |= telegram_api::ephemeral_editMessage::MESSAGE_MASK;
@@ -1649,7 +1649,7 @@ class EditCallbackQueryMessageQuery final : public Td::ResultHandler {
     upload_id_ = upload_id;
     int32 flags = telegram_api::ephemeral_sendMessage::QUERY_ID_MASK;
     auto entities = get_input_message_entities(td_->user_manager_.get(), text, "EditCallbackQueryMessageQuery");
-    auto input_reply_markup = get_input_reply_markup(td_->user_manager_.get(), reply_markup);
+    auto input_reply_markup = get_input_reply_markup(td_, reply_markup);
     td_->message_query_manager_->on_start_sending_message_content(upload_id_, input_media);
     send_query(G()->net_query_creator().create(telegram_api::ephemeral_sendMessage(
         flags, invert_media, false, anchor, noforwards, nullptr,

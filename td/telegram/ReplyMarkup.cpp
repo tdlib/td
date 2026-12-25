@@ -379,8 +379,7 @@ unique_ptr<ReplyMarkup> dup_reply_markup(const unique_ptr<ReplyMarkup> &reply_ma
   return result;
 }
 
-telegram_api::object_ptr<telegram_api::ReplyMarkup> ReplyMarkup::get_input_reply_markup(
-    UserManager *user_manager) const {
+telegram_api::object_ptr<telegram_api::ReplyMarkup> ReplyMarkup::get_input_reply_markup(Td *td) const {
   switch (type) {
     case ReplyMarkup::Type::InlineKeyboard: {
       vector<telegram_api::object_ptr<telegram_api::keyboardInlineButtonRow>> rows;
@@ -389,7 +388,7 @@ telegram_api::object_ptr<telegram_api::ReplyMarkup> ReplyMarkup::get_input_reply
         vector<telegram_api::object_ptr<telegram_api::keyboardInlineButton>> buttons;
         buttons.reserve(row.size());
         for (auto &button : row) {
-          buttons.push_back(button.get_input_keyboard_inline_button(user_manager));
+          buttons.push_back(button.get_input_keyboard_inline_button(td));
         }
         rows.push_back(telegram_api::make_object<telegram_api::keyboardInlineButtonRow>(std::move(buttons)));
       }
@@ -422,7 +421,7 @@ telegram_api::object_ptr<telegram_api::ReplyMarkup> ReplyMarkup::get_input_reply
   }
 }
 
-td_api::object_ptr<td_api::ReplyMarkup> ReplyMarkup::get_reply_markup_object(UserManager *user_manager) const {
+td_api::object_ptr<td_api::ReplyMarkup> ReplyMarkup::get_reply_markup_object(Td *td) const {
   switch (type) {
     case ReplyMarkup::Type::InlineKeyboard: {
       vector<vector<td_api::object_ptr<td_api::inlineKeyboardButton>>> rows;
@@ -431,7 +430,7 @@ td_api::object_ptr<td_api::ReplyMarkup> ReplyMarkup::get_reply_markup_object(Use
         vector<td_api::object_ptr<td_api::inlineKeyboardButton>> buttons;
         buttons.reserve(row.size());
         for (auto &button : row) {
-          buttons.push_back(button.get_inline_keyboard_button_object(user_manager));
+          buttons.push_back(button.get_inline_keyboard_button_object(td));
         }
         rows.push_back(std::move(buttons));
       }
@@ -493,21 +492,20 @@ bool ReplyMarkup::has_buy_button() const {
 }
 
 telegram_api::object_ptr<telegram_api::ReplyMarkup> get_input_reply_markup(
-    UserManager *user_manager, const unique_ptr<ReplyMarkup> &reply_markup) {
+    Td *td, const unique_ptr<ReplyMarkup> &reply_markup) {
   if (reply_markup == nullptr) {
     return nullptr;
   }
 
-  return reply_markup->get_input_reply_markup(user_manager);
+  return reply_markup->get_input_reply_markup(td);
 }
 
-td_api::object_ptr<td_api::ReplyMarkup> get_reply_markup_object(UserManager *user_manager,
-                                                                const unique_ptr<ReplyMarkup> &reply_markup) {
+td_api::object_ptr<td_api::ReplyMarkup> get_reply_markup_object(Td *td, const unique_ptr<ReplyMarkup> &reply_markup) {
   if (reply_markup == nullptr) {
     return nullptr;
   }
 
-  return reply_markup->get_reply_markup_object(user_manager);
+  return reply_markup->get_reply_markup_object(td);
 }
 
 void add_reply_markup_dependencies(Dependencies &dependencies, const ReplyMarkup *reply_markup) {

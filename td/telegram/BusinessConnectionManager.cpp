@@ -188,8 +188,8 @@ class BusinessConnectionManager::SendBusinessMessageQuery final : public Td::Res
             flags, message_->disable_web_page_preview_, message_->disable_notification_, false, false,
             message_->noforwards_, false, message_->invert_media_, false, std::move(input_peer), std::move(reply_to),
             message_text == nullptr ? string() : message_text->text, message_->random_id_,
-            get_input_reply_markup(td_->user_manager_.get(), message_->reply_markup_), std::move(entities), 0, 0,
-            nullptr, nullptr, message_->effect_id_.get(), 0, nullptr, std::move(input_rich_message)),
+            get_input_reply_markup(td_, message_->reply_markup_), std::move(entities), 0, 0, nullptr, nullptr,
+            message_->effect_id_.get(), 0, nullptr, std::move(input_rich_message)),
         td_->business_connection_manager_->get_business_connection_dc_id(message_->business_connection_id_),
         {{message_->dialog_id_}}));
   }
@@ -238,12 +238,12 @@ class BusinessConnectionManager::SendBusinessMediaQuery final : public Td::Resul
     auto entities = get_input_message_entities(td_->user_manager_.get(), message_text, "SendBusinessMediaQuery");
     send_query(G()->net_query_creator().create_with_prefix(
         message_->business_connection_id_.get_invoke_prefix(),
-        telegram_api::messages_sendMedia(
-            flags, message_->disable_notification_, false, false, message_->noforwards_, false, message_->invert_media_,
-            false, std::move(input_peer), std::move(reply_to), std::move(input_media),
-            message_text == nullptr ? string() : message_text->text, message_->random_id_,
-            get_input_reply_markup(td_->user_manager_.get(), message_->reply_markup_), std::move(entities), 0, 0,
-            nullptr, nullptr, message_->effect_id_.get(), 0, nullptr),
+        telegram_api::messages_sendMedia(flags, message_->disable_notification_, false, false, message_->noforwards_,
+                                         false, message_->invert_media_, false, std::move(input_peer),
+                                         std::move(reply_to), std::move(input_media),
+                                         message_text == nullptr ? string() : message_text->text, message_->random_id_,
+                                         get_input_reply_markup(td_, message_->reply_markup_), std::move(entities), 0,
+                                         0, nullptr, nullptr, message_->effect_id_.get(), 0, nullptr),
         td_->business_connection_manager_->get_business_connection_dc_id(message_->business_connection_id_),
         {{message_->dialog_id_}}));
   }
@@ -399,7 +399,7 @@ class BusinessConnectionManager::EditBusinessMessageQuery final : public Td::Res
     business_connection_id_ = std::move(business_connection_id);
     dialog_id_ = dialog_id;
 
-    auto input_reply_markup = get_input_reply_markup(td_->user_manager_.get(), reply_markup);
+    auto input_reply_markup = get_input_reply_markup(td_, reply_markup);
     auto input_peer = td_->dialog_manager_->get_input_peer(dialog_id, AccessRights::Know);
     CHECK(input_peer != nullptr);
 
@@ -456,7 +456,7 @@ class BusinessConnectionManager::StopBusinessPollQuery final : public Td::Result
     auto input_peer = td_->dialog_manager_->get_input_peer(dialog_id, AccessRights::Know);
     CHECK(input_peer != nullptr);
 
-    auto input_reply_markup = get_input_reply_markup(td_->user_manager_.get(), reply_markup);
+    auto input_reply_markup = get_input_reply_markup(td_, reply_markup);
     auto poll = telegram_api::make_object<telegram_api::poll>(
         0, 0, true, false, false, false, false, false, false, false, true, false,
         telegram_api::make_object<telegram_api::textWithEntities>(string(), Auto()), Auto(), 0, 0, vector<string>(), 0);

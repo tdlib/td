@@ -21,7 +21,7 @@
 namespace td {
 
 class Dependencies;
-class UserManager;
+class Td;
 
 struct ReplyMarkup {
   // append only
@@ -41,9 +41,9 @@ struct ReplyMarkup {
 
   StringBuilder &print(StringBuilder &string_builder) const;
 
-  telegram_api::object_ptr<telegram_api::ReplyMarkup> get_input_reply_markup(UserManager *user_manager) const;
+  telegram_api::object_ptr<telegram_api::ReplyMarkup> get_input_reply_markup(Td *td) const;
 
-  td_api::object_ptr<td_api::ReplyMarkup> get_reply_markup_object(UserManager *user_manager) const;
+  td_api::object_ptr<td_api::ReplyMarkup> get_reply_markup_object(Td *td) const;
 
   const RequestedDialogType *get_requested_dialog_type(int32 button_id) const;
 
@@ -70,11 +70,10 @@ Result<unique_ptr<ReplyMarkup>> get_reply_markup(td_api::object_ptr<td_api::Repl
 unique_ptr<ReplyMarkup> dup_reply_markup(const unique_ptr<ReplyMarkup> &reply_markup, DialogId dialog_id,
                                          const MessageContentDupType &dup_type, bool is_via_bot);
 
-telegram_api::object_ptr<telegram_api::ReplyMarkup> get_input_reply_markup(UserManager *user_manager,
+telegram_api::object_ptr<telegram_api::ReplyMarkup> get_input_reply_markup(Td *td,
                                                                            const unique_ptr<ReplyMarkup> &reply_markup);
 
-td_api::object_ptr<td_api::ReplyMarkup> get_reply_markup_object(UserManager *user_manager,
-                                                                const unique_ptr<ReplyMarkup> &reply_markup);
+td_api::object_ptr<td_api::ReplyMarkup> get_reply_markup_object(Td *td, const unique_ptr<ReplyMarkup> &reply_markup);
 
 void add_reply_markup_dependencies(Dependencies &dependencies, const ReplyMarkup *reply_markup);
 

@@ -524,7 +524,7 @@ Result<tl_object_ptr<telegram_api::InputBotInlineMessage>> InlineQueriesManager:
     return Status::Error(400, "Inline message must be non-empty");
   }
   TRY_RESULT(reply_markup, get_inline_reply_markup(std::move(reply_markup_ptr), td_->auth_manager_->is_bot(), true));
-  auto input_reply_markup = get_input_reply_markup(td_->user_manager_.get(), reply_markup);
+  auto input_reply_markup = get_input_reply_markup(td_, reply_markup);
 
   auto constructor_id = input_message_content->get_id();
   if (constructor_id == td_api::inputMessageText::ID) {
@@ -1030,7 +1030,7 @@ Result<tl_object_ptr<telegram_api::InputBotInlineResult>> InlineQueriesManager::
         return r_reply_markup.move_as_error();
       }
 
-      auto input_reply_markup = get_input_reply_markup(td_->user_manager_.get(), r_reply_markup.ok());
+      auto input_reply_markup = get_input_reply_markup(td_, r_reply_markup.ok());
       return make_tl_object<telegram_api::inputBotInlineResultGame>(
           game->id_, game->game_short_name_,
           make_tl_object<telegram_api::inputBotInlineMessageGame>(0, std::move(input_reply_markup)));

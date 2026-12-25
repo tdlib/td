@@ -289,7 +289,7 @@ class StopPollQuery final : public Td::ResultHandler {
       return on_error(Status::Error(400, "Can't access the chat"));
     }
 
-    auto input_reply_markup = get_input_reply_markup(td_->user_manager_.get(), reply_markup);
+    auto input_reply_markup = get_input_reply_markup(td_, reply_markup);
     auto message_id = message_full_id.get_message_id().get_server_message_id().get();
     auto poll = telegram_api::make_object<telegram_api::poll>(
         poll_id.get(), 0, true, false, false, false, false, false, false, false, true, false,

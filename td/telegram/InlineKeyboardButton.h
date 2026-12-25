@@ -20,7 +20,7 @@
 namespace td {
 
 class Dependencies;
-class UserManager;
+class Td;
 
 class InlineKeyboardButton {
   // append only
@@ -100,10 +100,9 @@ class InlineKeyboardButton {
     return nullptr;
   }
 
-  telegram_api::object_ptr<telegram_api::keyboardInlineButton> get_input_keyboard_inline_button(
-      const UserManager *user_manager) const;
+  telegram_api::object_ptr<telegram_api::keyboardInlineButton> get_input_keyboard_inline_button(const Td *td) const;
 
-  td_api::object_ptr<td_api::inlineKeyboardButton> get_inline_keyboard_button_object(UserManager *user_manager) const;
+  td_api::object_ptr<td_api::inlineKeyboardButton> get_inline_keyboard_button_object(Td *td) const;
 
   template <class StorerT>
   void store(StorerT &storer) const;

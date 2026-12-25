@@ -6,11 +6,13 @@
 //
 #include "td/telegram/InlineKeyboardButton.h"
 
+#include "td/telegram/AuthManager.h"
 #include "td/telegram/Dependencies.h"
 #include "td/telegram/Global.h"
 #include "td/telegram/LinkManager.h"
 #include "td/telegram/misc.h"
 #include "td/telegram/TargetDialogTypes.h"
+#include "td/telegram/Td.h"
 #include "td/telegram/td_api.h"
 #include "td/telegram/telegram_api.h"
 #include "td/telegram/UserManager.h"
@@ -385,7 +387,7 @@ Result<InlineKeyboardButton> InlineKeyboardButton::get_inline_keyboard_button(
 }
 
 telegram_api::object_ptr<telegram_api::keyboardInlineButton> InlineKeyboardButton::get_input_keyboard_inline_button(
-    const UserManager *user_manager) const {
+    const Td *td) const {
   auto type = [&]() -> telegram_api::object_ptr<telegram_api::InlineButtonType> {
     switch (type_) {
       case Type::Url:
@@ -405,7 +407,7 @@ telegram_api::object_ptr<telegram_api::keyboardInlineButton> InlineKeyboardButto
       case Type::Buy:
         return telegram_api::make_object<telegram_api::inlineButtonTypeBuy>();
       case Type::UrlAuth: {
-        if (!user_manager->is_user_bot(user_manager->get_my_id())) {
+        if (!td->auth_manager_->is_bot()) {
           // regular users can't send login buttons, and identifiers of received buttons aren't bot user identifiers
           return telegram_api::make_object<telegram_api::inlineButtonTypeUrl>(data_);
         }
@@ -419,7 +421,7 @@ telegram_api::object_ptr<telegram_api::keyboardInlineButton> InlineKeyboardButto
         }
         telegram_api::object_ptr<telegram_api::InputUser> input_user;
         if (bot_user_id != 0) {
-          auto r_input_user = user_manager->get_input_user(UserId(bot_user_id));
+          auto r_input_user = td->user_manager_->get_input_user(UserId(bot_user_id));
           if (r_input_user.is_error()) {
             LOG(ERROR) << "Failed to get InputUser for " << bot_user_id << ": " << r_input_user.error();
             return telegram_api::make_object<telegram_api::inlineButtonTypeUrl>(data_);
@@ -432,7 +434,7 @@ telegram_api::object_ptr<telegram_api::keyboardInlineButton> InlineKeyboardButto
       case Type::CallbackWithPassword:
         return telegram_api::make_object<telegram_api::inlineButtonTypeCallback>(0, true, BufferSlice(data_));
       case Type::User: {
-        auto r_input_user = user_manager->get_input_user(user_id_);
+        auto r_input_user = td->user_manager_->get_input_user(user_id_);
         if (r_input_user.is_error()) {
           LOG(ERROR) << "Failed to get InputUser for " << user_id_ << ": " << r_input_user.error();
           r_input_user = telegram_api::make_object<telegram_api::inputUserEmpty>();
@@ -454,8 +456,7 @@ telegram_api::object_ptr<telegram_api::keyboardInlineButton> InlineKeyboardButto
                                                                        text_, std::move(type));
 }
 
-td_api::object_ptr<td_api::inlineKeyboardButton> InlineKeyboardButton::get_inline_keyboard_button_object(
-    UserManager *user_manager) const {
+td_api::object_ptr<td_api::inlineKeyboardButton> InlineKeyboardButton::get_inline_keyboard_button_object(Td *td) const {
   td_api::object_ptr<td_api::InlineKeyboardButtonType> type;
   switch (type_) {
     case Type::Url:
@@ -486,9 +487,9 @@ td_api::object_ptr<td_api::inlineKeyboardButton> InlineKeyboardButton::get_inlin
       type = td_api::make_object<td_api::inlineKeyboardButtonTypeCallbackWithPassword>(data_);
       break;
     case Type::User: {
-      bool need_user = user_manager != nullptr && !user_manager->is_user_bot(user_manager->get_my_id());
-      auto user_id =
-          need_user ? user_manager->get_user_id_object(user_id_, "get_inline_keyboard_button_object") : user_id_.get();
+      bool need_user = td != nullptr && !td->auth_manager_->is_bot();
+      auto user_id = need_user ? td->user_manager_->get_user_id_object(user_id_, "get_inline_keyboard_button_object")
+                               : user_id_.get();
       type = td_api::make_object<td_api::inlineKeyboardButtonTypeUser>(user_id);
       break;
     }

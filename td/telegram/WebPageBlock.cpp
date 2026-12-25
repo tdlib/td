@@ -1826,13 +1826,13 @@ class WebPageBlockButtonRow final : public WebPageBlock {
     }
 
     telegram_api::object_ptr<telegram_api::pageButton> get_input_page_button(InputContext &context) const {
-      auto input_button = button.get_input_keyboard_inline_button(context.td_->user_manager_.get());
+      auto input_button = button.get_input_keyboard_inline_button(context.td_);
       return telegram_api::make_object<telegram_api::pageButton>(
           0, text.get_input_rich_text(context), std::move(input_button->type_), style.get_input_rich_button_style());
     }
 
     td_api::object_ptr<td_api::inlineButton> get_inline_button_object(Context *context) const {
-      auto button_object = button.get_inline_keyboard_button_object(context->td_->user_manager_.get());
+      auto button_object = button.get_inline_keyboard_button_object(context->td_);
       return td_api::make_object<td_api::inlineButton>(
           text.get_rich_text_object(context), style.get_button_style_object(), std::move(button_object->type_));
     }

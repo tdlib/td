@@ -955,7 +955,7 @@ telegram_api::object_ptr<telegram_api::RichText> RichText::get_input_rich_text(
     case Type::Button: {
       auto style = button_style_.get_input_rich_button_style();
       CHECK(button_ != nullptr);
-      auto input_button = button_->get_input_keyboard_inline_button(context.td_->user_manager_.get());
+      auto input_button = button_->get_input_keyboard_inline_button(context.td_);
       return telegram_api::make_object<telegram_api::textButton>(0, texts_[0].get_input_rich_text(context),
                                                                  std::move(input_button->type_), std::move(style));
     }
@@ -1096,7 +1096,7 @@ td_api::object_ptr<td_api::RichText> RichText::get_rich_text_object(GetWebPageBl
                                                        texts_[1].get_rich_text_object(context));
     case Type::Button: {
       CHECK(button_ != nullptr);
-      auto button_object = button_->get_inline_keyboard_button_object(context->td_->user_manager_.get());
+      auto button_object = button_->get_inline_keyboard_button_object(context->td_);
       return td_api::make_object<td_api::richTextButton>(td_api::make_object<td_api::inlineButton>(
           texts_[0].get_rich_text_object(context), button_style_.get_button_style_object(),
           std::move(button_object->type_)));

@@ -1066,8 +1066,7 @@ td_api::object_ptr<td_api::quickReplyMessage> QuickReplyManager::get_quick_reply
   return td_api::make_object<td_api::quickReplyMessage>(
       m->message_id.get(), get_message_sending_state_object(m), can_be_edited, m->reply_to_message_id.get(),
       td_->user_manager_->get_user_id_object(m->via_bot_user_id, "via_bot_user_id"), m->media_album_id,
-      get_quick_reply_message_message_content_object(m),
-      get_reply_markup_object(td_->user_manager_.get(), m->reply_markup));
+      get_quick_reply_message_message_content_object(m), get_reply_markup_object(td_, m->reply_markup));
 }
 
 int32 QuickReplyManager::get_shortcut_message_count(const Shortcut *s) {

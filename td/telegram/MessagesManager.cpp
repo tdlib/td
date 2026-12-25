@@ -1112,11 +1112,11 @@ class SendMessageQuery final : public Td::ResultHandler {
     }
 
     auto query = G()->net_query_creator().create(
-        telegram_api::messages_sendMessage(
-            flags, false, false, false, false, false, false, false, false, std::move(input_peer), std::move(reply_to),
-            text.text, random_id, get_input_reply_markup(td_->user_manager_.get(), reply_markup), std::move(entities),
-            schedule_date, schedule_repeat_period, std::move(as_input_peer), nullptr, effect_id.get(),
-            paid_message_star_count, std::move(post), nullptr),
+        telegram_api::messages_sendMessage(flags, false, false, false, false, false, false, false, false,
+                                           std::move(input_peer), std::move(reply_to), text.text, random_id,
+                                           get_input_reply_markup(td_, reply_markup), std::move(entities),
+                                           schedule_date, schedule_repeat_period, std::move(as_input_peer), nullptr,
+                                           effect_id.get(), paid_message_star_count, std::move(post), nullptr),
         {{dialog_id, MessageContentType::Text},
          {dialog_id, is_copy ? MessageContentType::Photo : MessageContentType::Text}});
     if (td_->option_manager_->get_option_boolean("use_quick_ack")) {
@@ -1443,7 +1443,7 @@ class SendMediaQuery final : public Td::ResultHandler {
       bool noforwards = (flags & MessagesManager::SEND_MESSAGE_FLAG_NOFORWARDS) != 0;
       flags = 0;
       auto entities = get_input_message_entities(td_->user_manager_.get(), text, "SendMediaQuery");
-      auto input_reply_markup = get_input_reply_markup(td_->user_manager_.get(), reply_markup);
+      auto input_reply_markup = get_input_reply_markup(td_, reply_markup);
       if (send_callback_query_id != 0) {
         flags |= telegram_api::ephemeral_sendMessage::QUERY_ID_MASK;
       }
@@ -1469,9 +1469,9 @@ class SendMediaQuery final : public Td::ResultHandler {
       auto query = G()->net_query_creator().create(
           telegram_api::messages_sendMessage(
               flags, false, false, false, false, false, false, false, false, std::move(input_peer), std::move(reply_to),
-              string(), random_id, get_input_reply_markup(td_->user_manager_.get(), reply_markup), Auto(),
-              schedule_date, schedule_repeat_period, std::move(as_input_peer), nullptr, effect_id.get(),
-              paid_message_star_count, std::move(post), std::move(input_media.rich_message_)),
+              string(), random_id, get_input_reply_markup(td_, reply_markup), Auto(), schedule_date,
+              schedule_repeat_period, std::move(as_input_peer), nullptr, effect_id.get(), paid_message_star_count,
+              std::move(post), std::move(input_media.rich_message_)),
           {{dialog_id, MessageContentType::Text},
            {dialog_id, is_copy ? MessageContentType::Photo : MessageContentType::Text}});
       *send_query_ref = query.get_weak();
@@ -1490,9 +1490,8 @@ class SendMediaQuery final : public Td::ResultHandler {
         telegram_api::messages_sendMedia(
             flags, false, false, false, false, false, false, false, std::move(input_peer), std::move(reply_to),
             std::move(input_media.media_), text == nullptr ? string() : text->text, random_id,
-            get_input_reply_markup(td_->user_manager_.get(), reply_markup), std::move(entities), schedule_date,
-            schedule_repeat_period, std::move(as_input_peer), nullptr, effect_id.get(), paid_message_star_count,
-            std::move(post)),
+            get_input_reply_markup(td_, reply_markup), std::move(entities), schedule_date, schedule_repeat_period,
+            std::move(as_input_peer), nullptr, effect_id.get(), paid_message_star_count, std::move(post)),
         {{dialog_id, content_type}, {dialog_id, is_copy ? MessageContentType::Text : content_type}});
     if (td_->option_manager_->get_option_boolean("use_quick_ack") && was_uploaded_) {
       query->quick_ack_promise_ = PromiseCreator::lambda([random_id](Result<Unit> result) {
@@ -1724,7 +1723,7 @@ class EditMessageQuery final : public Td::ResultHandler {
       return on_error(Status::Error(400, "FILE_PART_1_MISSING"));
     }
 
-    auto input_reply_markup = get_input_reply_markup(td_->user_manager_.get(), reply_markup);
+    auto input_reply_markup = get_input_reply_markup(td_, reply_markup);
     auto input_peer = td_->dialog_manager_->get_input_peer(dialog_id, AccessRights::Edit);
     if (input_peer == nullptr) {
       return on_error(Status::Error(400, "Can't access the chat"));
@@ -20478,9 +20477,9 @@ td_api::object_ptr<td_api::ephemeralMessageContent> MessagesManager::get_ephemer
   }
   auto can_be_saved = can_save_message(dialog_id, m);
   auto has_timestamped_media = false;  // reply_to == nullptr || m->max_own_media_timestamp >= 0;
-  return td_api::make_object<td_api::ephemeralMessageContent>(
-      can_be_saved, has_timestamped_media, get_message_message_content_object(dialog_id, m),
-      get_reply_markup_object(td_->user_manager_.get(), m->reply_markup));
+  return td_api::make_object<td_api::ephemeralMessageContent>(can_be_saved, has_timestamped_media,
+                                                              get_message_message_content_object(dialog_id, m),
+                                                              get_reply_markup_object(td_, m->reply_markup));
 }
 
 td_api::object_ptr<td_api::message> MessagesManager::get_dialog_event_log_message_object(
@@ -20520,7 +20519,7 @@ td_api::object_ptr<td_api::message> MessagesManager::get_dialog_event_log_messag
     return nullptr;
   }();
   auto edit_date = get_message_shown_edit_date(m);
-  auto reply_markup = get_reply_markup_object(td_->user_manager_.get(), m->reply_markup);
+  auto reply_markup = get_reply_markup_object(td_, m->reply_markup);
   auto content = get_message_content_object(m->content.get(), td_, dialog_id, m->message_id, DialogId(), false,
                                             m->is_outgoing, false, get_message_sender(m), 0, 0, false, true,
                                             get_message_own_max_media_timestamp(m), m->invert_media,
@@ -20596,7 +20595,7 @@ td_api::object_ptr<td_api::message> MessagesManager::get_guest_message_object(
     }
     return nullptr;
   }();
-  auto reply_markup = get_reply_markup_object(td_->user_manager_.get(), m->reply_markup);
+  auto reply_markup = get_reply_markup_object(td_, m->reply_markup);
   auto content = get_message_message_content_object(dialog_id, m);
   auto self_destruct_type = m->ttl.get_message_self_destruct_type_object();
 
@@ -20699,7 +20698,7 @@ td_api::object_ptr<td_api::message> MessagesManager::get_message_object(DialogId
   auto date = is_scheduled ? 0 : m->date;
   auto edit_date = get_message_shown_edit_date(m);
   auto has_timestamped_media = reply_to == nullptr || m->max_own_media_timestamp >= 0;
-  auto reply_markup = get_reply_markup_object(td_->user_manager_.get(), m->reply_markup);
+  auto reply_markup = get_reply_markup_object(td_, m->reply_markup);
   auto content = get_message_message_content_object(dialog_id, m);
   auto self_destruct_type = m->ttl.get_message_self_destruct_type_object();
   auto contains_unread_poll_votes = has_unread_poll_votes(dialog_id, m);
@@ -27042,9 +27041,9 @@ void MessagesManager::send_update_message_edited(DialogId dialog_id, const Messa
   cancel_dialog_action(dialog_id, m);
   auto edit_date = get_message_shown_edit_date(m);
   send_closure(G()->td(), &Td::send_update,
-               td_api::make_object<td_api::updateMessageEdited>(
-                   get_chat_id_object(dialog_id, "updateMessageEdited"), m->message_id.get(), edit_date,
-                   get_reply_markup_object(td_->user_manager_.get(), m->reply_markup)));
+               td_api::make_object<td_api::updateMessageEdited>(get_chat_id_object(dialog_id, "updateMessageEdited"),
+                                                                m->message_id.get(), edit_date,
+                                                                get_reply_markup_object(td_, m->reply_markup)));
 }
 
 void MessagesManager::send_update_message_interaction_info(DialogId dialog_id, const Message *m) const {
