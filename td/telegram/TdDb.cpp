@@ -690,6 +690,9 @@ void TdDb::with_db_path(const std::function<void(CSlice)> &callback) {
 }
 
 Result<string> TdDb::get_stats() {
+  if (sql_connection_ == nullptr) {
+    return Status::Error(400, "SQLite database isn't used");
+  }
   auto sb = StringBuilder({}, true);
   auto &sql = sql_connection_->get();
   auto run_query = [&](CSlice query, Slice desc) -> Status {
