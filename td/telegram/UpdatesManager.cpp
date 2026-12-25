@@ -1376,6 +1376,9 @@ void UpdatesManager::schedule_get_difference(const char *source) {
 }
 
 void UpdatesManager::on_get_updates_state(tl_object_ptr<telegram_api::updates_state> &&state, const char *source) {
+  if (G()->close_flag() || !td_->auth_manager_->is_authorized()) {
+    return;
+  }
   CHECK(state != nullptr);
 
   VLOG(get_difference) << "Receive " << oneline(to_string(state)) << " from " << source;
