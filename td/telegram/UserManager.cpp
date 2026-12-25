@@ -6397,7 +6397,7 @@ void UserManager::on_upload_profile_photo(FileUploadId file_upload_id,
 
     // delete file reference and forcibly reupload the file
     if (is_animation) {
-      CHECK(file_view.get_type() == FileType::Animation);
+      CHECK(is_document_file_type(file_view.get_type()));
       LOG_CHECK(main_remote_location->is_common()) << *main_remote_location;
     } else {
       CHECK(file_view.get_type() == FileType::Photo);
