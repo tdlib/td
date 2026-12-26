@@ -258,3 +258,16 @@ TEST(TQueue, clear) {
   CHECK(tqueue->get_tail(1) == tail_id);
   CHECK(deleted_events.size() == 100000 - keep_count);
 }
+
+TEST(TQueue, clear_forgotten) {
+  auto tqueue = td::TQueue::create();
+  tqueue->set_callback(td::make_unique<td::TQueueMemoryStorage>());
+  tqueue->push(1, "a", 600000, 0, {}).ensure();
+  auto second_id = tqueue->push(1, "b", 600000, 0, {}).move_as_ok();
+  auto third_id = tqueue->push(1, "c", 600000, 0, {}).move_as_ok();
+  tqueue->forget(1, third_id);
+
+  tqueue->clear(1, 1);
+  ASSERT_EQ(1u, tqueue->get_size(1));
+  ASSERT_EQ(second_id, tqueue->get_head(1));
+}
