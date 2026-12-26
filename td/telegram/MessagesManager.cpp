@@ -25417,7 +25417,9 @@ Result<const RequestedDialogType *> MessagesManager::get_message_requested_dialo
   if (m->reply_markup == nullptr) {
     return Status::Error(400, "Message has no buttons");
   }
-  CHECK(m->message_id.is_server());
+  if (!m->message_id.is_server()) {
+    return nullptr;
+  }
   return m->reply_markup->get_requested_dialog_type(button_id);
 }
 
