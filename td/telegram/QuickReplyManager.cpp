@@ -3193,9 +3193,17 @@ string QuickReplyManager::get_quick_reply_shortcuts_database_key() {
 
 void QuickReplyManager::save_quick_reply_shortcuts() {
   CHECK(shortcuts_.are_inited_);
+  auto log_event = log_event_store(shortcuts_, false);
+  constexpr size_t MAX_LOG_EVENT_SIZE = 1 << 20;
+  if (log_event.size() > MAX_LOG_EVENT_SIZE) {
+    LOG(INFO) << "Don't save quick reply shortcuts of size " << log_event.size();
+    // the previously saved shortcuts are outdated and must not be loaded after restart
+    G()->td_db()->get_binlog_pmc()->erase(get_quick_reply_shortcuts_database_key());
+    return;
+  }
+
   LOG(INFO) << "Save quick reply shortcuts";
-  G()->td_db()->get_binlog_pmc()->set(get_quick_reply_shortcuts_database_key(),
-                                      log_event_store(shortcuts_, false).as_slice().str());
+  G()->td_db()->get_binlog_pmc()->set(get_quick_reply_shortcuts_database_key(), log_event.as_slice().str());
 }
 
 void QuickReplyManager::load_quick_reply_shortcuts() {
