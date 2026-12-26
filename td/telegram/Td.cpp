@@ -1508,10 +1508,11 @@ Result<std::pair<Td::Parameters, TdDb::Parameters>> Td::get_parameters(
 
   VLOG(td_init) << "Create MtprotoHeader::Options";
   options_.api_id = parameters->api_id_;
-  options_.system_language_code = trim(parameters->system_language_code_);
-  options_.device_model = trim(parameters->device_model_);
-  options_.system_version = trim(parameters->system_version_);
-  options_.application_version = trim(parameters->application_version_);
+  constexpr size_t MAX_PARAMETER_LENGTH = 1024;
+  options_.system_language_code = utf8_truncate(trim(parameters->system_language_code_), MAX_PARAMETER_LENGTH);
+  options_.device_model = utf8_truncate(trim(parameters->device_model_), MAX_PARAMETER_LENGTH);
+  options_.system_version = utf8_truncate(trim(parameters->system_version_), MAX_PARAMETER_LENGTH);
+  options_.application_version = utf8_truncate(trim(parameters->application_version_), MAX_PARAMETER_LENGTH);
   if (options_.system_language_code.empty()) {
     return Status::Error(400, "System language code must be non-empty");
   }

@@ -969,6 +969,9 @@ void OptionManager::set_option(const string &name, td_api::object_ptr<td_api::Op
       break;
     case 'c':
       if (!is_bot && set_string_option("connection_parameters", [](Slice value) {
+            if (value.size() > (1 << 16)) {
+              return false;
+            }
             string value_copy = value.str();
             auto r_json_value = get_json_value(value_copy);
             if (r_json_value.is_error()) {
