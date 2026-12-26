@@ -820,12 +820,15 @@ void ReactionManager::load_reaction_list(ReactionListType reaction_list_type) {
     return reload_reaction_list(reaction_list_type, "load_reaction_list 1");
   }
 
-  auto status = log_event_parse(reaction_list, reactions_str);
+  ReactionList new_reaction_list;
+  new_reaction_list.is_loaded_from_database_ = true;
+  new_reaction_list.is_being_reloaded_ = reaction_list.is_being_reloaded_;
+  auto status = log_event_parse(new_reaction_list, reactions_str);
   if (status.is_error()) {
     LOG(ERROR) << "Can't load " << reaction_list_type << ": " << status;
-    reaction_list = {};
     return reload_reaction_list(reaction_list_type, "load_reaction_list 2");
   }
+  reaction_list = std::move(new_reaction_list);
 
   LOG(INFO) << "Successfully loaded " << reaction_list.reaction_types_.size() << ' ' << reaction_list_type;
 }
