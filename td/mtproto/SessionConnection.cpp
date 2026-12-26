@@ -960,8 +960,9 @@ void SessionConnection::flush_packet() {
   size_t send_size = 0;
   if (has_salt) {
     // send at most MAX_QUERY_COUNT queries, of total size up to 2^15
+    auto header_size = auth_data_->get_header().size();
     while (send_till < to_send_.size() && send_till < MAX_QUERY_COUNT && send_size < (1 << 15)) {
-      send_size += to_send_[send_till].packet.size();
+      send_size += header_size + to_send_[send_till].packet.size();
       send_till++;
     }
   }
