@@ -17,6 +17,7 @@
 #include "td/utils/algorithm.h"
 #include "td/utils/base64.h"
 #include "td/utils/buffer.h"
+#include "td/utils/ExitGuard.h"
 #include "td/utils/Gzip.h"
 #include "td/utils/logging.h"
 #include "td/utils/misc.h"
@@ -140,6 +141,9 @@ void CountryInfoManager::start_up() {
 void CountryInfoManager::tear_down() {
   parent_.reset();
 
+  if (ExitGuard::is_exited()) {
+    return;
+  }
   std::lock_guard<std::mutex> country_lock(country_mutex_);
   manager_count_--;
   if (manager_count_ == 0 && !countries_.empty()) {
