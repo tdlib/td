@@ -1397,6 +1397,8 @@ void InlineQueriesManager::loop() {
     LOG(INFO) << "Send inline query " << pending_inline_query_->query_hash;
     auto r_bot_input_user = td_->user_manager_->get_input_user(pending_inline_query_->bot_user_id);
     if (r_bot_input_user.is_error()) {
+      on_get_inline_query_results(pending_inline_query_->dialog_id, pending_inline_query_->bot_user_id,
+                                  pending_inline_query_->query_hash, nullptr, Auto());
       pending_inline_query_->promise.set_error(r_bot_input_user.move_as_error());
     } else {
       if (!sent_query_.empty()) {
