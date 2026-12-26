@@ -34719,10 +34719,11 @@ MessagesManager::DialogPositionInList MessagesManager::get_dialog_position_in_li
     position.private_order = get_dialog_private_order(list, d);
   }
   if (position.private_order != 0) {
-    position.public_order =
-        DialogDate(position.private_order, d->dialog_id) <= list->list_last_dialog_date_ ? position.private_order : 0;
     position.is_pinned = get_dialog_pinned_order(list, d->dialog_id) != DEFAULT_ORDER;
     position.is_sponsored = is_dialog_sponsored(d);
+    if (position.is_sponsored || DialogDate(position.private_order, d->dialog_id) <= list->list_last_dialog_date_) {
+      position.public_order = position.private_order;
+    }
   }
   position.total_dialog_count = get_dialog_total_count(*list);
   return position;
