@@ -46,8 +46,8 @@ class DraftMessageContentVideoNote final : public DraftMessageContent {
   }
 
   td_api::object_ptr<td_api::DraftMessageContent> get_draft_message_content_object() const final {
-    return td_api::make_object<td_api::draftMessageContentVideoNote>(check_utf8(path_) ? path_ : string(), duration_, length_,
-                                                                     ttl_.get_message_self_destruct_type_object());
+    return td_api::make_object<td_api::draftMessageContentVideoNote>(
+        check_utf8(path_) ? path_ : string(), duration_, length_, ttl_.get_message_self_destruct_type_object());
   }
 
   template <class StorerT>
@@ -121,8 +121,8 @@ class DraftMessageContentVoiceNote final : public DraftMessageContent {
   }
 
   td_api::object_ptr<td_api::DraftMessageContent> get_draft_message_content_object() const final {
-    return td_api::make_object<td_api::draftMessageContentVoiceNote>(check_utf8(path_) ? path_ : string(), duration_, waveform_,
-                                                                     ttl_.get_message_self_destruct_type_object());
+    return td_api::make_object<td_api::draftMessageContentVoiceNote>(
+        check_utf8(path_) ? path_ : string(), duration_, waveform_, ttl_.get_message_self_destruct_type_object());
   }
 
   template <class StorerT>

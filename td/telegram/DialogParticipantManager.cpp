@@ -2537,8 +2537,7 @@ void DialogParticipantManager::add_chat_participant(ChatId chat_id, UserId user_
   TRY_RESULT_PROMISE(promise, input_user, td_->user_manager_->get_input_user(user_id));
 
   // TODO invoke after
-  td_->create_handler<AddChatUserQuery>(std::move(promise))
-      ->send(chat_id, std::move(input_user), forward_limit);
+  td_->create_handler<AddChatUserQuery>(std::move(promise))->send(chat_id, std::move(input_user), forward_limit);
 }
 
 void DialogParticipantManager::set_chat_participant_status(ChatId chat_id, UserId user_id,
@@ -2619,8 +2618,7 @@ void DialogParticipantManager::send_edit_chat_admin_query(ChatId chat_id, UserId
   TRY_STATUS_PROMISE(promise, G()->close_status());
   TRY_RESULT_PROMISE(promise, input_user, td_->user_manager_->get_input_user(user_id));
 
-  td_->create_handler<EditChatAdminQuery>(std::move(promise))
-      ->send(chat_id, std::move(input_user), is_administrator);
+  td_->create_handler<EditChatAdminQuery>(std::move(promise))->send(chat_id, std::move(input_user), is_administrator);
 }
 
 void DialogParticipantManager::delete_chat_participant(ChatId chat_id, UserId user_id, bool revoke_messages,

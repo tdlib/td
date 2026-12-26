@@ -41,9 +41,8 @@ td_api::object_ptr<td_api::starSubscription> StarSubscription::get_star_subscrip
         LOG(ERROR) << "Receive subscription with invalid invoice " << invoice_slug_;
         r_invoice_link = string();
       }
-      type = td_api::make_object<td_api::starSubscriptionTypeBot>(is_bot_canceled_, title_,
-                                                                  get_photo_object(td->file_manager_.get(), photo_),
-                                                                  r_invoice_link.move_as_ok());
+      type = td_api::make_object<td_api::starSubscriptionTypeBot>(
+          is_bot_canceled_, title_, get_photo_object(td->file_manager_.get(), photo_), r_invoice_link.move_as_ok());
       break;
     }
     case DialogType::Channel:

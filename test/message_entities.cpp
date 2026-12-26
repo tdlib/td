@@ -1904,9 +1904,9 @@ TEST(MessageEntities, parse_markdown) {
   check_parse_markdown(">||", "", {});
   check_parse_markdown("a [telegram\\.org]a", "a telegram.orga",
                        {{td::MessageEntity::Type::TextUrl, 2, 12, "http://telegram.org/"}});
-  check_parse_markdown("*a* [telegram\\.org]", "a telegram.org",
-                       {{td::MessageEntity::Type::Bold, 0, 1},
-                        {td::MessageEntity::Type::TextUrl, 2, 12, "http://telegram.org/"}});
+  check_parse_markdown(
+      "*a* [telegram\\.org]", "a telegram.org",
+      {{td::MessageEntity::Type::Bold, 0, 1}, {td::MessageEntity::Type::TextUrl, 2, 12, "http://telegram.org/"}});
 }
 
 static void check_parse_markdown_v3(td::string text, td::vector<td::MessageEntity> entities,
