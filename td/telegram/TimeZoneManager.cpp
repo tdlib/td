@@ -196,6 +196,7 @@ void TimeZoneManager::load_time_zones() {
   if (status.is_error()) {
     LOG(ERROR) << "Failed to parse time zones from binlog: " << status;
     time_zones_ = TimeZoneList();
+    time_zones_.is_loaded_ = true;
   }
 }
 
