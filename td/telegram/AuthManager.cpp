@@ -1502,8 +1502,9 @@ void AuthManager::on_delete_account_result(NetQueryPtr &&net_query) {
 }
 
 void AuthManager::on_get_authorization(tl_object_ptr<telegram_api::auth_Authorization> auth_ptr) {
-  if (G()->close_flag()) {
-    return on_current_query_error(Global::request_aborted_error());
+  if (state_ == State::LoggingOut || state_ == State::DestroyingKeys) {
+    LOG(INFO) << "Ignore auth.Authorization received after logging out";
+    return;
   }
   if (state_ == State::Ok) {
     LOG(WARNING) << "Ignore duplicate auth.Authorization";
@@ -1585,6 +1586,10 @@ void AuthManager::on_get_authorization(tl_object_ptr<telegram_api::auth_Authoriz
 }
 
 void AuthManager::on_result(NetQueryPtr net_query) {
+  if (G()->close_flag()) {
+    net_query->clear();
+    return;
+  }
   NetQueryType type = NetQueryType::None;
   LOG(INFO) << "Receive result of query " << net_query->id() << ", expecting " << net_query_id_ << " with type "
             << static_cast<int32>(net_query_type_);
