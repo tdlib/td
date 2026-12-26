@@ -9281,6 +9281,10 @@ void ChatManager::on_get_chat(telegram_api::chat &chat, const char *source) {
   } else {
     chat.photo_ = nullptr;
   }
+  if (chat.date_ <= 0) {
+    LOG(ERROR) << "Receive wrong creation date " << chat.date_ << " of " << chat_id << debug_str;
+    chat.date_ = 1;
+  }
   if (c->date != chat.date_) {
     LOG_IF(ERROR, c->date != 0) << "Chat creation date has changed from " << c->date << " to " << chat.date_
                                 << debug_str;
@@ -9582,6 +9586,10 @@ void ChatManager::on_get_channel(telegram_api::channel &channel, const char *sou
   if (c->access_hash != access_hash) {
     c->access_hash = access_hash;
     c->need_save_to_database = true;
+  }
+  if (channel.date_ <= 0) {
+    LOG(ERROR) << "Receive wrong creation date " << channel.date_ << " of " << channel_id << " from " << source;
+    channel.date_ = 1;
   }
   if (c->date != channel.date_) {
     c->date = channel.date_;

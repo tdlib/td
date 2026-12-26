@@ -337,6 +337,10 @@ td_api::object_ptr<td_api::draftMessage> DraftMessage::get_draft_message_object(
 DraftMessage::DraftMessage(Td *td, telegram_api::object_ptr<telegram_api::draftMessage> &&draft_message) {
   CHECK(draft_message != nullptr);
   date_ = draft_message->date_;
+  if (date_ <= 0) {
+    LOG(ERROR) << "Receive wrong draft message date " << date_;
+    date_ = 1;
+  }
   message_input_reply_to_ = MessageInputReplyTo(td, std::move(draft_message->reply_to_));
   if (draft_message->rich_message_ != nullptr) {
     rich_message_content_ =
