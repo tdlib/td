@@ -599,6 +599,7 @@ class SecretChatActor final : public NetQueryCallback {
     bool save_changes_finish_flag = false;
     bool send_message_finish_flag = false;
     bool ack_flag = false;
+    bool is_result_expected = false;
 
     uint64 net_query_id = 0;
     NetQueryRef net_query_ref;

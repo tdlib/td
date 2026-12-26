@@ -737,8 +737,12 @@ void SecretChatActor::do_close_chat_impl(bool delete_history, bool is_already_di
   close_flag_ = true;
 
   std::vector<log_event::LogEvent::Id> to_delete;
-  outbound_message_states_.for_each(
-      [&](auto state_id, auto &state) { to_delete.push_back(state.message->log_event_id()); });
+  outbound_message_states_.for_each([&](auto state_id, auto &state) {
+    to_delete.push_back(state.message->log_event_id());
+    if (state.is_result_expected && !state.send_result_) {
+      context_->on_send_message_error(state.message->random_id, Status::Error(400, "Chat is closed"), Promise<>());
+    }
+  });
   inbound_message_states_.for_each([&](auto state_id, auto &state) { to_delete.push_back(state.log_event_id); });
   for (auto &it : pending_inbound_messages_) {
     to_delete.push_back(it.second->log_event_id());
@@ -1090,6 +1094,8 @@ void SecretChatActor::do_outbound_message_impl(unique_ptr<log_event::OutboundSec
   LOG(INFO) << tag("state_id", state_id);
   CHECK(state);
   state->message = std::move(binlog_event);
+  // results of messages from binlog are expected only after the messages are sent again
+  state->is_result_expected = binlog_replay_finish_flag_ && state->message->is_external;
 
   // OutboundSecretMessage
   //
@@ -1833,6 +1839,8 @@ void SecretChatActor::on_outbound_outer_send_message_promise(uint64 state_id, Pr
   } else if (state->message->is_sent) {
     context_->on_send_message_error(state->message->random_id, Status::Error(400, "Message has already been sent"),
                                     Auto());
+  } else {
+    state->is_result_expected = true;
   }
 }
 
