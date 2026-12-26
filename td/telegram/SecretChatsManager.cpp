@@ -115,6 +115,10 @@ void SecretChatsManager::create_chat(UserId user_id, int64 user_access_hash, Pro
 }
 
 void SecretChatsManager::cancel_chat(SecretChatId secret_chat_id, bool delete_history, Promise<> promise) {
+  if (!use_secret_chats_) {
+    return promise.set_error(400, "Secret chats are disabled");
+  }
+
   auto actor = get_chat_actor(secret_chat_id.get());
   auto safe_promise = SafePromise<>(std::move(promise), Unit());
   send_closure(actor, &SecretChatActor::cancel_chat, delete_history, false, std::move(safe_promise));

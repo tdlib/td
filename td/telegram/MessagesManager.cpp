@@ -10849,6 +10849,11 @@ void MessagesManager::ttl_db_on_result(Result<std::vector<MessageDbMessage>> r_r
 void MessagesManager::on_send_secret_message_error(int64 random_id, Status error, Promise<Unit> &&promise) {
   promise.set_value(Unit());  // TODO: set after error is saved
 
+  if (G()->close_flag() && G()->use_message_database()) {
+    // do not send error, message will be re-sent after restart
+    return;
+  }
+
   auto it = being_sent_messages_.find(random_id);
   if (it != being_sent_messages_.end()) {
     auto message_full_id = it->second;
@@ -10856,10 +10861,6 @@ void MessagesManager::on_send_secret_message_error(int64 random_id, Status error
     if (m != nullptr) {
       auto file_upload_id = get_message_send_file_upload_id(message_full_id.get_dialog_id(), m, -1);
       if (file_upload_id.is_valid()) {
-        if (G()->close_flag() && G()->use_message_database()) {
-          // do not send error, message will be re-sent after restart
-          return;
-        }
         auto bad_parts = FileManager::get_missing_file_parts(error);
         if (!bad_parts.empty()) {
           return on_send_message_file_error(random_id, 0, std::move(bad_parts));
@@ -22322,6 +22323,12 @@ void MessagesManager::send_secret_message(DialogId dialog_id, const Message *m, 
     flags |= secret_api::decryptedMessage::GROUPED_ID_MASK;
   }
 
+  auto promise = PromiseCreator::lambda([actor_id = actor_id(this), random_id](Result<Unit> result) {
+    if (result.is_error()) {
+      send_closure_later(actor_id, &MessagesManager::on_send_secret_message_error, random_id, result.move_as_error(),
+                         Promise<Unit>());
+    }
+  });
   send_closure(
       td_->secret_chats_manager_, &SecretChatsManager::send_message, dialog_id.get_secret_chat_id(),
       secret_api::make_object<secret_api::decryptedMessage>(
@@ -22329,7 +22336,7 @@ void MessagesManager::send_secret_message(DialogId dialog_id, const Message *m, 
           m->content->get_type() == MessageContentType::Text ? text->text : string(), std::move(media.decrypted_media_),
           std::move(entities), td_->user_manager_->get_user_first_username(m->via_bot_user_id).str(),
           m->reply_to_random_id, -m->media_album_id),
-      std::move(media.input_file_), Promise<Unit>());
+      std::move(media.input_file_), std::move(promise));
 }
 
 void MessagesManager::on_upload_message_media_success(DialogId dialog_id, MessageId message_id, int32 media_pos,
@@ -30532,8 +30539,16 @@ void MessagesManager::set_dialog_message_ttl(DialogId dialog_id, int32 ttl, Prom
 
     int64 random_id = begin_send_message(dialog_id, m);
 
+    auto query_promise = PromiseCreator::lambda(
+        [actor_id = actor_id(this), random_id, promise = std::move(promise)](Result<Unit> result) mutable {
+          if (result.is_error()) {
+            send_closure_later(actor_id, &MessagesManager::on_send_secret_message_error, random_id,
+                               result.error().clone(), Promise<Unit>());
+          }
+          promise.set_result(std::move(result));
+        });
     send_closure(td_->secret_chats_manager_, &SecretChatsManager::send_set_ttl_message, dialog_id.get_secret_chat_id(),
-                 ttl, random_id, std::move(promise));
+                 ttl, random_id, std::move(query_promise));
   }
 }
 
