@@ -456,6 +456,11 @@ void SecretChatActor::binlog_replay_finish() {
     return stop();
   }
   on_his_in_seq_no_updated();
+  if (seq_no_state_.resend_end_seq_no >= seq_no_state_.my_in_seq_no &&
+      pending_inbound_messages_.count(seq_no_state_.resend_end_seq_no + 1) == 0) {
+    // the message received after the gap was lost, because secret chats were disabled; request the whole gap again
+    seq_no_state_.resend_end_seq_no = seq_no_state_.my_in_seq_no - 1;
+  }
   LOG(INFO) << "Binlog replay is finished with SeqNoState " << seq_no_state_;
   LOG(INFO) << "Binlog replay is finished with PfsState " << pfs_state_;
   binlog_replay_finish_flag_ = true;
