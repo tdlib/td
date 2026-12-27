@@ -41,12 +41,16 @@ class BinlogInterface {
     add_raw_event_impl(next_event_id(), BufferSlice(), std::move(promise), {});
   }
 
+  // returns 0 if the event is too big and isn't saved
   uint64 add(int32 type, const Storer &storer, Promise<> promise = Promise<>()) {
     auto event_id = next_event_id();
-    add_raw_event_impl(event_id, BinlogEvent::create_raw(event_id, type, 0, storer), std::move(promise), {});
-    return event_id;
+    auto raw_event = BinlogEvent::create_raw(event_id, type, 0, storer);
+    bool is_saved = !raw_event.empty();
+    add_raw_event_impl(event_id, std::move(raw_event), std::move(promise), {});
+    return is_saved ? event_id : 0;
   }
 
+  // keeps the old event if the new event is too big
   uint64 rewrite(uint64 event_id, int32 type, const Storer &storer, Promise<> promise = Promise<>()) {
     auto seq_no = next_event_id();
     add_raw_event_impl(seq_no, BinlogEvent::create_raw(event_id, type, BinlogEvent::Flags::Rewrite, storer),

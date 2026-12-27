@@ -19,6 +19,7 @@
 #include "td/mtproto/Transport.h"
 #include "td/mtproto/utils.h"
 
+#include "td/db/binlog/BinlogEvent.h"
 #include "td/db/binlog/BinlogHelper.h"
 #include "td/db/binlog/BinlogInterface.h"
 
@@ -300,6 +301,9 @@ void SecretChatActor::send_message_impl(tl_object_ptr<secret_api::DecryptedMessa
     binlog_event->action = std::move(service_message->action_);
   } else {
     binlog_event->is_rewritable = true;
+  }
+  if (create_storer(*binlog_event).size() > BinlogEvent::MAX_DATA_SIZE) {
+    return promise.set_error(400, "Message is too long");
   }
 
   do_outbound_message_impl(std::move(binlog_event), std::move(promise));
