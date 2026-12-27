@@ -511,129 +511,113 @@ void FileReferenceManager::send_query(Destination dest, FileSourceId file_source
     send_closure(file_manager_actor_id, &FileManager::on_file_reference_repaired, dest.node_id, file_source_id,
                  std::move(result), std::move(new_promise));
   });
+  TRY_STATUS_PROMISE(promise, G()->close_status());
+
   auto index = static_cast<size_t>(file_source_id.get()) - 1;
   CHECK(index < file_sources_.size());
   file_sources_[index].visit(overloaded(
       [&](const FileSourceMessage &source) {
-        send_closure_later(G()->messages_manager(), &MessagesManager::get_message_from_server, source.message_full_id,
-                           std::move(promise), "FileSourceMessage", nullptr);
+        td_->messages_manager_->get_message_from_server(source.message_full_id, std::move(promise), "FileSourceMessage",
+                                                        nullptr);
       },
       [&](const FileSourceUserPhoto &source) {
-        send_closure_later(G()->user_manager(), &UserManager::reload_user_profile_photo, source.user_id,
-                           source.photo_id, std::move(promise));
+        td_->user_manager_->reload_user_profile_photo(source.user_id, source.photo_id, std::move(promise));
       },
       [&](const FileSourceChatPhoto &source) {
-        send_closure_later(G()->chat_manager(), &ChatManager::reload_chat, source.chat_id, std::move(promise),
-                           "FileSourceChatPhoto");
+        td_->chat_manager_->reload_chat(source.chat_id, std::move(promise), "FileSourceChatPhoto");
       },
       [&](const FileSourceChannelPhoto &source) {
-        send_closure_later(G()->chat_manager(), &ChatManager::reload_channel, source.channel_id, std::move(promise),
-                           "FileSourceChannelPhoto");
+        td_->chat_manager_->reload_channel(source.channel_id, std::move(promise), "FileSourceChannelPhoto");
       },
       [&](const FileSourceWallpapers &source) { promise.set_error("Can't repair old wallpapers"); },
       [&](const FileSourceWebPage &source) {
-        send_closure_later(G()->web_pages_manager(), &WebPagesManager::reload_web_page_by_url, source.url, false,
-                           PromiseCreator::lambda([promise = std::move(promise)](Result<WebPageId> &&result) mutable {
-                             if (result.is_error()) {
-                               promise.set_error(result.move_as_error());
-                             } else {
-                               promise.set_value(Unit());
-                             }
-                           }));
+        td_->web_pages_manager_->reload_web_page_by_url(
+            source.url, false,
+            PromiseCreator::lambda([promise = std::move(promise)](Result<WebPageId> &&result) mutable {
+              if (result.is_error()) {
+                promise.set_error(result.move_as_error());
+              } else {
+                promise.set_value(Unit());
+              }
+            }));
       },
       [&](const FileSourceSavedAnimations &source) {
-        send_closure_later(G()->animations_manager(), &AnimationsManager::repair_saved_animations, std::move(promise));
+        td_->animations_manager_->repair_saved_animations(std::move(promise));
       },
       [&](const FileSourceRecentStickers &source) {
-        send_closure_later(G()->stickers_manager(), &StickersManager::repair_recent_stickers, source.is_attached,
-                           std::move(promise));
+        td_->stickers_manager_->repair_recent_stickers(source.is_attached, std::move(promise));
       },
       [&](const FileSourceFavoriteStickers &source) {
-        send_closure_later(G()->stickers_manager(), &StickersManager::repair_favorite_stickers, std::move(promise));
+        td_->stickers_manager_->repair_favorite_stickers(std::move(promise));
       },
       [&](const FileSourceBackground &source) {
-        send_closure_later(G()->background_manager(), &BackgroundManager::reload_background, source.background_id,
-                           source.access_hash, std::move(promise));
+        td_->background_manager_->reload_background(source.background_id, source.access_hash, std::move(promise));
       },
       [&](const FileSourceChatFull &source) {
-        send_closure_later(G()->chat_manager(), &ChatManager::reload_chat_full, source.chat_id, std::move(promise),
-                           "FileSourceChatFull");
+        td_->chat_manager_->reload_chat_full(source.chat_id, std::move(promise), "FileSourceChatFull");
       },
       [&](const FileSourceChannelFull &source) {
-        send_closure_later(G()->chat_manager(), &ChatManager::reload_channel_full, source.channel_id,
-                           std::move(promise), "FileSourceChannelFull");
+        td_->chat_manager_->reload_channel_full(source.channel_id, std::move(promise), "FileSourceChannelFull");
       },
       [&](const FileSourceAppConfig &source) {
         send_closure_later(G()->config_manager(), &ConfigManager::reload_app_config, std::move(promise));
       },
       [&](const FileSourceSavedRingtones &source) {
-        send_closure_later(G()->notification_settings_manager(), &NotificationSettingsManager::repair_saved_ringtones,
-                           std::move(promise));
+        td_->notification_settings_manager_->repair_saved_ringtones(std::move(promise));
       },
       [&](const FileSourceUserFull &source) {
-        send_closure_later(G()->user_manager(), &UserManager::reload_user_full, source.user_id, std::move(promise),
-                           "FileSourceUserFull");
+        td_->user_manager_->reload_user_full(source.user_id, std::move(promise), "FileSourceUserFull");
       },
       [&](const FileSourceAttachMenuBot &source) {
-        send_closure_later(G()->attach_menu_manager(), &AttachMenuManager::reload_attach_menu_bot, source.user_id,
-                           std::move(promise));
+        td_->attach_menu_manager_->reload_attach_menu_bot(source.user_id, std::move(promise));
       },
       [&](const FileSourceWebApp &source) {
-        send_closure_later(G()->web_app_manager(), &WebAppManager::reload_web_app, source.user_id, source.short_name,
-                           std::move(promise));
+        td_->web_app_manager_->reload_web_app(source.user_id, source.short_name, std::move(promise));
       },
       [&](const FileSourceStory &source) {
-        send_closure_later(G()->story_manager(), &StoryManager::reload_story, source.story_full_id, std::move(promise),
-                           "FileSourceStory");
+        td_->story_manager_->reload_story(source.story_full_id, std::move(promise), "FileSourceStory");
       },
       [&](const FileSourceQuickReplyMessage &source) {
-        send_closure_later(G()->quick_reply_manager(), &QuickReplyManager::reload_quick_reply_message,
-                           source.message_full_id.get_quick_reply_shortcut_id(),
-                           source.message_full_id.get_message_id(), std::move(promise));
+        td_->quick_reply_manager_->reload_quick_reply_message(source.message_full_id.get_quick_reply_shortcut_id(),
+                                                              source.message_full_id.get_message_id(),
+                                                              std::move(promise));
       },
       [&](const FileSourceStarTransaction &source) {
-        send_closure_later(G()->star_manager(), &StarManager::reload_star_transaction, source.dialog_id,
-                           source.transaction_id, source.is_refund, std::move(promise));
+        td_->star_manager_->reload_star_transaction(source.dialog_id, source.transaction_id, source.is_refund,
+                                                    std::move(promise));
       },
       [&](const FileSourceBotMediaPreview &source) {
-        send_closure_later(G()->bot_info_manager(), &BotInfoManager::reload_bot_media_previews, source.bot_user_id,
-                           std::move(promise));
+        td_->bot_info_manager_->reload_bot_media_previews(source.bot_user_id, std::move(promise));
       },
       [&](const FileSourceBotMediaPreviewInfo &source) {
-        send_closure_later(G()->bot_info_manager(), &BotInfoManager::reload_bot_media_preview_info, source.bot_user_id,
-                           source.language_code, std::move(promise));
+        td_->bot_info_manager_->reload_bot_media_preview_info(source.bot_user_id, source.language_code,
+                                                              std::move(promise));
       },
       [&](const FileSourceStoryAlbum &source) {
-        send_closure_later(G()->story_manager(), &StoryManager::reload_story_album, source.story_album_full_id,
-                           std::move(promise), "FileSourceStoryAlbum");
+        td_->story_manager_->reload_story_album(source.story_album_full_id, std::move(promise), "FileSourceStoryAlbum");
       },
       [&](const FileSourceUserSavedMusic &source) {
-        send_closure_later(G()->user_manager(), &UserManager::reload_user_saved_music, source.user_id,
-                           source.document_id, source.access_hash, std::move(promise));
+        td_->user_manager_->reload_user_saved_music(source.user_id, source.document_id, source.access_hash,
+                                                    std::move(promise));
       },
       [&](const FileSourceDraftMessage &source) {
-        send_closure_later(G()->draft_message_manager(), &DraftMessageManager::reload_draft_message, source.dialog_id,
-                           source.topic, std::move(promise));
+        td_->draft_message_manager_->reload_draft_message(source.dialog_id, source.topic, std::move(promise));
       },
       [&](const FileSourceRichMessage &source) {
-        send_closure_later(G()->message_query_manager(), &MessageQueryManager::reload_full_rich_message,
-                           source.message_full_id, std::move(promise));
+        td_->message_query_manager_->reload_full_rich_message(source.message_full_id, std::move(promise));
       },
       [&](const FileSourceWelcomeMessages &source) {
-        send_closure_later(G()->welcome_message_manager(), &WelcomeMessageManager::reload_welcome_messages,
-                           source.dialog_id, std::move(promise));
+        td_->welcome_message_manager_->reload_welcome_messages(source.dialog_id, std::move(promise));
       },
       [&](const FileSourceCommunityFull &source) {
-        send_closure_later(G()->community_manager(), &CommunityManager::reload_community_full, source.community_id,
-                           std::move(promise), "FileSourceCommunityFull");
+        td_->community_manager_->reload_community_full(source.community_id, std::move(promise),
+                                                       "FileSourceCommunityFull");
       },
       [&](const FileSourceCallPacketRecoveryModel &source) {
-        send_closure_later(G()->call_manager(), &CallManager::reload_call_packet_recovery_model, source.version,
-                           std::move(promise));
+        td_->call_manager_->reload_call_packet_recovery_model(source.version, std::move(promise));
       },
       [&](const FileSourceSpeechRecognitionModels &source) {
-        send_closure_later(G()->transcription_manager(), &TranscriptionManager::reload_speech_recognition_models,
-                           source.version, std::move(promise));
+        td_->transcription_manager_->reload_speech_recognition_models(source.version, std::move(promise));
       }));
 }
 
