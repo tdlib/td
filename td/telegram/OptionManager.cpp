@@ -614,13 +614,10 @@ td_api::object_ptr<td_api::Update> OptionManager::get_internal_option_update(Sli
   return nullptr;
 }
 
-const vector<Slice> &OptionManager::get_synchronous_options() {
-  static const vector<Slice> options{"version", "commit_hash"};
-  return options;
-}
+static constexpr CSlice SYNCHRONOUS_OPTIONS[] = {"version", "commit_hash"};
 
 bool OptionManager::is_synchronous_option(Slice name) {
-  return td::contains(get_synchronous_options(), name);
+  return td::contains(SYNCHRONOUS_OPTIONS, name);
 }
 
 void OptionManager::on_option_updated(Slice name) {
@@ -1176,7 +1173,7 @@ td_api::object_ptr<td_api::OptionValue> OptionManager::get_option_value_object(S
 }
 
 void OptionManager::get_common_state(vector<td_api::object_ptr<td_api::Update>> &updates) {
-  for (auto option_name : get_synchronous_options()) {
+  for (auto option_name : SYNCHRONOUS_OPTIONS) {
     updates.push_back(
         td_api::make_object<td_api::updateOption>(option_name.str(), get_option_synchronously(option_name)));
   }

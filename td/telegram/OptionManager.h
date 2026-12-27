@@ -76,8 +76,6 @@ class OptionManager {
 
   td_api::object_ptr<td_api::Update> get_internal_option_update(Slice name) const;
 
-  static const vector<Slice> &get_synchronous_options();
-
   static td_api::object_ptr<td_api::OptionValue> get_unix_time_option_value_object();
 
   static td_api::object_ptr<td_api::OptionValue> get_option_value_object(Slice value);

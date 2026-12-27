@@ -403,16 +403,18 @@ class MultiImpl {
   }
 
   ~MultiImpl() {
+    if (ExitGuard::is_exited()) {
+      // the scheduler can't be finished, because its threads can be still running
+      multi_td_.release();
+      scheduler_thread_.detach();
+      return;
+    }
     {
       auto guard = concurrent_scheduler_->get_send_guard();
       multi_td_.reset();
       Scheduler::instance()->finish();
     }
-    if (!ExitGuard::is_exited()) {
-      scheduler_thread_.join();
-    } else {
-      scheduler_thread_.detach();
-    }
+    scheduler_thread_.join();
     concurrent_scheduler_->finish();
   }
 
