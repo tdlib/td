@@ -1847,6 +1847,9 @@ void StickersManager::load_special_sticker_set_by_type(SpecialStickerSetType typ
 }
 
 void StickersManager::load_special_sticker_set(SpecialStickerSet &sticker_set) {
+  if (G()->close_flag()) {
+    return;
+  }
   CHECK(!td_->auth_manager_->is_bot() || sticker_set.type_ == SpecialStickerSetType::default_topic_icons());
   if (sticker_set.is_being_loaded_) {
     return;

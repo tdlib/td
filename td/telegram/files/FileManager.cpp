@@ -1578,6 +1578,9 @@ void FileManager::on_check_partial_local_location(FileId file_id, LocalFileLocat
 }
 
 void FileManager::recheck_full_local_location(FullLocalLocationInfo location_info, bool skip_file_size_checks) {
+  if (G()->close_flag()) {
+    return;
+  }
   auto promise = PromiseCreator::lambda([actor_id = actor_id(this), checked_location = location_info.location_](
                                             Result<FullLocalLocationInfo> result) mutable {
     send_closure(actor_id, &FileManager::on_recheck_full_local_location, std::move(checked_location),
@@ -3233,6 +3236,9 @@ void FileManager::cancel_download(FileId file_id, int64 internal_download_id, bo
 }
 
 void FileManager::run_download(FileNodePtr node, bool force_update_priority) {
+  if (is_closed_) {
+    return;
+  }
   int8 priority = 0;
   bool ignore_download_limit = false;
   for (auto file_id : node->file_ids_) {
@@ -3715,6 +3721,9 @@ void FileManager::external_file_generate_finish(int64 generation_id, Status stat
 }
 
 void FileManager::run_generate(FileNodePtr node) {
+  if (is_closed_) {
+    return;
+  }
   FileView file_view(node);
   if (!file_view.can_generate()) {
     // LOG(INFO) << "Skip run_generate, because file " << node->main_file_id_ << " can't be generated";
@@ -3817,6 +3826,9 @@ void FileManager::run_generate(FileNodePtr node) {
 }
 
 void FileManager::run_upload(FileNodePtr node, vector<int> bad_parts) {
+  if (is_closed_) {
+    return;
+  }
   int8 priority = 0;
   FileId file_id = node->main_file_id_;
   for (auto id : node->file_ids_) {

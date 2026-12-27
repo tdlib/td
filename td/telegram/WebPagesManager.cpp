@@ -1484,6 +1484,7 @@ void WebPagesManager::fetch_web_page_by_url(const string &url, Promise<WebPageId
 }
 
 void WebPagesManager::load_web_page_by_url(string url, bool only_local, Promise<WebPageId> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   CHECK(!url.empty());
   if (!G()->use_message_database()) {
     return reload_web_page_by_url(url, only_local, std::move(promise));

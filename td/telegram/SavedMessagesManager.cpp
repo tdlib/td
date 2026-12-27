@@ -1040,6 +1040,9 @@ void SavedMessagesManager::clear_monoforum_topic_draft_by_sent_message(DialogId 
 }
 
 void SavedMessagesManager::repair_topic_unread_count(const SavedMessagesTopic *topic) {
+  if (G()->close_flag()) {
+    return;
+  }
   if (td_->auth_manager_->is_bot() ||
       !td_->dialog_manager_->have_input_peer(topic->dialog_id_, false, AccessRights::Read)) {
     return;
@@ -1369,6 +1372,9 @@ void SavedMessagesManager::on_topic_changed(TopicList *topic_list, SavedMessages
 }
 
 void SavedMessagesManager::on_topic_message_count_changed(const SavedMessagesTopic *topic, const char *source) {
+  if (G()->close_flag()) {
+    return;
+  }
   if (td_->auth_manager_->is_bot()) {
     return;
   }

@@ -6581,6 +6581,9 @@ void MessagesManager::hide_all_business_bot_manager_bars() {
 }
 
 void MessagesManager::repair_dialog_active_group_call_id(DialogId dialog_id) {
+  if (G()->close_flag()) {
+    return;
+  }
   if (td_->dialog_manager_->have_input_peer(dialog_id, false, AccessRights::Read)) {
     LOG(INFO) << "Repair active video chat identifier in " << dialog_id;
     create_actor<SleepActor>("RepairChatActiveVideoChatId", 1.0, [actor_id = actor_id(this), dialog_id] {
@@ -9364,6 +9367,9 @@ bool MessagesManager::has_incoming_notification(const Dialog *d, const Message *
 }
 
 void MessagesManager::repair_server_unread_count(DialogId dialog_id, int32 unread_count, const char *source) {
+  if (G()->close_flag()) {
+    return;
+  }
   if (td_->auth_manager_->is_bot() || !td_->dialog_manager_->have_input_peer(dialog_id, false, AccessRights::Read)) {
     return;
   }
@@ -10343,6 +10349,9 @@ void MessagesManager::ttl_loop(double now) {
 }
 
 void MessagesManager::ttl_update_timeout(double now) {
+  if (G()->close_flag()) {
+    return;
+  }
   if (ttl_heap_.empty()) {
     if (!ttl_slot_.empty()) {
       ttl_slot_.cancel_timeout();
