@@ -192,7 +192,7 @@ class UpdateCommunityNotifySettingsQuery final : public Td::ResultHandler {
   void on_error(Status status) final {
     LOG(INFO) << "Receive error for UpdateCommunityNotifySettingsQuery: " << status;
     // trying to repair notification settings for the community
-    td_->create_handler<GetCommunityNotifySettingsQuery>(Promise<Unit>())->send(community_id_);
+    td_->community_manager_->reload_community_notification_settings(community_id_);
     promise_.set_error(std::move(status));
   }
 };
@@ -1978,22 +1978,29 @@ const DialogNotificationSettings *CommunityManager::get_community_notification_s
     return nullptr;
   }
   if (!c->notification_settings.is_synchronized) {
-    if (load_community_from_database_queries_.count(community_id) == 0 &&
-        get_community_notification_settings_queries_.insert(community_id).second) {
-      td_->create_handler<GetCommunityNotifySettingsQuery>(
-             PromiseCreator::lambda([actor_id = actor_id(this), community_id](Result<Unit> &&result) {
-               if (result.is_error()) {
-                 send_closure(actor_id, &CommunityManager::on_get_community_notification_settings_error, community_id);
-               }
-             }))
-          ->send(community_id);
-    }
+    reload_community_notification_settings(community_id);
     return nullptr;
   }
   return &c->notification_settings;
 }
 
-void CommunityManager::on_get_community_notification_settings_error(CommunityId community_id) {
+void CommunityManager::reload_community_notification_settings(CommunityId community_id) {
+  if (G()->close_flag()) {
+    return;
+  }
+  if (load_community_from_database_queries_.count(community_id) != 0 ||
+      pending_community_notification_settings_.count(community_id) != 0 ||
+      !get_community_notification_settings_queries_.insert(community_id).second) {
+    return;
+  }
+  td_->create_handler<GetCommunityNotifySettingsQuery>(
+         PromiseCreator::lambda([actor_id = actor_id(this), community_id](Result<Unit> &&) {
+           send_closure(actor_id, &CommunityManager::on_reload_community_notification_settings, community_id);
+         }))
+      ->send(community_id);
+}
+
+void CommunityManager::on_reload_community_notification_settings(CommunityId community_id) {
   get_community_notification_settings_queries_.erase(community_id);
 }
 
