@@ -3248,7 +3248,7 @@ StickerSetId StickersManager::on_get_input_sticker_set(FileId sticker_file_id,
         return search_sticker_set(set->short_name_, false, Auto());
       }
       auto set_id = search_sticker_set(set->short_name_, false, load_data_multipromise_ptr->get_promise());
-      if (!set_id.is_valid()) {
+      if (!set_id.is_valid() && !G()->close_flag()) {
         load_data_multipromise_ptr->add_promise(PromiseCreator::lambda(
             [actor_id = actor_id(this), sticker_file_id, short_name = set->short_name_](Result<Unit> result) {
               if (result.is_ok()) {

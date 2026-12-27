@@ -135,6 +135,7 @@ inline ActorId<> Actor::actor_id() {
 template <class SelfT>
 ActorId<SelfT> Actor::actor_id(SelfT *self) {
   CHECK(static_cast<Actor *>(self) == this);
+  CHECK(!empty());
   return ActorId<SelfT>(info_.get_weak());
 }
 

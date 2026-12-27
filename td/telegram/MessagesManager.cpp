@@ -5170,6 +5170,9 @@ bool MessagesManager::need_skip_bot_commands(DialogId dialog_id, const Message *
 
 void MessagesManager::on_external_update_message_content(MessageFullId message_full_id, const char *source,
                                                          bool expect_no_message, bool need_reregister) {
+  if (G()->close_flag()) {
+    return;
+  }
   Dialog *d = get_dialog(message_full_id.get_dialog_id());
   CHECK(d != nullptr);
   Message *m = get_message(d, message_full_id.get_message_id());
@@ -13453,7 +13456,7 @@ void MessagesManager::fix_dialog_last_notification_id(Dialog *d, bool from_menti
       --it;
     }
   }
-  if (G()->use_message_database()) {
+  if (G()->use_message_database() && !G()->close_flag()) {
     get_message_notifications_from_database(
         d->dialog_id, group_info.get_group_id(), group_info.get_last_notification_id(), message_id, 1,
         PromiseCreator::lambda(
@@ -32228,8 +32231,11 @@ void MessagesManager::add_deleted_message_id(Dialog *d, MessageId message_id, co
     // don't store failed to send message identifiers for bots to reduce memory usage
     if (m == nullptr || !td_->auth_manager_->is_bot() || !m->is_failed_to_send) {
       d->deleted_message_ids.insert(message_id);
-      send_closure_later(actor_id(this), &MessagesManager::update_message_max_reply_media_timestamp_in_replied_messages,
-                         d->dialog_id, message_id);
+      if (!G()->close_flag()) {
+        send_closure_later(actor_id(this),
+                           &MessagesManager::update_message_max_reply_media_timestamp_in_replied_messages, d->dialog_id,
+                           message_id);
+      }
     }
   }
 }
@@ -32334,13 +32340,16 @@ void MessagesManager::do_delete_message_log_event(const DeleteMessageLogEvent &l
 
   delete_message_log_event_ids_[log_event.message_full_id_].push_back(log_event_id);
 
-  Promise<Unit> db_promise = PromiseCreator::lambda(
-      [actor_id = actor_id(this), message_full_id = log_event.message_full_id_, log_event_id](Result<Unit> result) {
-        if (result.is_error()) {
-          return;
-        }
-        send_closure(actor_id, &MessagesManager::on_delete_message_log_event_finished, message_full_id, log_event_id);
-      });
+  Promise<Unit> db_promise;
+  if (!G()->close_flag()) {
+    db_promise = PromiseCreator::lambda(
+        [actor_id = actor_id(this), message_full_id = log_event.message_full_id_, log_event_id](Result<Unit> result) {
+          if (result.is_error()) {
+            return;
+          }
+          send_closure(actor_id, &MessagesManager::on_delete_message_log_event_finished, message_full_id, log_event_id);
+        });
+  }
 
   if (!log_event.file_ids_.empty()) {
     MultiPromiseActorSafe mpas{"DeleteMessageMultiPromiseActor"};

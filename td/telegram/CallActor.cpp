@@ -412,6 +412,9 @@ void CallActor::update_call(tl_object_ptr<telegram_api::PhoneCall> call) {
 }
 
 void CallActor::update_call_inner(tl_object_ptr<telegram_api::phone_phoneCall> call) {
+  if (G()->close_flag()) {
+    return;
+  }
   LOG(INFO) << "Update call with " << to_string(call);
   send_closure(G()->user_manager(), &UserManager::on_get_users, std::move(call->users_), "UpdatePhoneCall");
   update_call(std::move(call->phone_call_));

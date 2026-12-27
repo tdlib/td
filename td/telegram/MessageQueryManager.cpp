@@ -5378,7 +5378,7 @@ void MessageQueryManager::delete_messages_on_server(DialogId dialog_id, vector<M
 
   MultiPromiseActorSafe mpas{"DeleteMessagesOnServerMultiPromiseActor"};
   mpas.add_promise(std::move(promise));
-  if (log_event_id != 0) {
+  if (log_event_id != 0 && !G()->close_flag()) {
     mpas.add_promise(PromiseCreator::lambda([actor_id = actor_id(this), log_event_id](Unit) {
       send_closure(actor_id, &MessageQueryManager::erase_delete_messages_log_event, log_event_id);
     }));
@@ -5984,6 +5984,9 @@ void MessageQueryManager::read_message_reactions_on_server(DialogId dialog_id, v
 
 void MessageQueryManager::on_read_message_reactions(DialogId dialog_id, vector<MessageId> &&message_ids,
                                                     Result<Unit> &&result) {
+  if (G()->close_flag()) {
+    return;
+  }
   for (auto message_id : message_ids) {
     MessageFullId message_full_id{dialog_id, message_id};
     auto it = pending_read_reactions_.find(message_full_id);
@@ -6021,6 +6024,9 @@ void MessageQueryManager::read_message_poll_votes_on_server(DialogId dialog_id, 
 
 void MessageQueryManager::on_read_message_poll_votes(DialogId dialog_id, vector<MessageId> &&message_ids,
                                                      Result<Unit> &&result) {
+  if (G()->close_flag()) {
+    return;
+  }
   vector<MessageFullId> message_full_ids;
   for (auto message_id : message_ids) {
     MessageFullId message_full_id{dialog_id, message_id};
@@ -6239,6 +6245,10 @@ bool MessageQueryManager::is_message_pending_database_deletion(DatabaseMessageDe
 }
 
 void MessageQueryManager::schedule_save_database_message_deletion(DatabaseMessageDeletionKey key) {
+  if (G()->close_flag()) {
+    return save_database_message_deletion(key);
+  }
+
   auto &deletion = *database_message_deletions_[key];
   if (deletion.is_save_scheduled_) {
     return;
