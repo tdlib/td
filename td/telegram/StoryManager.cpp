@@ -3433,6 +3433,9 @@ void StoryManager::view_story_message(StoryFullId story_full_id) {
 }
 
 void StoryManager::on_story_replied(StoryFullId story_full_id, UserId replier_user_id) {
+  if (G()->close_flag()) {
+    return;
+  }
   if (!replier_user_id.is_valid() || replier_user_id == td_->user_manager_->get_my_id() ||
       !story_full_id.get_story_id().is_server()) {
     return;
@@ -5633,6 +5636,9 @@ void StoryManager::on_get_story_views(DialogId owner_dialog_id, const vector<Sto
 }
 
 void StoryManager::on_view_dialog_active_stories(vector<DialogId> dialog_ids) {
+  if (G()->close_flag()) {
+    return;
+  }
   if (dialog_ids.empty() || td_->auth_manager_->is_bot()) {
     return;
   }
@@ -5723,6 +5729,7 @@ FileSourceId StoryManager::get_story_file_source_id(StoryFullId story_full_id) {
 }
 
 void StoryManager::reload_story(StoryFullId story_full_id, Promise<Unit> &&promise, const char *source) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   if (deleted_story_full_ids_.count(story_full_id) > 0) {
     return promise.set_value(Unit());
   }
@@ -5894,6 +5901,7 @@ void StoryManager::get_dialogs_to_send_stories(Promise<td_api::object_ptr<td_api
 }
 
 void StoryManager::reload_dialogs_to_send_stories(Promise<td_api::object_ptr<td_api::chats>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   get_dialogs_to_send_stories_queries_.push_back(std::move(promise));
   if (get_dialogs_to_send_stories_queries_.size() == 1) {
     auto query_promise = PromiseCreator::lambda([actor_id = actor_id(this)](Result<Unit> &&result) {
@@ -6318,6 +6326,9 @@ void StoryManager::on_upload_story_error(FileUploadId file_upload_id, Status sta
 }
 
 void StoryManager::try_send_story(DialogId dialog_id) {
+  if (G()->close_flag()) {
+    return;
+  }
   const auto yet_unsent_story_it = yet_unsent_stories_.find(dialog_id);
   if (yet_unsent_story_it == yet_unsent_stories_.end()) {
     LOG(INFO) << "There is no more stories to send in " << dialog_id;

@@ -4200,6 +4200,7 @@ void ChatManager::get_created_public_dialogs(PublicDialogType type,
 
 void ChatManager::reload_created_public_dialogs(PublicDialogType type,
                                                 Promise<td_api::object_ptr<td_api::chats>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   auto index = static_cast<int32>(type);
   get_created_public_channels_queries_[index].push_back(std::move(promise));
   if (get_created_public_channels_queries_[index].size() == 1) {

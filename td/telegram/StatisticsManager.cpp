@@ -937,6 +937,7 @@ void StatisticsManager::get_message_public_forwards(MessageFullId message_full_i
 void StatisticsManager::send_get_message_public_forwards_query(
     DcId dc_id, MessageFullId message_full_id, string offset, int32 limit,
     Promise<td_api::object_ptr<td_api::publicForwards>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   if (!td_->messages_manager_->have_message_force(message_full_id, "send_get_message_public_forwards_query")) {
     return promise.set_error(400, "Message not found");
   }
@@ -978,6 +979,7 @@ void StatisticsManager::get_story_public_forwards(StoryFullId story_full_id, str
 void StatisticsManager::send_get_story_public_forwards_query(
     DcId dc_id, StoryFullId story_full_id, string offset, int32 limit,
     Promise<td_api::object_ptr<td_api::publicForwards>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   if (!td_->story_manager_->have_story_force(story_full_id)) {
     return promise.set_error(400, "Story not found");
   }

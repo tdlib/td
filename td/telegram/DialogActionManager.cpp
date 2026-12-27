@@ -352,6 +352,7 @@ void DialogActionManager::send_update_chat_action(DialogId dialog_id, MessageId 
 void DialogActionManager::send_dialog_action(DialogId dialog_id, MessageTopic message_topic,
                                              BusinessConnectionId business_connection_id, DialogAction action,
                                              Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   bool as_business = business_connection_id.is_valid();
   if (as_business) {
     TRY_STATUS_PROMISE(promise,

@@ -1600,6 +1600,7 @@ void DialogParticipantManager::on_update_dialog_administrators(DialogId dialog_i
 void DialogParticipantManager::reload_dialog_administrators(
     DialogId dialog_id, const vector<DialogAdministrator> &dialog_administrators,
     Promise<td_api::object_ptr<td_api::chatAdministrators>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   auto dialog_type = dialog_id.get_type();
   if (td_->dialog_manager_->is_monoforum_channel(dialog_id) ||
       (dialog_type == DialogType::Chat && !td_->chat_manager_->get_chat_status(dialog_id.get_chat_id()).is_member())) {
@@ -2065,6 +2066,7 @@ void DialogParticipantManager::do_search_chat_participants(ChatId chat_id, const
 void DialogParticipantManager::get_channel_participants(ChannelId channel_id, ChannelParticipantFilter &&filter,
                                                         string additional_query, int32 offset, int32 limit,
                                                         int32 additional_limit, Promise<DialogParticipants> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   TRY_STATUS_PROMISE(promise, check_limit(limit, false, MAX_GET_CHANNEL_PARTICIPANTS, true));
 
   if (offset < 0) {
@@ -2951,6 +2953,7 @@ void DialogParticipantManager::set_channel_participant_status_impl(ChannelId cha
                                                                    DialogParticipantStatus old_status,
                                                                    bool ignore_restricted_is_member,
                                                                    Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   old_status.set_rank(string());
   if (old_status == new_status && !old_status.is_creator()) {
     return promise.set_value(Unit());
@@ -3045,6 +3048,7 @@ void DialogParticipantManager::promote_channel_participant(ChannelId channel_id,
                                                            const DialogParticipantStatus &new_status,
                                                            const DialogParticipantStatus &old_status,
                                                            Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   LOG(INFO) << "Promote " << user_id << " in " << channel_id << " from " << old_status << " to " << new_status;
   if (td_->chat_manager_->is_monoforum_channel(channel_id)) {
     return promise.set_error(400, "Can't promote members in the chat");

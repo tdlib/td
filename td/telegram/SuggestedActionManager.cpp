@@ -160,6 +160,7 @@ void SuggestedActionManager::hide_suggested_action(SuggestedAction suggested_act
 }
 
 void SuggestedActionManager::dismiss_suggested_action(SuggestedAction suggested_action, Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   auto action_str = suggested_action.get_suggested_action_str();
   if (action_str.empty()) {
     return promise.set_value(Unit());

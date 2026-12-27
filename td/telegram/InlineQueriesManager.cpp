@@ -1388,6 +1388,9 @@ void InlineQueriesManager::send_inline_query(UserId bot_user_id, DialogId dialog
 }
 
 void InlineQueriesManager::loop() {
+  if (G()->close_flag()) {
+    return;
+  }
   if (pending_inline_query_ == nullptr) {
     return;
   }

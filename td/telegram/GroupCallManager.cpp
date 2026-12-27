@@ -2846,6 +2846,7 @@ void GroupCallManager::on_update_group_call_rights(InputGroupCallId input_group_
 
 void GroupCallManager::reload_group_call(InputGroupCallId input_group_call_id,
                                          Promise<td_api::object_ptr<td_api::groupCall>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   if (td_->auth_manager_->is_bot()) {
     return promise.set_error(400, "Bots can't get group call info");
   }
@@ -3813,6 +3814,9 @@ bool GroupCallManager::is_my_audio_source(InputGroupCallId input_group_call_id, 
 }
 
 void GroupCallManager::sync_group_call_participants(InputGroupCallId input_group_call_id) {
+  if (G()->close_flag()) {
+    return;
+  }
   auto *group_call = get_group_call(input_group_call_id);
   if (!need_group_call_participants(input_group_call_id, group_call) || group_call->is_live_story) {
     return;
@@ -4614,6 +4618,7 @@ void GroupCallManager::process_join_group_call_response(InputGroupCallId input_g
 void GroupCallManager::join_video_chat(GroupCallId group_call_id, DialogId as_dialog_id,
                                        td_api::object_ptr<td_api::groupCallJoinParameters> &&join_parameters,
                                        const string &invite_hash, Promise<string> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   TRY_RESULT_PROMISE(promise, input_group_call_id, get_input_group_call_id(group_call_id));
   TRY_RESULT_PROMISE(promise, parameters,
                      GroupCallJoinParameters::get_group_call_join_parameters(std::move(join_parameters), false));
@@ -5057,6 +5062,9 @@ void GroupCallManager::process_join_group_call_presentation_response(InputGroupC
 }
 
 bool GroupCallManager::on_join_group_call_response(InputGroupCallId input_group_call_id, string json_response) {
+  if (G()->close_flag()) {
+    return false;
+  }
   auto it = pending_join_requests_.find(input_group_call_id);
   if (it == pending_join_requests_.end()) {
     return false;
@@ -7395,6 +7403,9 @@ void GroupCallManager::on_update_group_call_chain_blocks(InputGroupCallId input_
 }
 
 void GroupCallManager::poll_group_call_blocks(GroupCall *group_call, int32 sub_chain_id) {
+  if (G()->close_flag()) {
+    return;
+  }
   CHECK(group_call != nullptr);
   if (group_call->is_blockchain_being_polled[sub_chain_id]) {
     return;
@@ -8191,6 +8202,9 @@ void GroupCallManager::on_call_verification_state_updated(GroupCall *group_call)
 }
 
 void GroupCallManager::send_outbound_group_call_blockchain_messages(GroupCall *group_call) {
+  if (G()->close_flag()) {
+    return;
+  }
   CHECK(group_call != nullptr);
   CHECK(group_call->call_id != tde2e_api::CallId());
   auto r_queries = tde2e_api::call_pull_outbound_messages(group_call->call_id);

@@ -1008,6 +1008,7 @@ void DialogFilterManager::load_dialog_filter(const DialogFilter *dialog_filter, 
 void DialogFilterManager::load_dialog_filter_dialogs(DialogFilterId dialog_filter_id,
                                                      vector<InputDialogId> &&input_dialog_ids,
                                                      Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   const size_t MAX_SLICE_SIZE = 100;  // server-side limit
   MultiPromiseActorSafe mpas{"GetFilterDialogsOnServerMultiPromiseActor"};
   mpas.add_promise(std::move(promise));
@@ -1055,6 +1056,7 @@ void DialogFilterManager::on_load_dialog_filter_dialogs(DialogFilterId dialog_fi
 }
 
 void DialogFilterManager::load_input_dialog(const InputDialogId &input_dialog_id, Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   td_->create_handler<GetDialogsQuery>(std::move(promise))->send({input_dialog_id});
 }
 

@@ -842,6 +842,9 @@ void BotInfoManager::hangup() {
 }
 
 void BotInfoManager::timeout_expired() {
+  if (G()->close_flag()) {
+    return;
+  }
   auto set_queries = std::move(pending_set_bot_info_queries_);
   reset_to_empty(pending_set_bot_info_queries_);
   auto get_queries = std::move(pending_get_bot_info_queries_);

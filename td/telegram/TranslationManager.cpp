@@ -847,6 +847,7 @@ void TranslationManager::do_compose_rich_message_with_ai(
     bool has_message, TranslationManager::InputRichMessage &&message, const string &translate_to_language_code,
     telegram_api::object_ptr<telegram_api::InputAiComposeTone> &&input_tone, bool emojify, bool proofread,
     Promise<td_api::object_ptr<td_api::richMessage>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   td_->create_handler<ComposeRichMessageWithAiQuery>(std::move(promise))
       ->send(has_message, std::move(message), translate_to_language_code, std::move(input_tone), emojify, proofread);
 }

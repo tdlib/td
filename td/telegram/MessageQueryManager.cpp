@@ -3003,6 +3003,9 @@ void MessageQueryManager::cancel_upload_message_content(MessageContentUploadId u
 
 void MessageQueryManager::do_upload_message_content(MessageContentUploadId upload_id, int32 media_pos,
                                                     vector<int> bad_parts, Result<Unit> result) {
+  if (G()->close_flag()) {
+    return;
+  }
   auto it = upload_message_content_queries_.find(upload_id);
   if (it == upload_message_content_queries_.end()) {
     return;  // the upload was canceled
@@ -3356,6 +3359,9 @@ void MessageQueryManager::on_upload_message_media_fail(MessageContentUploadId up
 
 void MessageQueryManager::on_upload_message_media_finished(MessageContentUploadId upload_id, int32 media_pos,
                                                            Status status) {
+  if (G()->close_flag()) {
+    return;
+  }
   auto it = upload_message_content_queries_.find(upload_id);
   if (it == upload_message_content_queries_.end()) {
     return;  // the upload was canceled
@@ -4211,6 +4217,7 @@ void MessageQueryManager::get_topic_unread_message_counts(DialogId dialog_id, co
 void MessageQueryManager::get_dialog_message_counts_from_server(DialogId dialog_id, MessageTopic message_topic,
                                                                 vector<MessageSearchFilter> filters,
                                                                 Promise<vector<int32>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   LOG(INFO) << "Get number of messages in " << dialog_id << " with " << message_topic << " filtered by " << filters
             << " from the server";
 

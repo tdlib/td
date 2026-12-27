@@ -1100,6 +1100,9 @@ void QuickReplyManager::get_quick_reply_shortcuts(Promise<Unit> &&promise) {
 }
 
 void QuickReplyManager::reload_quick_reply_shortcuts() {
+  if (G()->close_flag()) {
+    return;
+  }
   if (td_->auth_manager_->is_bot()) {
     return;
   }
@@ -2012,6 +2015,9 @@ Result<td_api::object_ptr<td_api::quickReplyMessages>> QuickReplyManager::send_m
 }
 
 void QuickReplyManager::do_send_message(const QuickReplyMessage *m) {
+  if (G()->close_flag()) {
+    return;
+  }
   CHECK(m != nullptr);
   bool is_edit = m->message_id.is_any_server();
   auto message_full_id = QuickReplyMessageFullId(m->shortcut_id, m->message_id);
@@ -2488,6 +2494,7 @@ void QuickReplyManager::get_quick_reply_shortcut_messages(QuickReplyShortcutId s
 }
 
 void QuickReplyManager::reload_quick_reply_messages(QuickReplyShortcutId shortcut_id, Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   if (td_->auth_manager_->is_bot()) {
     return promise.set_error(400, "Not supported by bots");
   }
@@ -2633,6 +2640,7 @@ int64 QuickReplyManager::get_quick_reply_messages_hash(const Shortcut *s) {
 
 void QuickReplyManager::reload_quick_reply_message(QuickReplyShortcutId shortcut_id, MessageId message_id,
                                                    Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   if (td_->auth_manager_->is_bot()) {
     return promise.set_error(400, "Not supported by bots");
   }

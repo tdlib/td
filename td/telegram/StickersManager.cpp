@@ -1904,6 +1904,9 @@ void StickersManager::reload_special_sticker_set_by_type(SpecialStickerSetType t
 }
 
 void StickersManager::reload_special_sticker_set(SpecialStickerSet &sticker_set, int32 hash) {
+  if (G()->close_flag()) {
+    return;
+  }
   if (sticker_set.is_being_reloaded_) {
     return;
   }
@@ -3205,6 +3208,9 @@ void StickersManager::reload_featured_sticker_sets(StickerType sticker_type, boo
 }
 
 void StickersManager::reload_old_featured_sticker_sets(StickerType sticker_type, uint32 generation) {
+  if (G()->close_flag()) {
+    return;
+  }
   if (sticker_type != StickerType::Regular) {
     return;
   }
@@ -7675,6 +7681,7 @@ vector<StickerSetId> StickersManager::get_attached_sticker_sets(FileId file_id, 
 }
 
 void StickersManager::send_get_attached_stickers_query(FileId file_id, Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   auto file_view = td_->file_manager_->get_file_view(file_id);
   if (file_view.empty()) {
     return promise.set_error(400, "File not found");

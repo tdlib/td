@@ -2973,6 +2973,7 @@ void DialogManager::report_dialog(DialogId dialog_id, const string &option_id, c
 
 void DialogManager::report_dialog_photo(DialogId dialog_id, FileId file_id, ReportReason &&reason,
                                         Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   TRY_STATUS_PROMISE(promise, check_dialog_access(dialog_id, false, AccessRights::Read, "report_dialog_photo"));
 
   if (!can_report_dialog(dialog_id)) {
@@ -3267,6 +3268,7 @@ td_api::object_ptr<td_api::CheckChatUsernameResult> DialogManager::get_check_cha
 }
 
 void DialogManager::send_resolve_dialog_username_query(const string &username, Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   CHECK(!username.empty());
   auto &queries = resolve_dialog_username_queries_[username];
   queries.push_back(std::move(promise));

@@ -1065,6 +1065,7 @@ void ReactionManager::get_saved_messages_tags(SavedMessagesTopicId saved_message
 
 void ReactionManager::reload_saved_messages_tags(SavedMessagesTopicId saved_messages_topic_id,
                                                  Promise<td_api::object_ptr<td_api::savedMessagesTags>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   auto &promises = saved_messages_topic_id == SavedMessagesTopicId()
                        ? pending_get_all_saved_reaction_tags_queries_
                        : pending_get_topic_saved_reaction_tags_queries_[saved_messages_topic_id];

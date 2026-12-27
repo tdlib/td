@@ -678,6 +678,7 @@ void WelcomeMessageManager::on_load_welcome_messages_from_database(DialogId dial
 }
 
 void WelcomeMessageManager::reload_welcome_messages(DialogId dialog_id, Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   CHECK(dialog_id.is_valid());
   TRY_STATUS_PROMISE(promise, can_access_welcome_messages(dialog_id));
   auto &queries = reload_welcome_messages_queries_[dialog_id];

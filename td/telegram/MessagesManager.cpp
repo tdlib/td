@@ -19803,6 +19803,7 @@ void MessagesManager::on_get_history_finished(const PendingGetHistoryQuery &quer
 void MessagesManager::get_history_impl(const Dialog *d, MessageId from_message_id, int32 offset, int32 limit,
                                        bool from_database, bool only_local, Promise<Unit> &&promise,
                                        const char *source) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   CHECK(d != nullptr);
   bool from_the_end = from_message_id == MessageId() || from_message_id == MessageId::max();
   if (!from_the_end) {
@@ -24456,6 +24457,7 @@ void MessagesManager::send_forward_message_query(int32 flags, DialogId to_dialog
                                                  int32 schedule_repeat_period, MessageEffectId effect_id,
                                                  int32 new_video_start_timestamp, int64 paid_message_star_count,
                                                  unique_ptr<SuggestedPost> &&suggested_post, Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   td_->create_handler<ForwardMessagesQuery>(std::move(promise))
       ->send(flags, to_dialog_id, message_topic, input_reply_to, from_dialog_id, std::move(as_input_peer),
              std::move(ids), is_ephemeral, single_message_id, std::move(random_ids), schedule_date,
@@ -25161,6 +25163,7 @@ void MessagesManager::do_send_quick_reply_shortcut_messages(DialogId dialog_id, 
 void MessagesManager::send_send_quick_reply_messages_query(DialogId dialog_id, QuickReplyShortcutId shortcut_id,
                                                            vector<MessageId> message_ids, vector<int64> random_ids,
                                                            Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   td_->create_handler<SendQuickReplyMessagesQuery>(std::move(promise))
       ->send(dialog_id, shortcut_id, std::move(message_ids), std::move(random_ids));
 }

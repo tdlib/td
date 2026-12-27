@@ -4985,6 +4985,9 @@ void UserManager::on_update_secret_chat(SecretChatId secret_chat_id, int64 acces
 }
 
 void UserManager::on_update_online_status_privacy() {
+  if (G()->close_flag()) {
+    return;
+  }
   td_->create_handler<GetContactsStatusesQuery>()->send();
 }
 
@@ -7534,6 +7537,7 @@ void UserManager::add_new_saved_music(td_api::object_ptr<td_api::inputAudio> &&i
 }
 
 void UserManager::add_saved_music(FileId file_id, FileId after_file_id, Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   TRY_RESULT_PROMISE(promise, input_document, check_saved_music_file_id(file_id, false));
   TRY_RESULT_PROMISE(promise, after_input_document, check_saved_music_file_id(after_file_id, true));
   if (file_id == after_file_id) {
@@ -8460,6 +8464,7 @@ std::pair<vector<UserId>, vector<int32>> UserManager::import_contacts(const vect
 }
 
 void UserManager::do_import_contacts(vector<Contact> contacts, int64 random_id, Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   size_t size = contacts.size();
   if (size == 0) {
     on_import_contacts_finished(random_id, {}, {});

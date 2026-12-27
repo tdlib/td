@@ -235,6 +235,7 @@ void TopDialogManager::on_dialog_used(TopDialogCategory category, DialogId dialo
 }
 
 void TopDialogManager::remove_dialog(TopDialogCategory category, DialogId dialog_id, Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   if (category == TopDialogCategory::Size) {
     return promise.set_error(400, "Top chat category must be non-empty");
   }

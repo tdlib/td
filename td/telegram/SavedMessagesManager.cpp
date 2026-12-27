@@ -1996,6 +1996,7 @@ void SavedMessagesManager::get_monoforum_topic(DialogId dialog_id, SavedMessages
 void SavedMessagesManager::reload_monoforum_topic(
     DialogId dialog_id, SavedMessagesTopicId saved_messages_topic_id,
     Promise<td_api::object_ptr<td_api::directMessagesChatTopic>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   CHECK(dialog_id != DialogId());
   auto topic_list = get_topic_list(dialog_id);
   if (topic_list == nullptr) {
@@ -2100,6 +2101,7 @@ void SavedMessagesManager::do_get_topic_history(const TopicList *topic_list, con
                                                 DialogId dialog_id, SavedMessagesTopicId saved_messages_topic_id,
                                                 MessageId from_message_id, int32 offset, int32 limit, int32 left_tries,
                                                 Promise<td_api::object_ptr<td_api::messages>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   TRY_STATUS_PROMISE(promise, saved_messages_topic_id.is_valid_in(td_, dialog_id));
 
   CHECK(topic_list != nullptr);

@@ -1227,6 +1227,7 @@ static bool has_full_non_web_remote_location(const FileManager *file_manager, Fi
 
 void BusinessConnectionManager::do_send_message(unique_ptr<PendingMessage> &&message,
                                                 Promise<td_api::object_ptr<td_api::businessMessage>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   LOG(INFO) << "Send business message to " << message->dialog_id_;
 
   auto is_edit = message->message_id_ != MessageId();
