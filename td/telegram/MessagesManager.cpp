@@ -24917,7 +24917,7 @@ Result<vector<td_api::object_ptr<td_api::message>>> MessagesManager::forward_mes
     auto forward_info =
         drop_author ? nullptr : create_message_forward_info(from_dialog_id, to_dialog_id, forwarded_message);
     MessageInputReplyTo input_reply_to;
-    if (!is_ephemeral) {
+    if (!is_ephemeral && !forwarded_message->replied_message_info.is_external()) {
       auto original_reply_to_message_id =
           forwarded_message->replied_message_info.get_same_chat_reply_to_message_id(true);
       if (original_reply_to_message_id.is_valid()) {
