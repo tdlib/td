@@ -1388,6 +1388,11 @@ void UpdatesManager::on_get_updates_state(tl_object_ptr<telegram_api::updates_st
   VLOG(get_difference) << "Receive " << oneline(to_string(state)) << " from " << source;
   // TODO use state->unread_count;
 
+  if (state->pts_ == std::numeric_limits<int32>::max()) {
+    LOG(ERROR) << "Receive maximum PTS from " << source;
+    state->pts_--;  // the maximum PTS is used to restore the right PTS
+  }
+
   if (get_pts() == std::numeric_limits<int32>::max()) {
     LOG(WARNING) << "Restore PTS to " << state->pts_;
     // restoring right PTS
@@ -2219,6 +2224,10 @@ void UpdatesManager::on_get_difference(tl_object_ptr<telegram_api::updates_Diffe
       }
       // TODO
       auto difference = move_tl_object_as<telegram_api::updates_differenceTooLong>(difference_ptr);
+      if (difference->pts_ == std::numeric_limits<int32>::max()) {
+        LOG(ERROR) << "Receive maximum PTS in differenceTooLong";
+        difference->pts_--;  // the maximum PTS is used to restore the right PTS
+      }
       set_pts(difference->pts_, "differenceTooLong").set_value(Unit());
       get_difference("on updates_differenceTooLong");
       break;
