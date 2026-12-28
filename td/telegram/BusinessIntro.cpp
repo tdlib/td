@@ -35,11 +35,8 @@ Result<BusinessIntro> BusinessIntro::get_business_intro(Td *td,
   if (intro == nullptr) {
     return std::move(result);
   }
-  if (!clean_input_string(intro->title_)) {
-    intro->title_.clear();
-  }
-  if (!clean_input_string(intro->message_)) {
-    intro->message_.clear();
+  if (!clean_input_string(intro->title_) || !clean_input_string(intro->message_)) {
+    return Status::Error(400, "Strings must be encoded in UTF-8");
   }
   result.title_ = std::move(intro->title_);
   result.description_ = std::move(intro->message_);
