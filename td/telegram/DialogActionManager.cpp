@@ -124,6 +124,11 @@ void DialogActionManager::on_active_dialog_action_timeout_callback(void *dialog_
 void DialogActionManager::on_dialog_action(DialogId dialog_id, MessageId top_thread_message_id,
                                            DialogId typing_dialog_id, DialogAction action, int32 date,
                                            MessageContentType message_content_type) {
+  if (top_thread_message_id != MessageId() && !top_thread_message_id.is_valid()) {
+    LOG(ERROR) << "Ignore " << action << " in the message thread of " << top_thread_message_id;
+    return;
+  }
+
   {
     auto info = action.get_stop_draft_info();
     if (info.random_id_ != 0) {
@@ -141,10 +146,6 @@ void DialogActionManager::on_dialog_action(DialogId dialog_id, MessageId top_thr
   }
 
   if (td_->auth_manager_->is_bot() || !typing_dialog_id.is_valid()) {
-    return;
-  }
-  if (top_thread_message_id != MessageId() && !top_thread_message_id.is_valid()) {
-    LOG(ERROR) << "Ignore " << action << " in the message thread of " << top_thread_message_id;
     return;
   }
 
