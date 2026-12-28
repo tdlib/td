@@ -191,6 +191,8 @@ class DialogFilterManager final : public Actor {
   void on_reorder_dialog_filters(vector<DialogFilterId> dialog_filter_ids, int32 main_dialog_list_position,
                                  Status result);
 
+  void rollback_dialog_filter_order(const vector<DialogFilterId> &dialog_filter_ids, int32 main_dialog_list_position);
+
   void toggle_are_tags_enabled_on_server(bool are_tags_enabled);
 
   void on_toggle_are_tags_enabled(bool are_tags_enabled, Status result);
@@ -206,6 +208,8 @@ class DialogFilterManager final : public Actor {
   const DialogFilter *get_server_dialog_filter(DialogFilterId dialog_filter_id) const;
 
   int32 get_server_main_dialog_list_position() const;
+
+  int32 get_local_main_dialog_list_position(int32 server_main_dialog_list_position) const;
 
   bool is_recommended_dialog_filter(const DialogFilter *dialog_filter);
 
