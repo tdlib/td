@@ -96,7 +96,7 @@ void StoryInteractionInfo::set_chosen_reaction_type(const ReactionType &new_reac
     CHECK(!new_reaction_type.is_paid_reaction());
     bool is_found = false;
     for (auto it = reaction_counts_.begin(); it != reaction_counts_.end(); ++it) {
-      if (it->first == old_reaction_type) {
+      if (it->first == new_reaction_type) {
         it->second++;
         is_found = true;
       }
