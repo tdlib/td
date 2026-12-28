@@ -883,7 +883,8 @@ void ReactionManager::on_get_available_reactions(
     Reaction reaction;
     reaction.is_active_ = !available_reaction->inactive_;
     reaction.is_premium_ = available_reaction->premium_;
-    reaction.reaction_type_ = ReactionType(std::move(available_reaction->reaction_));
+    reaction.reaction_type_ =
+        ReactionType(telegram_api::make_object<telegram_api::reactionEmoji>(std::move(available_reaction->reaction_)));
     reaction.title_ = std::move(available_reaction->title_);
     reaction.static_icon_ =
         td_->stickers_manager_
@@ -996,7 +997,7 @@ void ReactionManager::set_default_reaction(ReactionType reaction_type, Promise<U
 
 void ReactionManager::send_set_default_reaction_query() {
   td_->create_handler<SetDefaultReactionQuery>()->send(
-      ReactionType(td_->option_manager_->get_option_string("default_reaction")));
+      ReactionType::from_string(td_->option_manager_->get_option_string("default_reaction")));
 }
 
 void ReactionManager::load_all_saved_reaction_tags_from_database() {

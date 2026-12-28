@@ -617,7 +617,7 @@ td_api::object_ptr<td_api::Update> OptionManager::get_internal_option_update(Sli
         full_split(get_option_string(name), ' '));
   }
   if (name == "default_reaction") {
-    return ReactionType(get_option_string(name)).get_update_default_reaction_type();
+    return ReactionType::from_string(get_option_string(name)).get_update_default_reaction_type();
   }
   if (name == "otherwise_relogin_days") {
     auto days = narrow_cast<int32>(get_option_integer(name));
