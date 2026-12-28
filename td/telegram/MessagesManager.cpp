@@ -25901,7 +25901,7 @@ Result<MessagesManager::MessagePushNotificationInfo> MessagesManager::get_messag
   } else if (contains_mention && is_dialog_mention_notifications_disabled(d)) {
     contains_mention = false;
   }
-  if (dialog_id.get_type() == DialogType::User) {
+  if (dialog_id.get_type() == DialogType::User || dialog_id.get_type() == DialogType::SecretChat) {
     contains_mention = false;
   }
 
