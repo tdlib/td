@@ -1119,6 +1119,8 @@ class UserManager final : public Actor {
 
   bool delete_my_profile_photo_from_cache(int64 profile_photo_id, bool was_in_list);
 
+  void on_get_me(Promise<Unit> &&promise);
+
   void toggle_username_is_active_impl(string &&username, bool is_active, Promise<Unit> &&promise);
 
   void reorder_usernames_impl(vector<string> &&usernames, Promise<Unit> &&promise);

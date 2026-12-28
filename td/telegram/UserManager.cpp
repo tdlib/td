@@ -5430,12 +5430,29 @@ void UserManager::send_get_me_query(Td *td, Promise<Unit> &&promise) {
 UserId UserManager::get_me(Promise<Unit> &&promise) {
   auto my_id = get_my_id();
   if (!have_user_force(my_id, "get_me")) {
-    get_user_queries_.add_query(my_id.get(), std::move(promise), "get_me");
+    auto query_promise = PromiseCreator::lambda(
+        [actor_id = actor_id(this), promise = std::move(promise)](Result<Unit> &&result) mutable {
+          if (result.is_error()) {
+            promise.set_error(result.move_as_error());
+          } else {
+            send_closure(actor_id, &UserManager::on_get_me, std::move(promise));
+          }
+        });
+    get_user_queries_.add_query(my_id.get(), std::move(query_promise), "get_me");
     return UserId();
   }
 
   promise.set_value(Unit());
   return my_id;
+}
+
+void UserManager::on_get_me(Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
+  if (get_user(get_my_id()) == nullptr) {
+    LOG(ERROR) << "Receive no information about the current user";
+    return promise.set_error(500, "Failed to load the current user");
+  }
+  promise.set_value(Unit());
 }
 
 bool UserManager::get_user(UserId user_id, int left_tries, Promise<Unit> &&promise) {
