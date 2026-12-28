@@ -3785,7 +3785,8 @@ void StoryManager::on_get_story_interactions(
 
   StoryViewers story_viewers(td_, total_count, total_forward_count, total_reaction_count, std::move(view_list->views_),
                              std::move(view_list->next_offset_));
-  if (story->content_ != nullptr) {
+  story = get_story_editable(story_full_id);  // the story could be deleted by the received viewers
+  if (story != nullptr && story->content_ != nullptr) {
     bool is_changed = false;
     if (is_full && story->interaction_info_.set_counts(total_count, total_reaction_count)) {
       is_changed = true;
