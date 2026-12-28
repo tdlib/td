@@ -14114,20 +14114,16 @@ vector<DialogId> MessagesManager::get_dialogs(DialogListId dialog_list_id, Dialo
       reload_pinned_dialogs(dialog_list_id, Auto());
     }
     if (need_remove_unknown_secret_chats) {
-      td::remove_if(list.pinned_dialogs_, [this, &list](const DialogDate &dialog_date) {
-        auto dialog_id = dialog_date.get_dialog_id();
-        if (dialog_id.get_type() != DialogType::SecretChat) {
-          return false;
-        }
-        auto pinned_dialog_count = list.pinned_dialogs_.size();
-        auto have_dialog = have_dialog_force(dialog_id, "get_dialogs 2");
-        // the list of pinned chats must not be changed while it is traversed
-        CHECK(list.pinned_dialogs_.size() == pinned_dialog_count);
-        if (!have_dialog) {
+      FlatHashSet<DialogId, DialogIdHash> unknown_dialog_ids;
+      for (auto &pinned_dialog : pinned_dialogs) {
+        auto dialog_id = pinned_dialog.get_dialog_id();
+        if (dialog_id.get_type() == DialogType::SecretChat && !have_dialog_force(dialog_id, "get_dialogs 2")) {
+          unknown_dialog_ids.insert(dialog_id);
           list.pinned_dialog_id_orders_.erase(dialog_id);
-          return true;
         }
-        return false;
+      }
+      td::remove_if(list.pinned_dialogs_, [&unknown_dialog_ids](const DialogDate &dialog_date) {
+        return unknown_dialog_ids.count(dialog_date.get_dialog_id()) != 0;
       });
       save_pinned_folder_dialog_ids(list);
     }
