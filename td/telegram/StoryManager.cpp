@@ -3495,7 +3495,7 @@ void StoryManager::on_story_chosen_reaction_changed(StoryFullId story_full_id, S
     bool need_remove = has_suggested_reaction(story, story->chosen_reaction_type_);
     if (need_add || need_remove) {
       story->interaction_info_.set_chosen_reaction_type(need_add ? reaction_type : ReactionType(),
-                                                        story->chosen_reaction_type_);
+                                                        need_remove ? story->chosen_reaction_type_ : ReactionType());
     }
   }
   story->chosen_reaction_type_ = reaction_type;
@@ -4586,6 +4586,10 @@ StoryId StoryManager::on_get_new_story(DialogId owner_dialog_id,
     auto privacy_rules = UserPrivacySettingRules::get_user_privacy_setting_rules(td_, std::move(story_item->privacy_));
     auto interaction_info = StoryInteractionInfo(td_, std::move(story_item->views_));
     auto chosen_reaction_type = ReactionType(std::move(story_item->sent_reaction_));
+    if (chosen_reaction_type.is_paid_reaction()) {
+      LOG(ERROR) << "Receive paid reaction for " << story_full_id;
+      chosen_reaction_type = ReactionType();
+    }
 
     if (story->privacy_rules_ != privacy_rules) {
       story->privacy_rules_ = std::move(privacy_rules);
