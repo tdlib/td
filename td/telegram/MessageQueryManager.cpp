@@ -2692,6 +2692,7 @@ void MessageQueryManager::get_full_rich_message(MessageFullId message_full_id,
 
 void MessageQueryManager::on_get_full_rich_message(MessageFullId message_full_id,
                                                    Result<FullRichMessage> &&r_rich_message) {
+  G()->ignore_result_if_closing(r_rich_message);
   auto it = get_full_rich_message_queries_.find(message_full_id);
   CHECK(it != get_full_rich_message_queries_.end());
   auto promises = std::move(it->second);
@@ -4400,6 +4401,7 @@ void MessageQueryManager::get_message_viewers(MessageFullId message_full_id,
 
 void MessageQueryManager::on_get_message_viewers(DialogId dialog_id, MessageViewers message_viewers, bool is_recursive,
                                                  Promise<td_api::object_ptr<td_api::messageViewers>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   if (!is_recursive) {
     bool need_participant_list = false;
     for (auto user_id : message_viewers.get_user_ids()) {
@@ -4725,6 +4727,7 @@ void MessageQueryManager::get_emoji_game_info(Promise<td_api::object_ptr<td_api:
 void MessageQueryManager::on_get_emoji_game_info(
     telegram_api::object_ptr<telegram_api::messages_EmojiGameInfo> &&result,
     Promise<td_api::object_ptr<td_api::stakeDiceState>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   on_update_emoji_game_info(std::move(result));
   CHECK(is_emoji_game_info_inited_);
   promise.set_value(emoji_game_info_.get_stake_dice_state_object(td_));

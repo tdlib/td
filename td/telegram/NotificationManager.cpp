@@ -2714,6 +2714,9 @@ void NotificationManager::run_contact_registered_notifications_sync() {
 }
 
 void NotificationManager::on_contact_registered_notifications_sync(bool is_disabled, Result<Unit> result) {
+  if (G()->close_flag()) {
+    return;
+  }
   CHECK(contact_registered_notifications_sync_state_ == SyncState::Pending);
   if (is_disabled != disable_contact_registered_notifications_) {
     return run_contact_registered_notifications_sync();

@@ -169,6 +169,9 @@ void TopDialogManager::send_toggle_top_peers(bool is_enabled) {
 }
 
 void TopDialogManager::on_toggle_top_peers(bool is_enabled, Result<Unit> &&result) {
+  if (G()->close_flag()) {
+    return;
+  }
   CHECK(have_toggle_top_peers_query_);
   have_toggle_top_peers_query_ = false;
 
@@ -519,6 +522,7 @@ void TopDialogManager::do_get_top_peers() {
 }
 
 void TopDialogManager::on_get_top_peers(Result<telegram_api::object_ptr<telegram_api::contacts_TopPeers>> result) {
+  G()->ignore_result_if_closing(result);
   normalize_rating();  // once a day too
 
   if (result.is_error()) {

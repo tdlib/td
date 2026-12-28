@@ -7428,6 +7428,9 @@ void GroupCallManager::poll_group_call_blocks(GroupCall *group_call, int32 sub_c
 }
 
 void GroupCallManager::on_poll_group_call_blocks(InputGroupCallId input_group_call_id, int32 sub_chain_id) {
+  if (G()->close_flag()) {
+    return;
+  }
   auto *group_call = get_group_call(input_group_call_id);
   CHECK(group_call != nullptr);
   if (!group_call->is_active) {

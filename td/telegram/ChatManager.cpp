@@ -3452,6 +3452,7 @@ void ChatManager::set_channel_main_profile_tab(ChannelId channel_id,
 
 void ChatManager::on_set_channel_main_profile_tab(ChannelId channel_id, ProfileTab main_profile_tab,
                                                   Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   ChannelFull *channel_full = get_channel_full_force(channel_id, true, "on_set_channel_main_profile_tab");
   if (channel_full != nullptr && channel_full->main_profile_tab != main_profile_tab) {
     channel_full->main_profile_tab = main_profile_tab;

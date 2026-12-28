@@ -902,6 +902,7 @@ void BackgroundManager::set_background(BackgroundId background_id, BackgroundTyp
 void BackgroundManager::on_installed_background(BackgroundId background_id, BackgroundType type, bool for_dark_theme,
                                                 Result<Unit> &&result,
                                                 Promise<td_api::object_ptr<td_api::background>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   if (result.is_error()) {
     return promise.set_error(result.move_as_error());
   }
@@ -1104,6 +1105,7 @@ void BackgroundManager::remove_background(BackgroundId background_id, Promise<Un
 
 void BackgroundManager::on_removed_background(BackgroundId background_id, Result<Unit> &&result,
                                               Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   if (result.is_error()) {
     return promise.set_error(result.move_as_error());
   }
@@ -1136,6 +1138,7 @@ void BackgroundManager::reset_backgrounds(Promise<Unit> &&promise) {
 }
 
 void BackgroundManager::on_reset_background(Result<Unit> &&result, Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   if (result.is_error()) {
     return promise.set_error(result.move_as_error());
   }
@@ -1359,6 +1362,7 @@ std::pair<BackgroundId, BackgroundType> BackgroundManager::on_get_background(
 }
 
 void BackgroundManager::on_get_backgrounds(Result<telegram_api::object_ptr<telegram_api::account_WallPapers>> result) {
+  G()->ignore_result_if_closing(result);
   auto promises = std::move(pending_get_backgrounds_queries_);
   CHECK(!promises.empty());
   reset_to_empty(pending_get_backgrounds_queries_);

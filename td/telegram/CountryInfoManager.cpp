@@ -439,6 +439,7 @@ void CountryInfoManager::load_country_list(string language_code, int32 hash, Pro
 
 void CountryInfoManager::on_get_country_list(const string &language_code,
                                              Result<tl_object_ptr<telegram_api::help_CountriesList>> r_country_list) {
+  G()->ignore_result_if_closing(r_country_list);
   auto query_it = pending_load_country_queries_.find(language_code);
   CHECK(query_it != pending_load_country_queries_.end());
   auto promises = std::move(query_it->second);

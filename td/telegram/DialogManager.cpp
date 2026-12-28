@@ -1842,6 +1842,7 @@ void DialogManager::migrate_dialog_to_megagroup(DialogId dialog_id,
 }
 
 void DialogManager::on_migrate_chat_to_megagroup(ChatId chat_id, Promise<td_api::object_ptr<td_api::chat>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   auto channel_id = td_->chat_manager_->get_chat_migrated_to_channel_id(chat_id);
   if (!channel_id.is_valid()) {
     LOG(ERROR) << "Can't find the supergroup to which the basic group has migrated";

@@ -1173,6 +1173,7 @@ void ReactionManager::send_update_saved_messages_tags(SavedMessagesTopicId saved
 }
 
 void ReactionManager::on_update_saved_reaction_tags(Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   reload_saved_messages_tags(
       SavedMessagesTopicId(),
       PromiseCreator::lambda(

@@ -895,6 +895,7 @@ void DialogFilterManager::get_recommended_dialog_filters(
 void DialogFilterManager::on_get_recommended_dialog_filters(
     Result<vector<telegram_api::object_ptr<telegram_api::dialogFilterSuggested>>> result,
     Promise<td_api::object_ptr<td_api::recommendedChatFolders>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   if (result.is_error()) {
     return promise.set_error(result.move_as_error());
   }
@@ -1670,6 +1671,9 @@ void DialogFilterManager::update_dialog_filter_on_server(unique_ptr<DialogFilter
 }
 
 void DialogFilterManager::on_update_dialog_filter(unique_ptr<DialogFilter> dialog_filter, Status result) {
+  if (G()->close_flag()) {
+    return;
+  }
   CHECK(!td_->auth_manager_->is_bot());
   if (result.is_error()) {
     // TODO rollback dialog_filters_ changes if error isn't 429
@@ -1762,6 +1766,9 @@ void DialogFilterManager::delete_dialog_filter_on_server(DialogFilterId dialog_f
 }
 
 void DialogFilterManager::on_delete_dialog_filter(DialogFilterId dialog_filter_id, Status result) {
+  if (G()->close_flag()) {
+    return;
+  }
   CHECK(!td_->auth_manager_->is_bot());
   if (result.is_error()) {
     // TODO rollback dialog_filters_ changes if error isn't 429
@@ -1867,6 +1874,9 @@ void DialogFilterManager::reorder_dialog_filters_on_server(vector<DialogFilterId
 
 void DialogFilterManager::on_reorder_dialog_filters(vector<DialogFilterId> dialog_filter_ids,
                                                     int32 main_dialog_list_position, Status result) {
+  if (G()->close_flag()) {
+    return;
+  }
   CHECK(!td_->auth_manager_->is_bot());
   if (result.is_error()) {
     // TODO rollback dialog_filters_ changes if error isn't 429
@@ -1912,6 +1922,9 @@ void DialogFilterManager::toggle_are_tags_enabled_on_server(bool are_tags_enable
 }
 
 void DialogFilterManager::on_toggle_are_tags_enabled(bool are_tags_enabled, Status result) {
+  if (G()->close_flag()) {
+    return;
+  }
   CHECK(!td_->auth_manager_->is_bot());
   if (result.is_error()) {
     are_tags_enabled_ = !are_tags_enabled;

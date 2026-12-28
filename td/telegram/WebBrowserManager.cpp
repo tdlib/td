@@ -195,6 +195,7 @@ void WebBrowserManager::reload_web_browser_settings() {
 
 void WebBrowserManager::on_get_web_browser_settings(
     Result<telegram_api::object_ptr<telegram_api::account_WebBrowserSettings>> result, Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   if (result.is_error()) {
     return promise.set_error(result.move_as_error());
   }

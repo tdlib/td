@@ -1022,6 +1022,7 @@ void ThemeManager::reload_chat_themes() {
 }
 
 void ThemeManager::on_get_chat_themes(Result<telegram_api::object_ptr<telegram_api::account_Themes>> result) {
+  G()->ignore_result_if_closing(result);
   if (result.is_error()) {
     return;
   }
@@ -1087,6 +1088,7 @@ void ThemeManager::reload_accent_colors() {
 }
 
 void ThemeManager::on_get_accent_colors(Result<telegram_api::object_ptr<telegram_api::help_PeerColors>> result) {
+  G()->ignore_result_if_closing(result);
   if (result.is_error()) {
     return;
   }
@@ -1185,6 +1187,7 @@ ThemeManager::ProfileAccentColor ThemeManager::get_profile_accent_color(
 
 void ThemeManager::on_get_profile_accent_colors(
     Result<telegram_api::object_ptr<telegram_api::help_PeerColors>> result) {
+  G()->ignore_result_if_closing(result);
   if (result.is_error()) {
     return;
   }
@@ -1273,6 +1276,7 @@ void ThemeManager::reload_share_theme_backdrops() {
 
 void ThemeManager::on_get_share_theme_backdrops(
     Result<telegram_api::object_ptr<telegram_api::ShareThemeBackdrops>> result) {
+  G()->ignore_result_if_closing(result);
   CHECK(is_share_theme_backdrops_being_reloaded_);
   is_share_theme_backdrops_being_reloaded_ = false;
 

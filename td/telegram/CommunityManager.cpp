@@ -2001,6 +2001,9 @@ void CommunityManager::reload_community_notification_settings(CommunityId commun
 }
 
 void CommunityManager::on_reload_community_notification_settings(CommunityId community_id) {
+  if (G()->close_flag()) {
+    return;
+  }
   get_community_notification_settings_queries_.erase(community_id);
 }
 

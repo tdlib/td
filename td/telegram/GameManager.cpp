@@ -141,6 +141,7 @@ void GameManager::set_game_score(MessageFullId message_full_id, bool edit_messag
 
 void GameManager::on_set_game_score(MessageFullId message_full_id,
                                     Promise<td_api::object_ptr<td_api::message>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   promise.set_value(td_->messages_manager_->get_message_object(message_full_id, "on_set_game_score"));
 }
 

@@ -1842,6 +1842,7 @@ Result<string> TonWalletManager::decrypt_secret_phrase_part(Slice data, tde2e_ap
 void TonWalletManager::on_get_ton_wallet_secret_phrase_part(
     Result<telegram_api::object_ptr<telegram_api::wallet_encryptedSecretPhrasePart>> r_part, uint64 query_id,
     tde2e_api::PrivateKeyId private_key_id) {
+  G()->ignore_result_if_closing(r_part);
   // the temporary private key is used only for the part
   SCOPE_EXIT {
     tde2e_api::key_destroy(private_key_id);
@@ -2077,6 +2078,7 @@ void TonWalletManager::do_replace_ton_wallet_with_proof(
 }
 
 void TonWalletManager::on_get_wallet_state(Result<Unit> &&result) {
+  G()->ignore_result_if_closing(result);
   auto promises = std::move(get_wallet_state_queries_);
   CHECK(!promises.empty());
   get_wallet_state_queries_.clear();
@@ -2451,6 +2453,7 @@ void TonWalletManager::load_backup_holder_dcs(Promise<Unit> &&promise) {
 
 void TonWalletManager::on_get_backup_holder_dcs(
     Result<vector<telegram_api::object_ptr<telegram_api::wallet_holderDc>>> r_dcs) {
+  G()->ignore_result_if_closing(r_dcs);
   auto promises = std::move(get_backup_holder_dcs_queries_);
   CHECK(!promises.empty());
   get_backup_holder_dcs_queries_.clear();

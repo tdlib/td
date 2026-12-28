@@ -6804,6 +6804,7 @@ void UserManager::set_user_emoji_status(UserId user_id, const unique_ptr<EmojiSt
 
 void UserManager::on_set_user_emoji_status(UserId user_id, unique_ptr<EmojiStatus> emoji_status,
                                            Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   User *u = get_user(user_id);
   if (u != nullptr) {
     on_update_user_emoji_status(u, user_id, std::move(emoji_status));
@@ -7018,6 +7019,7 @@ void UserManager::set_birthdate(Birthdate &&birthdate, Promise<Unit> &&promise) 
 }
 
 void UserManager::on_set_birthdate(Birthdate birthdate, Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   auto my_user_id = get_my_id();
   UserFull *user_full = get_user_full_force(my_user_id, "on_set_birthdate");
   if (user_full != nullptr && user_full->birthdate != birthdate) {
@@ -7043,6 +7045,7 @@ void UserManager::set_main_profile_tab(const td_api::object_ptr<td_api::ProfileT
 }
 
 void UserManager::on_set_main_profile_tab(ProfileTab main_profile_tab, Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   auto my_user_id = get_my_id();
   UserFull *user_full = get_user_full_force(my_user_id, "on_set_main_profile_tab");
   if (user_full != nullptr && user_full->main_profile_tab != main_profile_tab) {
@@ -7075,6 +7078,7 @@ void UserManager::set_personal_channel(DialogId dialog_id, Promise<Unit> &&promi
 }
 
 void UserManager::on_set_personal_channel(ChannelId channel_id, Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   auto my_user_id = get_my_id();
   UserFull *user_full = get_user_full_force(my_user_id, "on_set_personal_channel");
   if (user_full != nullptr && user_full->personal_channel_id != channel_id) {
@@ -7105,6 +7109,7 @@ void UserManager::set_emoji_status(const unique_ptr<EmojiStatus> &emoji_status, 
 }
 
 void UserManager::on_set_emoji_status(unique_ptr<EmojiStatus> emoji_status, Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   on_set_user_emoji_status(get_my_id(), std::move(emoji_status), std::move(promise));
 }
 
@@ -7121,6 +7126,7 @@ void UserManager::toggle_sponsored_messages(bool sponsored_enabled, Promise<Unit
 }
 
 void UserManager::on_toggle_sponsored_messages(bool sponsored_enabled, Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   auto my_user_id = get_my_id();
   UserFull *user_full = get_user_full_force(my_user_id, "on_toggle_sponsored_messages");
   if (user_full != nullptr && user_full->sponsored_enabled != sponsored_enabled) {

@@ -9767,6 +9767,7 @@ void StickersManager::load_language_codes(vector<string> language_codes, string 
 }
 
 void StickersManager::on_get_language_codes(const string &key, Result<vector<string>> &&result) {
+  G()->ignore_result_if_closing(result);
   auto queries_it = load_language_codes_queries_.find(key);
   CHECK(queries_it != load_language_codes_queries_.end());
   CHECK(!queries_it->second.empty());
@@ -9905,6 +9906,7 @@ void StickersManager::load_emoji_keywords(const string &language_code, Promise<U
 
 void StickersManager::on_get_emoji_keywords(
     const string &language_code, Result<telegram_api::object_ptr<telegram_api::emojiKeywordsDifference>> &&result) {
+  G()->ignore_result_if_closing(result);
   auto it = load_emoji_keywords_queries_.find(language_code);
   CHECK(it != load_emoji_keywords_queries_.end());
   auto promises = std::move(it->second);
