@@ -4592,9 +4592,9 @@ void GroupCallManager::process_join_group_call_response(InputGroupCallId input_g
                                                         const tde2e_api::PublicKeyId &public_key_id,
                                                         telegram_api::object_ptr<telegram_api::Updates> &&updates,
                                                         Promise<td_api::object_ptr<td_api::groupCallInfo>> &&promise) {
+  // the call can be unknown or known without its type until the updates are processed
+  auto *group_call = add_group_call(input_group_call_id, DialogId(), false);
   if (is_join) {
-    // the call can be unknown or known without its type until the updates are processed
-    auto *group_call = add_group_call(input_group_call_id, DialogId(), false);
     bool old_is_joined = get_group_call_is_joined(group_call);
     group_call->is_being_joined = true;
     if (group_call->is_inited && old_is_joined != get_group_call_is_joined(group_call)) {
