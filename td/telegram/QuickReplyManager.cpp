@@ -1135,13 +1135,15 @@ void QuickReplyManager::on_reload_quick_reply_shortcuts(
       td_->user_manager_->on_get_users(std::move(shortcuts->users_), "messages.quickReplies");
       td_->chat_manager_->on_get_chats(std::move(shortcuts->chats_), "messages.quickReplies");
 
-      FlatHashMap<MessageId, telegram_api::object_ptr<telegram_api::Message>, MessageIdHash> message_id_to_message;
+      // all messages must be created before any of them is registered, because creation of a message can update
+      // content of registered messages, but new messages aren't added to the list of shortcuts yet
+      FlatHashMap<MessageId, unique_ptr<QuickReplyMessage>, MessageIdHash> message_id_to_message;
       for (auto &message : shortcuts->messages_) {
         auto message_id = MessageId::get_message_id(message, false);
         if (!message_id.is_valid()) {
           continue;
         }
-        message_id_to_message[message_id] = std::move(message);
+        message_id_to_message[message_id] = create_message(std::move(message), "on_reload_quick_reply_shortcuts");
       }
 
       FlatHashSet<QuickReplyShortcutId, QuickReplyShortcutIdHash> old_shortcut_ids;
@@ -1177,7 +1179,7 @@ void QuickReplyManager::on_reload_quick_reply_shortcuts(
           LOG(ERROR) << "Can't find last " << first_message_id << " in " << shortcut_id;
           continue;
         }
-        auto message = create_message(std::move(it->second), "on_reload_quick_reply_shortcuts");
+        auto message = std::move(it->second);
         message_id_to_message.erase(it);
         if (message == nullptr) {
           continue;
