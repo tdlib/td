@@ -13,6 +13,8 @@
 
 #include "td/utils/logging.h"
 
+#include <limits>
+
 namespace td {
 
 StarGiftResalePrice::StarGiftResalePrice(telegram_api::object_ptr<telegram_api::StarsAmount> &&amount_ptr) {
@@ -79,8 +81,8 @@ Result<StarGiftResalePrice> StarGiftResalePrice::get_star_gift_resale_price(
     }
     case td_api::giftResalePriceGram::ID: {
       auto amount = static_cast<const td_api::giftResalePriceGram *>(price.get())->gram_cent_count_;
-      if (amount <= 0) {
-        return Status::Error(400, "Invalid amount of Grams specified");
+      if (amount <= 0 || amount > std::numeric_limits<int64>::max() / TON_MULTIPLIER) {
+        return Status::Error(400, "Invalid amount of Gram cents specified");
       }
       if (!is_purchase) {
         if (amount < td->option_manager_->get_option_integer("gift_resale_gram_cent_count_min") ||
