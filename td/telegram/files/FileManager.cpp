@@ -3526,11 +3526,12 @@ void FileManager::on_force_reupload_success(FileId file_id) {
 void FileManager::resume_upload(FileUploadId file_upload_id, vector<int> bad_parts,
                                 std::shared_ptr<UploadCallback> callback, int32 new_priority, uint64 upload_order,
                                 bool force, bool prefer_small) {
-  if (G()->close_flag()) {
-    return;
-  }
   CHECK(callback != nullptr);
   CHECK(new_priority > 0);
+  if (G()->close_flag()) {
+    callback->on_upload_error(file_upload_id, Global::request_aborted_error());
+    return;
+  }
 
   auto node = get_sync_file_node(file_upload_id.get_file_id());
   if (!node) {
