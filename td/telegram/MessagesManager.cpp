@@ -33120,9 +33120,11 @@ MessagesManager::Dialog *MessagesManager::get_dialog_by_message_id(MessageId mes
         if (m != nullptr) {
           dialog_id = r_value.ok().dialog_id;
           CHECK(m->message_id == message_id);
-          LOG_CHECK(message_id_to_dialog_id_.get(message_id) == dialog_id)
-              << message_id << ' ' << dialog_id << ' ' << message_id_to_dialog_id_.get(message_id) << ' '
-              << m->debug_source;
+          if (message_id_to_dialog_id_.get(message_id) != dialog_id) {
+            LOG(ERROR) << "Receive " << message_id << " in " << dialog_id << " and "
+                       << message_id_to_dialog_id_.get(message_id);
+            message_id_to_dialog_id_.set(message_id, dialog_id);
+          }
           Dialog *d = get_dialog(dialog_id);
           CHECK(d != nullptr);
           return d;
