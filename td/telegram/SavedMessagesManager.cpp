@@ -1125,7 +1125,7 @@ void SavedMessagesManager::on_update_read_monoforum_inbox(DialogId dialog_id,
   if (topic == nullptr) {
     return;
   }
-  if (topic->dialog_id_ != dialog_id) {
+  if (topic->dialog_id_ != dialog_id || !dialog_id.is_valid()) {
     LOG(ERROR) << "Can't update read inbox in a topic of " << dialog_id;
     return;
   }
@@ -1174,7 +1174,7 @@ void SavedMessagesManager::on_update_read_monoforum_outbox(DialogId dialog_id,
   if (topic == nullptr) {
     return;
   }
-  if (topic->dialog_id_ != dialog_id) {
+  if (topic->dialog_id_ != dialog_id || !dialog_id.is_valid()) {
     LOG(ERROR) << "Can't update read outbox in a topic of " << dialog_id;
     return;
   }
@@ -1199,7 +1199,7 @@ void SavedMessagesManager::on_update_monoforum_nopaid_messages_exception(DialogI
   if (topic == nullptr) {
     return;
   }
-  if (topic->dialog_id_ != dialog_id) {
+  if (topic->dialog_id_ != dialog_id || !dialog_id.is_valid()) {
     LOG(ERROR) << "Can't update can_send_unpaid_messages in a topic of " << dialog_id;
     return;
   }
@@ -1224,7 +1224,7 @@ void SavedMessagesManager::on_update_topic_draft_message(
   if (topic == nullptr) {
     return;
   }
-  if (topic->dialog_id_ != dialog_id) {
+  if (topic->dialog_id_ != dialog_id || !dialog_id.is_valid()) {
     LOG(ERROR) << "Can't update draft message in a topic of " << dialog_id;
     return;
   }
@@ -1266,7 +1266,7 @@ void SavedMessagesManager::on_update_topic_is_marked_as_unread(DialogId dialog_i
   if (topic == nullptr) {
     return;
   }
-  if (topic->dialog_id_ != dialog_id) {
+  if (topic->dialog_id_ != dialog_id || !dialog_id.is_valid()) {
     LOG(ERROR) << "Can't mark topic as unread in a topic of " << dialog_id;
     return;
   }
