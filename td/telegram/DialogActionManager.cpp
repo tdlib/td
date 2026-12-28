@@ -363,6 +363,9 @@ void DialogActionManager::send_dialog_action(DialogId dialog_id, MessageTopic me
   } else if (!td_->dialog_manager_->have_dialog_force(dialog_id, "send_dialog_action")) {
     return promise.set_error(400, "Chat not found");
   }
+  if (dialog_id.get_type() == DialogType::SecretChat && !message_topic.is_empty()) {
+    return promise.set_error(400, "Chat is not a forum");
+  }
 
   if (!as_business && td_->dialog_manager_->is_monoforum_channel(dialog_id)) {
     if (td_->auth_manager_->is_bot()) {
