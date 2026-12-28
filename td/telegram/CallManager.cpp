@@ -189,6 +189,14 @@ void CallManager::update_call(telegram_api::object_ptr<telegram_api::updatePhone
   }();
   LOG(DEBUG) << "Receive UpdateCall for " << call_id;
 
+  if (call->phone_call_->get_id() == telegram_api::phoneCallRequested::ID) {
+    UserId admin_user_id(static_cast<const telegram_api::phoneCallRequested *>(call->phone_call_.get())->admin_id_);
+    if (!admin_user_id.is_valid()) {
+      LOG(ERROR) << "Receive incoming call from invalid " << admin_user_id;
+      return;
+    }
+  }
+
   auto &info = call_info_[call_id];
 
   if (!info.call_id.is_valid() && call->phone_call_->get_id() == telegram_api::phoneCallRequested::ID) {
