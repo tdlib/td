@@ -195,6 +195,7 @@ void CountryInfoManager::get_countries(Promise<td_api::object_ptr<td_api::countr
 
 void CountryInfoManager::do_get_countries(string language_code, bool is_recursive,
                                           Promise<td_api::object_ptr<td_api::countries>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   if (is_recursive) {
     auto main_language_code = get_main_language_code();
     if (language_code != main_language_code) {
@@ -235,6 +236,7 @@ void CountryInfoManager::get_country(const string &country_code,
 
 void CountryInfoManager::do_get_country(const string &country_code, string language_code, bool is_recursive,
                                         Promise<td_api::object_ptr<td_api::countryInfo>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   if (is_recursive) {
     auto main_language_code = get_main_language_code();
     if (language_code != main_language_code) {
@@ -279,6 +281,7 @@ void CountryInfoManager::get_phone_number_info(string phone_number_prefix,
 
 void CountryInfoManager::do_get_phone_number_info(string phone_number_prefix, string language_code, bool is_recursive,
                                                   Promise<td_api::object_ptr<td_api::phoneNumberInfo>> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   if (is_recursive) {
     auto main_language_code = get_main_language_code();
     if (language_code != main_language_code) {
