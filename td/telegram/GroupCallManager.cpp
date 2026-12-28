@@ -4117,6 +4117,36 @@ std::pair<int32, int32> GroupCallManager::process_group_call_participant(InputGr
   bool my_can_self_unmute = get_group_call_can_self_unmute(input_group_call_id);
   bool can_manage = can_manage_group_call(input_group_call_id);
   auto *participants = add_group_call_participants(input_group_call_id, "process_group_call_participant");
+  int32 old_self_video_diff = 0;
+  if (participant.is_self && participant.joined_date != 0) {
+    auto old_self_it = std::find_if(participants->participants.begin(), participants->participants.end(),
+                                    [](const auto &old_participant) { return old_participant.is_self; });
+    auto same_id_it = std::find_if(participants->participants.begin(), participants->participants.end(),
+                                   [dialog_id = participant.dialog_id](const auto &old_participant) {
+                                     return old_participant.dialog_id == dialog_id;
+                                   });
+    if (old_self_it != participants->participants.end() && same_id_it != participants->participants.end() &&
+        old_self_it != same_id_it) {
+      if (old_self_it->version > participant.version || same_id_it->version > participant.version) {
+        LOG(INFO) << "Ignore outdated update of " << participant.dialog_id;
+        return {0, 0};
+      }
+
+      // the current user replaces another participant, so the old self-participant must be deleted
+      // participant_count must not be changed, because there will be a separate update about the left participant
+      auto old_self = std::move(*old_self_it);
+      participants->participants.erase(old_self_it);
+      LOG(INFO) << "Remove " << old_self;
+      on_remove_group_call_participant(input_group_call_id, old_self.dialog_id);
+      remove_recent_group_call_speaker(input_group_call_id, old_self.dialog_id);
+      old_self_video_diff = -old_self.get_has_video();
+      participants->local_unmuted_video_count += old_self_video_diff;
+      if (old_self.order.is_valid()) {
+        old_self.order = GroupCallParticipantOrder();
+        send_update_group_call_participant(input_group_call_id, old_self, "process_group_call_participant remove self");
+      }
+    }
+  }
   for (size_t i = 0; i < participants->participants.size(); i++) {
     auto &old_participant = participants->participants[i];
     if (old_participant.dialog_id == participant.dialog_id || (old_participant.is_self && participant.is_self)) {
@@ -4164,7 +4194,7 @@ std::pair<int32, int32> GroupCallManager::process_group_call_participant(InputGr
       int32 unmuted_video_diff = participant.get_has_video() - old_participant.get_has_video();
       participants->local_unmuted_video_count += unmuted_video_diff;
       old_participant = std::move(participant);
-      return {0, unmuted_video_diff};
+      return {0, unmuted_video_diff + old_self_video_diff};
     }
   }
 
