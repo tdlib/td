@@ -2046,7 +2046,11 @@ void DialogFilterManager::on_toggle_are_tags_enabled(bool are_tags_enabled, Stat
   }
   CHECK(!td_->auth_manager_->is_bot());
   if (result.is_error()) {
-    are_tags_enabled_ = !are_tags_enabled;
+    if (are_tags_enabled_ != server_are_tags_enabled_) {
+      are_tags_enabled_ = server_are_tags_enabled_;
+      save_dialog_filters();
+      send_update_chat_folders();
+    }
   } else {
     if (server_are_tags_enabled_ != are_tags_enabled) {
       server_are_tags_enabled_ = are_tags_enabled;
