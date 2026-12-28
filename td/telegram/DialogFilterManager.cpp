@@ -1680,7 +1680,9 @@ void DialogFilterManager::on_update_dialog_filter(unique_ptr<DialogFilter> dialo
   }
   CHECK(!td_->auth_manager_->is_bot());
   if (result.is_error()) {
-    // TODO rollback dialog_filters_ changes if error isn't 429
+    if (result.code() != 429) {
+      rollback_dialog_filter_update(dialog_filter.get());
+    }
   } else {
     bool is_edited = false;
     for (auto &server_dialog_filter : server_dialog_filters_) {
@@ -1709,6 +1711,38 @@ void DialogFilterManager::on_update_dialog_filter(unique_ptr<DialogFilter> dialo
 
   are_dialog_filters_being_synchronized_ = false;
   synchronize_dialog_filters();
+}
+
+void DialogFilterManager::rollback_dialog_filter_update(const DialogFilter *dialog_filter) {
+  auto dialog_filter_id = dialog_filter->get_dialog_filter_id();
+  auto old_dialog_filter = get_dialog_filter(dialog_filter_id);
+  if (old_dialog_filter == nullptr || !DialogFilter::are_equivalent(*old_dialog_filter, *dialog_filter)) {
+    // the folder has already been changed again
+    return;
+  }
+
+  LOG(INFO) << "Rollback changes of " << dialog_filter_id;
+  auto server_dialog_filter = get_server_dialog_filter(dialog_filter_id);
+  if (server_dialog_filter == nullptr) {
+    int32 position = do_delete_dialog_filter(dialog_filter_id, "rollback_dialog_filter_update");
+    if (main_dialog_list_position_ > position) {
+      main_dialog_list_position_--;
+    }
+  } else {
+    // keep secret chats in the folder
+    auto new_dialog_filter =
+        DialogFilter::merge_dialog_filter_changes(old_dialog_filter, dialog_filter, server_dialog_filter);
+    new_dialog_filter->sort_input_dialog_ids(td_, "rollback_dialog_filter_update");
+    if (!DialogFilter::are_equivalent(*new_dialog_filter, *server_dialog_filter)) {
+      new_dialog_filter = make_unique<DialogFilter>(*server_dialog_filter);
+    }
+    if (*new_dialog_filter == *old_dialog_filter) {
+      return;
+    }
+    edit_dialog_filter(std::move(new_dialog_filter), "rollback_dialog_filter_update");
+  }
+  save_dialog_filters();
+  send_update_chat_folders();
 }
 
 void DialogFilterManager::delete_dialog_filter(DialogFilterId dialog_filter_id, vector<DialogId> leave_dialog_ids,
@@ -1800,8 +1834,14 @@ void DialogFilterManager::on_delete_dialog_filter(DialogFilterId dialog_filter_i
 }
 
 void DialogFilterManager::rollback_dialog_filter_deletion(DialogFilterId dialog_filter_id) {
-  if (get_dialog_filter(dialog_filter_id) != nullptr) {
-    // the folder wasn't deleted locally
+  auto old_dialog_filter = get_dialog_filter(dialog_filter_id);
+  if (old_dialog_filter != nullptr) {
+    if (old_dialog_filter->is_empty(true)) {
+      // only secret chats were left in the folder
+      auto dialog_filter = make_unique<DialogFilter>(*old_dialog_filter);
+      dialog_filter->remove_secret_chat_dialog_ids();
+      rollback_dialog_filter_update(dialog_filter.get());
+    }
     return;
   }
 
