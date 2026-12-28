@@ -1692,7 +1692,7 @@ class StoryManager::EditStoryQuery final : public Td::ResultHandler {
     }
 
     auto bad_parts = FileManager::get_missing_file_parts(status);
-    if (!bad_parts.empty()) {
+    if (!bad_parts.empty() && pending_story_->file_upload_id_.is_valid()) {
       td_->story_manager_->on_send_story_file_parts_missing(std::move(pending_story_), std::move(bad_parts));
       return;
     }
