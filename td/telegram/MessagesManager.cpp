@@ -4993,7 +4993,18 @@ bool MessagesManager::update_message_interaction_info(Dialog *d, Message *m, int
         }
       }
       m->reply_info = std::move(reply_info);
+      auto old_is_topic_message = m->is_topic_message;
+      auto old_forum_topic_id = get_message_forum_topic_id(dialog_id, m);
       fix_message_topic(dialog_id, m, false);
+      auto new_forum_topic_id = get_message_forum_topic_id(dialog_id, m);
+      if (old_is_topic_message != m->is_topic_message || old_forum_topic_id != new_forum_topic_id) {
+        if (old_is_topic_message) {
+          td_->forum_topic_manager_->on_topic_message_count_changed(dialog_id, old_forum_topic_id, -1);
+        }
+        if (m->is_topic_message) {
+          td_->forum_topic_manager_->on_topic_message_count_changed(dialog_id, new_forum_topic_id, +1);
+        }
+      }
       need_update |= is_visible_message_reply_info(dialog_id, m);
     }
     int32 new_dialog_unread_reaction_count = -1;
