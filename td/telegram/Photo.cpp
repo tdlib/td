@@ -92,6 +92,10 @@ Photo get_photo(Td *td, tl_object_ptr<telegram_api::photo> &&photo, DialogId own
       res.minithumbnail = std::move(photo_size.get<1>());
     }
   }
+  if (res.photos.empty()) {
+    LOG(ERROR) << "Receive photo " << res.id.get() << " without sizes";
+    return Photo();
+  }
 
   for (auto &size_ptr : photo->video_sizes_) {
     auto animation =
