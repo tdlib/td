@@ -117,6 +117,9 @@ void PromoDataManager::reload_promo_data() {
 }
 
 void PromoDataManager::schedule_get_promo_data(int32 expires_in) {
+  if (G()->close_flag()) {
+    return;
+  }
   if (!is_inited_) {
     return;
   }

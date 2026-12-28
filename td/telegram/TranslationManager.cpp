@@ -908,6 +908,7 @@ string TranslationManager::get_ai_compose_tones_key() {
 }
 
 void TranslationManager::reload_ai_compose_tones(Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   if (!td_->auth_manager_->is_authorized() || td_->auth_manager_->is_bot()) {
     return promise.set_value(Unit());
   }

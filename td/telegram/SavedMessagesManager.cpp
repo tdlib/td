@@ -1495,6 +1495,7 @@ void SavedMessagesManager::load_topics(TopicList *topic_list, int32 limit, Promi
 }
 
 void SavedMessagesManager::get_pinned_saved_dialogs(int32 limit, Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   topic_list_.load_pinned_queries_.push_back(std::move(promise));
   if (topic_list_.load_pinned_queries_.size() == 1) {
     auto query_promise = PromiseCreator::lambda([actor_id = actor_id(this)](Result<Unit> &&result) {

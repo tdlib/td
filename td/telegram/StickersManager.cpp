@@ -7035,6 +7035,9 @@ Status StickersManager::on_animated_emoji_message_clicked(string &&emoji, Messag
 void StickersManager::schedule_update_animated_emoji_clicked(const StickerSet *sticker_set, Slice emoji,
                                                              MessageFullId message_full_id,
                                                              vector<std::pair<int, double>> clicks) {
+  if (G()->close_flag()) {
+    return;
+  }
   if (clicks.empty()) {
     return;
   }

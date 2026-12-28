@@ -1580,6 +1580,7 @@ FileSourceId NotificationSettingsManager::get_saved_ringtones_file_source_id() {
 void NotificationSettingsManager::send_get_dialog_notification_settings_query(DialogId dialog_id,
                                                                               ForumTopicId forum_topic_id,
                                                                               Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   if (td_->auth_manager_->is_bot()) {
     LOG(ERROR) << "Can't get notification settings for " << dialog_id;
     return promise.set_error(500, "Wrong getDialogNotificationSettings query");

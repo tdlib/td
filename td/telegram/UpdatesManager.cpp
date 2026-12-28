@@ -2311,6 +2311,9 @@ void UpdatesManager::on_get_pts_update(int32 pts,
 }
 
 void UpdatesManager::confirm_pts_qts(int32 qts) {
+  if (G()->close_flag()) {
+    return;
+  }
   int32 pts = get_pts();
   if (pts < 0) {
     pts = 0;

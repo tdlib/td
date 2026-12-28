@@ -2957,6 +2957,9 @@ void StarGiftManager::reload_active_gift_auctions_static(void *td) {
 }
 
 void StarGiftManager::reload_active_gift_auctions() {
+  if (G()->close_flag()) {
+    return;
+  }
   auto promise = PromiseCreator::lambda(
       [actor_id = actor_id(this)](
           Result<telegram_api::object_ptr<telegram_api::payments_StarGiftActiveAuctions>> r_auctions) mutable {

@@ -422,6 +422,7 @@ void CountryInfoManager::get_current_country_code(Promise<string> &&promise) {
 }
 
 void CountryInfoManager::load_country_list(string language_code, int32 hash, Promise<Unit> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   auto &queries = pending_load_country_queries_[language_code];
   if (!promise && !queries.empty()) {
     return;

@@ -3416,6 +3416,9 @@ void MessageQueryManager::do_send_internal_media_group(MessageContentUploadId up
 }
 
 void MessageQueryManager::report_message_delivery(MessageFullId message_full_id, int32 until_date, bool from_push) {
+  if (G()->close_flag()) {
+    return;
+  }
   if (G()->unix_time() > until_date) {
     return;
   }

@@ -5050,6 +5050,9 @@ bool MessagesManager::update_message_interaction_info(Dialog *d, Message *m, int
 }
 
 void MessagesManager::on_update_live_location_viewed(MessageFullId message_full_id) {
+  if (G()->close_flag()) {
+    return;
+  }
   LOG(DEBUG) << "Live location was viewed in " << message_full_id;
   if (!are_active_live_location_messages_loaded_) {
     load_active_live_location_messages(
@@ -10182,6 +10185,9 @@ vector<ChannelId> MessagesManager::get_message_channel_ids(const Message *m) con
 
 void MessagesManager::ttl_read_history(Dialog *d, bool is_outgoing, MessageId from_message_id,
                                        MessageId till_message_id, double view_date) {
+  if (G()->close_flag()) {
+    return;
+  }
   CHECK(!from_message_id.is_scheduled());
   CHECK(!till_message_id.is_scheduled());
 
@@ -19784,6 +19790,9 @@ void MessagesManager::load_last_dialog_message_later(DialogId dialog_id, bool on
 }
 
 void MessagesManager::load_last_dialog_message(const Dialog *d, const char *source) {
+  if (G()->close_flag()) {
+    return;
+  }
   if (td_->auth_manager_->is_bot() || (d->order == DEFAULT_ORDER && !is_dialog_sponsored(d))) {
     return;
   }
@@ -29185,6 +29194,9 @@ void MessagesManager::set_dialog_pending_join_requests(Dialog *d, int32 pending_
 }
 
 void MessagesManager::repair_dialog_scheduled_messages(Dialog *d) {
+  if (G()->close_flag()) {
+    return;
+  }
   if (td_->auth_manager_->is_bot() || d->dialog_id.get_type() == DialogType::SecretChat) {
     return;
   }
@@ -36707,6 +36719,9 @@ void MessagesManager::on_binlog_events(vector<BinlogEvent> &&events) {
 }
 
 void MessagesManager::suffix_load_loop(const Dialog *d, SuffixLoadQueries *queries) {
+  if (G()->close_flag()) {
+    return;
+  }
   CHECK(queries != nullptr);
   if (queries->suffix_load_has_query_) {
     return;

@@ -1560,6 +1560,9 @@ void ForumTopicManager::on_topic_poll_vote_count_changed(DialogId dialog_id, For
 }
 
 void ForumTopicManager::repair_topic_unread_mention_count(DialogId dialog_id, ForumTopicId forum_topic_id) {
+  if (G()->close_flag()) {
+    return;
+  }
   // no need to repair mention count in private chats with bots
   if (is_forum(dialog_id, false).is_error() || can_be_forum_topic_id(forum_topic_id).is_error()) {
     return;
@@ -1579,6 +1582,9 @@ void ForumTopicManager::repair_topic_unread_reaction_count(DialogId dialog_id, F
 }
 
 void ForumTopicManager::repair_topic_unread_poll_vote_count(DialogId dialog_id, ForumTopicId forum_topic_id) {
+  if (G()->close_flag()) {
+    return;
+  }
   // no need to repair unread vote count in private chats with bots
   if (is_forum(dialog_id, false).is_error() || can_be_forum_topic_id(forum_topic_id).is_error()) {
     return;

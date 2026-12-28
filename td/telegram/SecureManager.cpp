@@ -864,6 +864,7 @@ void SecureManager::on_delete_secure_value(SecureValueType type, Promise<Unit> p
 void SecureManager::set_secure_value_errors(Td *td, tl_object_ptr<telegram_api::InputUser> input_user,
                                             vector<tl_object_ptr<td_api::inputPassportElementError>> errors,
                                             Promise<Unit> promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   CHECK(td != nullptr);
   CHECK(input_user != nullptr);
   vector<tl_object_ptr<telegram_api::SecureValueError>> input_errors;

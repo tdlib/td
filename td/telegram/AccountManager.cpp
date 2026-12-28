@@ -1544,6 +1544,9 @@ bool AccountManager::delete_expired_unconfirmed_authorizations() {
 }
 
 void AccountManager::update_unconfirmed_authorization_timeout(bool is_external) {
+  if (G()->close_flag()) {
+    return;
+  }
   if (delete_expired_unconfirmed_authorizations() && is_external) {
     send_update_unconfirmed_session();
     save_unconfirmed_authorizations();

@@ -214,6 +214,9 @@ void SimBindingManager::on_reload_sim_binding_state(Result<Unit> &&result) {
 }
 
 void SimBindingManager::schedule_sim_binding_state_reload() {
+  if (G()->close_flag()) {
+    return;
+  }
   if (is_reloading_ || has_timeout() || !state_.is_restricted() || !td_->online_manager_->is_online()) {
     return;
   }
