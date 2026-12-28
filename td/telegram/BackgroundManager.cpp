@@ -1288,6 +1288,12 @@ std::pair<BackgroundId, BackgroundType> BackgroundManager::on_get_background(
       LOG(ERROR) << "Receive " << to_string(wallpaper);
       return {};
     }
+    const auto *old_background = get_background(background_id);
+    if ((old_background != nullptr && old_background->type.has_file()) ||
+        background_id_to_file_source_id_.count(background_id) != 0) {
+      LOG(ERROR) << "Receive background without a file: " << to_string(wallpaper);
+      return {};
+    }
 
     Background background;
     background.id = background_id;
@@ -1344,6 +1350,11 @@ std::pair<BackgroundId, BackgroundType> BackgroundManager::on_get_background(
   background.type = BackgroundType(false, is_pattern, std::move(wallpaper->settings_));
   background.name = std::move(wallpaper->slug_);
   background.file_id = document.file_id;
+  const auto *old_background = get_background(background_id);
+  if (old_background != nullptr && !old_background->type.has_file()) {
+    LOG(ERROR) << "Receive a file for " << background_id << " of " << old_background->type;
+    replace_type = true;
+  }
   add_background(background, replace_type);
 
   if (!expected_background_name.empty() && background.name != expected_background_name) {
