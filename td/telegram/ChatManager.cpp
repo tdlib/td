@@ -1610,6 +1610,11 @@ class GetFullChatQuery final : public Td::ResultHandler {
     auto ptr = result_ptr.move_as_ok();
     td_->user_manager_->on_get_users(std::move(ptr->users_), "GetFullChatQuery");
     td_->chat_manager_->on_get_chats(std::move(ptr->chats_), "GetFullChatQuery");
+    if (ptr->full_chat_->get_id() != telegram_api::chatFull::ID ||
+        ChatId(static_cast<const telegram_api::chatFull *>(ptr->full_chat_.get())->id_) != chat_id_) {
+      LOG(ERROR) << "Receive for " << chat_id_ << ' ' << to_string(ptr->full_chat_);
+      return on_error(Status::Error(500, "Receive invalid response"));
+    }
     td_->chat_manager_->on_get_chat_full(std::move(ptr->full_chat_), std::move(promise_));
   }
 
@@ -1696,6 +1701,11 @@ class GetFullChannelQuery final : public Td::ResultHandler {
     auto ptr = result_ptr.move_as_ok();
     td_->user_manager_->on_get_users(std::move(ptr->users_), "GetFullChannelQuery");
     td_->chat_manager_->on_get_chats(std::move(ptr->chats_), "GetFullChannelQuery");
+    if (ptr->full_chat_->get_id() != telegram_api::channelFull::ID ||
+        ChannelId(static_cast<const telegram_api::channelFull *>(ptr->full_chat_.get())->id_) != channel_id_) {
+      LOG(ERROR) << "Receive for " << channel_id_ << ' ' << to_string(ptr->full_chat_);
+      return on_error(Status::Error(500, "Receive invalid response"));
+    }
     td_->chat_manager_->on_get_chat_full(std::move(ptr->full_chat_), std::move(promise_));
   }
 
