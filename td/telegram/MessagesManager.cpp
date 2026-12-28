@@ -859,6 +859,7 @@ class SearchMessagesQuery final : public Td::ResultHandler {
   MessageSearchFilter filter_;
   ReactionType tag_;
   int64 random_id_;
+  bool can_be_in_different_dialog_ = false;
   bool handle_errors_ = true;
 
  public:
@@ -881,6 +882,8 @@ class SearchMessagesQuery final : public Td::ResultHandler {
     filter_ = filter;
     tag_ = tag;
     random_id_ = random_id;
+    // must be checked before the query is sent, because the supergroup can be converted to a channel
+    can_be_in_different_dialog_ = message_topic.is_thread() && td_->dialog_manager_->is_broadcast_channel(dialog_id);
 
     if (!message_topic.is_accessible(td_)) {
       return on_error(Status::Error(400, "Can't access the topic"));
@@ -963,20 +966,21 @@ class SearchMessagesQuery final : public Td::ResultHandler {
     auto info = get_messages_info(td_, dialog_id_, result_ptr.move_as_ok(), "SearchMessagesQuery");
     td_->messages_manager_->get_channel_difference_if_needed(
         dialog_id_, std::move(info),
-        PromiseCreator::lambda(
-            [actor_id = td_->messages_manager_actor_.get(), dialog_id = dialog_id_, message_topic = message_topic_,
-             query = std::move(query_), sender_dialog_id = sender_dialog_id_, from_message_id = from_message_id_,
-             offset = offset_, limit = limit_, filter = filter_, tag = std::move(tag_), random_id = random_id_,
-             promise = std::move(promise_)](Result<MessagesInfo> &&result) mutable {
-              if (result.is_error()) {
-                promise.set_error(result.move_as_error());
-              } else {
-                auto info = result.move_as_ok();
-                send_closure(actor_id, &MessagesManager::on_get_dialog_messages_search_result, dialog_id, message_topic,
-                             query, sender_dialog_id, from_message_id, offset, limit, filter, tag, random_id,
-                             info.total_count, std::move(info.messages), std::move(promise));
-              }
-            }),
+        PromiseCreator::lambda([actor_id = td_->messages_manager_actor_.get(), dialog_id = dialog_id_,
+                                message_topic = message_topic_, query = std::move(query_),
+                                sender_dialog_id = sender_dialog_id_, from_message_id = from_message_id_,
+                                offset = offset_, limit = limit_, filter = filter_, tag = std::move(tag_),
+                                random_id = random_id_, can_be_in_different_dialog = can_be_in_different_dialog_,
+                                promise = std::move(promise_)](Result<MessagesInfo> &&result) mutable {
+          if (result.is_error()) {
+            promise.set_error(result.move_as_error());
+          } else {
+            auto info = result.move_as_ok();
+            send_closure(actor_id, &MessagesManager::on_get_dialog_messages_search_result, dialog_id, message_topic,
+                         query, sender_dialog_id, from_message_id, offset, limit, filter, tag, random_id,
+                         can_be_in_different_dialog, info.total_count, std::move(info.messages), std::move(promise));
+          }
+        }),
         "SearchMessagesQuery");
   }
 
@@ -7678,13 +7682,11 @@ void MessagesManager::on_get_message_search_result_calendar(
   promise.set_value(td_api::make_object<td_api::messageCalendar>(total_count, std::move(days)));
 }
 
-void MessagesManager::on_get_dialog_messages_search_result(DialogId dialog_id, MessageTopic message_topic,
-                                                           const string &query, DialogId sender_dialog_id,
-                                                           MessageId from_message_id, int32 offset, int32 limit,
-                                                           MessageSearchFilter filter, const ReactionType &tag,
-                                                           int64 random_id, int32 total_count,
-                                                           vector<tl_object_ptr<telegram_api::Message>> &&messages,
-                                                           Promise<Unit> &&promise) {
+void MessagesManager::on_get_dialog_messages_search_result(
+    DialogId dialog_id, MessageTopic message_topic, const string &query, DialogId sender_dialog_id,
+    MessageId from_message_id, int32 offset, int32 limit, MessageSearchFilter filter, const ReactionType &tag,
+    int64 random_id, bool can_be_in_different_dialog, int32 total_count,
+    vector<tl_object_ptr<telegram_api::Message>> &&messages, Promise<Unit> &&promise) {
   TRY_STATUS_PROMISE(promise, G()->close_status());
 
   LOG(INFO) << "Receive " << messages.size() << " found messages in " << dialog_id;
@@ -7703,7 +7705,6 @@ void MessagesManager::on_get_dialog_messages_search_result(DialogId dialog_id, M
     // anyway, pretend that there are no more messages
     first_added_message_id = MessageId::min();
   }
-  bool can_be_in_different_dialog = message_topic.is_thread() && td_->dialog_manager_->is_broadcast_channel(dialog_id);
   DialogId real_dialog_id;
   MessageId next_from_message_id;
   Dialog *d = get_dialog(dialog_id);

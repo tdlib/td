@@ -205,7 +205,7 @@ class MessagesManager final : public Actor {
   void on_get_dialog_messages_search_result(DialogId dialog_id, MessageTopic message_topic, const string &query,
                                             DialogId sender_dialog_id, MessageId from_message_id, int32 offset,
                                             int32 limit, MessageSearchFilter filter, const ReactionType &tag,
-                                            int64 random_id, int32 total_count,
+                                            int64 random_id, bool can_be_in_different_dialog, int32 total_count,
                                             vector<tl_object_ptr<telegram_api::Message>> &&messages,
                                             Promise<Unit> &&promise);
 
