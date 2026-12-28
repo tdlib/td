@@ -509,6 +509,15 @@ Status SessionConnection::on_packet(const MsgInfo &info,
 }
 
 Status SessionConnection::on_slice_packet(const MsgInfo &info, Slice packet) {
+  static constexpr int32 MAX_PACKET_DEPTH = 5;  // a packet can contain a container with compressed objects
+  if (packet_depth_ >= MAX_PACKET_DEPTH) {
+    return Status::Error("Receive too many nested packets");
+  }
+  packet_depth_++;
+  SCOPE_EXIT {
+    packet_depth_--;
+  };
+
   if (info.seq_no & 1) {
     send_ack(info.message_id);
   }

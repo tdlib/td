@@ -210,6 +210,7 @@ class SessionConnection final
 
   MessageId container_message_id_;
   MessageId main_message_id_;
+  int32 packet_depth_ = 0;
   double created_at_ = 0;
 
   unique_ptr<RawConnection> raw_connection_;
