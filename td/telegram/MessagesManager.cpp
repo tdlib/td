@@ -7751,6 +7751,10 @@ void MessagesManager::on_get_dialog_messages_search_result(DialogId dialog_id, M
                << " messages";
     total_count = static_cast<int32>(result.size());
   }
+  if (filter == MessageSearchFilter::UnreadMention || filter == MessageSearchFilter::UnreadReaction ||
+      filter == MessageSearchFilter::UnreadPollVote) {
+    fix_unread_count(dialog_id, total_count, "found unread messages");
+  }
   if (query.empty() && !sender_dialog_id.is_valid() && filter != MessageSearchFilter::Empty &&
       message_topic.is_empty() && tag.is_empty()) {
     bool from_the_end = !from_message_id.is_valid() ||
@@ -12275,6 +12279,14 @@ void MessagesManager::set_dialog_last_clear_history_date(Dialog *d, int32 date, 
   }
 }
 
+void MessagesManager::fix_unread_count(DialogId dialog_id, int32 &unread_count, const char *name) {
+  static constexpr int32 MAX_UNREAD_COUNT = 1 << 30;  // to avoid overflow when the count is increased
+  if (unread_count < 0 || unread_count > MAX_UNREAD_COUNT) {
+    LOG(ERROR) << "Receive " << unread_count << " as number of " << name << " in " << dialog_id;
+    unread_count = clamp(unread_count, 0, MAX_UNREAD_COUNT);
+  }
+}
+
 void MessagesManager::set_dialog_unread_mention_count(Dialog *d, int32 unread_mention_count) {
   CHECK(d->unread_mention_count != unread_mention_count);
   CHECK(unread_mention_count >= 0);
@@ -12935,21 +12947,9 @@ void MessagesManager::on_get_dialogs(FolderId folder_id, vector<tl_object_ptr<te
       LOG(ERROR) << "Receive " << read_outbox_max_message_id << " as last read outbox message in " << dialog_id;
       read_outbox_max_message_id = MessageId();
     }
-    if (dialog->unread_mentions_count_ < 0) {
-      LOG(ERROR) << "Receive " << dialog->unread_mentions_count_ << " as number of unread mention messages in "
-                 << dialog_id;
-      dialog->unread_mentions_count_ = 0;
-    }
-    if (dialog->unread_reactions_count_ < 0) {
-      LOG(ERROR) << "Receive " << dialog->unread_reactions_count_ << " as number of messages with unread reactions in "
-                 << dialog_id;
-      dialog->unread_reactions_count_ = 0;
-    }
-    if (dialog->unread_poll_votes_count_ < 0) {
-      LOG(ERROR) << "Receive " << dialog->unread_poll_votes_count_
-                 << " as number of messages with unread poll votes in " << dialog_id;
-      dialog->unread_poll_votes_count_ = 0;
-    }
+    fix_unread_count(dialog_id, dialog->unread_mentions_count_, "unread mention messages");
+    fix_unread_count(dialog_id, dialog->unread_reactions_count_, "messages with unread reactions");
+    fix_unread_count(dialog_id, dialog->unread_poll_votes_count_, "messages with unread poll votes");
     if (dialog->ttl_period_ < 0) {
       LOG(ERROR) << "Receive " << dialog->ttl_period_ << " as message auto-delete time in " << dialog_id;
       dialog->ttl_period_ = 0;
@@ -35656,6 +35656,9 @@ void MessagesManager::on_get_channel_difference(DialogId dialog_id, int32 reques
       set_dialog_ai_compose_style(d, get_draft_message_ai_compose_style(dialog->draft_));
       update_dialog_draft_message(d, get_draft_message(td_, std::move(dialog->draft_)), true, false, true, false);
 
+      fix_unread_count(dialog_id, dialog->unread_mentions_count_, "unread mention messages");
+      fix_unread_count(dialog_id, dialog->unread_reactions_count_, "messages with unread reactions");
+      fix_unread_count(dialog_id, dialog->unread_poll_votes_count_, "messages with unread poll votes");
       on_get_channel_dialog(dialog_id, MessageId(ServerMessageId(dialog->top_message_)),
                             MessageId(ServerMessageId(dialog->read_inbox_max_id_)), dialog->unread_count_,
                             dialog->unread_mentions_count_, dialog->unread_reactions_count_,

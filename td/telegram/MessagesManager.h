@@ -2645,6 +2645,8 @@ class MessagesManager final : public Actor {
   void set_dialog_last_clear_history_date(Dialog *d, int32 date, MessageId last_clear_history_message_id,
                                           const char *source, bool is_loaded_from_database = false);
 
+  static void fix_unread_count(DialogId dialog_id, int32 &unread_count, const char *name);
+
   static void set_dialog_unread_mention_count(Dialog *d, int32 unread_mention_count);
 
   static void set_dialog_unread_reaction_count(Dialog *d, int32 unread_reaction_count);
