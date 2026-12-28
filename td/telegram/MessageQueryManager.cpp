@@ -1707,11 +1707,26 @@ class DeletePhoneCallHistoryQuery final : public Td::ResultHandler {
     }
 
     auto affected_messages = result_ptr.move_as_ok();
-    if (!affected_messages->messages_.empty()) {
-      td_->messages_manager_->process_pts_update(
-          make_tl_object<telegram_api::updateDeleteMessages>(std::move(affected_messages->messages_), 0, 0));
+    auto message_ids = std::move(affected_messages->messages_);
+    AffectedHistory affected_history(std::move(affected_messages));
+    if (message_ids.empty() || affected_history.pts_count_ <= 0) {
+      return promise_.set_value(std::move(affected_history));
     }
-    promise_.set_value(AffectedHistory(std::move(affected_messages)));
+
+    // the messages must be deleted only after all previous updates are processed
+    auto pts = affected_history.pts_;
+    auto pts_count = affected_history.pts_count_;
+    affected_history.pts_count_ = 0;
+    td_->updates_manager_->add_pending_pts_update(
+        telegram_api::make_object<telegram_api::updateDeleteMessages>(std::move(message_ids), pts, pts_count), pts,
+        pts_count, Time::now(),
+        PromiseCreator::lambda([affected_history, promise = std::move(promise_)](Result<Unit> &&result) mutable {
+          if (result.is_error()) {
+            return promise.set_error(result.move_as_error());
+          }
+          promise.set_value(std::move(affected_history));
+        }),
+        "DeletePhoneCallHistoryQuery");
   }
 
   void on_error(Status status) final {
