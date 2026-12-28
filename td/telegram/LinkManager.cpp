@@ -1805,6 +1805,11 @@ class GetRecentMeUrlsQuery final : public Td::ResultHandler {
         case telegram_api::recentMeUrlChatInvite::ID: {
           auto url = telegram_api::move_object_as<telegram_api::recentMeUrlChatInvite>(url_ptr);
           result->url_ = std::move(url->url_);
+          if (result->url_.empty()) {
+            LOG(ERROR) << "Receive empty chat invite link";
+            result = nullptr;
+            break;
+          }
           td_->dialog_invite_link_manager_->on_get_dialog_invite_link_info(result->url_, std::move(url->chat_invite_),
                                                                            Promise<Unit>());
           auto info_object = td_->dialog_invite_link_manager_->get_chat_invite_link_info_object(result->url_);
