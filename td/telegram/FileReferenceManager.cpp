@@ -515,7 +515,8 @@ void FileReferenceManager::send_query(Destination dest, FileSourceId file_source
 
   auto index = static_cast<size_t>(file_source_id.get()) - 1;
   CHECK(index < file_sources_.size());
-  file_sources_[index].visit(overloaded(
+  auto file_source = file_sources_[index];
+  file_source.visit(overloaded(
       [&](const FileSourceMessage &source) {
         td_->messages_manager_->get_message_from_server(source.message_full_id, std::move(promise), "FileSourceMessage",
                                                         nullptr);
@@ -733,7 +734,8 @@ td_api::object_ptr<td_api::message> FileReferenceManager::get_message_object(Fil
   auto index = static_cast<size_t>(file_source_id.get()) - 1;
   CHECK(index < file_sources_.size());
   td_api::object_ptr<td_api::message> result;
-  file_sources_[index].visit(overloaded(
+  auto file_source = file_sources_[index];
+  file_source.visit(overloaded(
       [&](const FileSourceMessage &source) {
         result = td_->messages_manager_->get_message_object(source.message_full_id, "FileReferenceManager");
       },
