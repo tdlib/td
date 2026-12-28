@@ -11717,6 +11717,7 @@ std::pair<DialogId, unique_ptr<MessagesManager::Message>> MessagesManager::creat
     if (!ttl.is_valid() || message_id.is_scheduled()) {
       LOG(ERROR) << "Wrong " << ttl << " received in " << message_id << " in " << dialog_id;
       ttl = {};
+      is_content_secret = false;
     } else {
       ttl.ensure_bigger(get_message_content_duration(message_info.content.get(), td));
     }
@@ -32663,6 +32664,7 @@ bool MessagesManager::update_message(Dialog *d, Message *old_message, unique_ptr
     if (message_id.is_yet_unsent() || replace_legacy) {
       LOG(INFO) << "Change message self-destruct time from " << old_message->ttl << " to " << new_message->ttl;
       old_message->ttl = new_message->ttl;
+      old_message->is_content_secret = new_message->is_content_secret;
     } else {
       LOG(INFO) << "Ignore message self-destruct time change from " << old_message->ttl << " to " << new_message->ttl;
     }
