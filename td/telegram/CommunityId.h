@@ -29,7 +29,7 @@ class CommunityId {
   CommunityId(T community_id) = delete;
 
   bool is_valid() const {
-    return id > 0;
+    return ChannelId(id).is_valid();
   }
 
   int64 get() const {
