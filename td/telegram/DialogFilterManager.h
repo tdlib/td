@@ -182,6 +182,8 @@ class DialogFilterManager final : public Actor {
 
   void on_delete_dialog_filter(DialogFilterId dialog_filter_id, Status result);
 
+  void rollback_dialog_filter_deletion(DialogFilterId dialog_filter_id);
+
   void on_get_leave_dialog_filter_suggestions(DialogFilterId dialog_filter_id,
                                               vector<telegram_api::object_ptr<telegram_api::Peer>> peers,
                                               Promise<td_api::object_ptr<td_api::chats>> &&promise);

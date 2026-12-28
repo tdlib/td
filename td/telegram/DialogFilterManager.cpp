@@ -39,6 +39,7 @@
 #include "td/utils/Random.h"
 #include "td/utils/tl_helpers.h"
 
+#include <algorithm>
 #include <unordered_set>
 
 namespace td {
@@ -1774,7 +1775,16 @@ void DialogFilterManager::on_delete_dialog_filter(DialogFilterId dialog_filter_i
   }
   CHECK(!td_->auth_manager_->is_bot());
   if (result.is_error()) {
-    // TODO rollback dialog_filters_ changes if error isn't 429
+    if (result.code() != 429) {
+      auto server_dialog_filter = get_server_dialog_filter(dialog_filter_id);
+      if (server_dialog_filter != nullptr && server_dialog_filter->is_empty(true)) {
+        // the folder must be deleted anyway, so try again later
+        are_dialog_filters_being_synchronized_ = false;
+        schedule_dialog_filters_reload(Random::fast(60, 5 * 60));
+        return;
+      }
+      rollback_dialog_filter_deletion(dialog_filter_id);
+    }
   } else {
     for (auto it = server_dialog_filters_.begin(); it != server_dialog_filters_.end(); ++it) {
       if ((*it)->get_dialog_filter_id() == dialog_filter_id) {
@@ -1787,6 +1797,44 @@ void DialogFilterManager::on_delete_dialog_filter(DialogFilterId dialog_filter_i
 
   are_dialog_filters_being_synchronized_ = false;
   synchronize_dialog_filters();
+}
+
+void DialogFilterManager::rollback_dialog_filter_deletion(DialogFilterId dialog_filter_id) {
+  if (get_dialog_filter(dialog_filter_id) != nullptr) {
+    // the folder wasn't deleted locally
+    return;
+  }
+
+  auto server_dialog_filter = get_server_dialog_filter(dialog_filter_id);
+  if (server_dialog_filter == nullptr) {
+    return;
+  }
+
+  LOG(INFO) << "Rollback deletion of " << dialog_filter_id;
+  // return the folder to the place after the previous server folder
+  auto dialog_filter_ids = DialogFilter::get_dialog_filter_ids(dialog_filters_, -1);
+  int32 position = 0;
+  int32 server_position = 0;
+  for (const auto &dialog_filter : server_dialog_filters_) {
+    if (dialog_filter->get_dialog_filter_id() == dialog_filter_id) {
+      break;
+    }
+    server_position++;
+    auto it = std::find(dialog_filter_ids.begin(), dialog_filter_ids.end(), dialog_filter->get_dialog_filter_id());
+    if (it != dialog_filter_ids.end()) {
+      position = static_cast<int32>(it - dialog_filter_ids.begin()) + 1;
+    }
+  }
+  dialog_filter_ids.insert(dialog_filter_ids.begin() + position, dialog_filter_id);
+
+  add_dialog_filter(make_unique<DialogFilter>(*server_dialog_filter), false, "rollback_dialog_filter_deletion");
+  DialogFilter::set_dialog_filters_order(dialog_filters_, std::move(dialog_filter_ids));
+  if (main_dialog_list_position_ > position ||
+      (main_dialog_list_position_ == position && server_main_dialog_list_position_ > server_position)) {
+    main_dialog_list_position_++;
+  }
+  save_dialog_filters();
+  send_update_chat_folders();
 }
 
 void DialogFilterManager::get_leave_dialog_filter_suggestions(DialogFilterId dialog_filter_id,
