@@ -11719,7 +11719,8 @@ std::pair<DialogId, unique_ptr<MessagesManager::Message>> MessagesManager::creat
   }
 
   int32 ttl_period = message_info.ttl_period;
-  if (ttl_period < 0 || (message_id.is_scheduled() && ttl_period != 0)) {
+  if (ttl_period < 0 || ttl_period > std::numeric_limits<int32>::max() - date ||
+      (message_id.is_scheduled() && ttl_period != 0)) {
     LOG(ERROR) << "Wrong auto-delete time " << ttl_period << " received in " << message_id << " in " << dialog_id;
     ttl_period = 0;
   }
@@ -28009,7 +28010,7 @@ MessageFullId MessagesManager::on_send_message_success(int64 random_id, MessageI
     CHECK(d->last_message_id != old_message_id);
   }
 
-  if (ttl_period < 0) {
+  if (ttl_period < 0 || ttl_period > std::numeric_limits<int32>::max() - sent_message->date) {
     LOG(ERROR) << "Receive " << new_message_id << " in " << dialog_id << " with wrong auto-delete time " << ttl_period
                << " from " << source;
     ttl_period = 0;
