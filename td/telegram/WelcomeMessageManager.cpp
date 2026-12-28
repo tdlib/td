@@ -404,6 +404,9 @@ void WelcomeMessageManager::save_welcome_messages(DialogId dialog_id) {
 
 void WelcomeMessageManager::on_external_update_message_content(EphemeralMessageFullId message_full_id,
                                                                const char *source, bool expect_no_message) const {
+  if (G()->close_flag()) {
+    return;
+  }
   auto dialog_id = message_full_id.get_dialog_id();
   auto ephemeral_message_id = message_full_id.get_ephemeral_message_id();
   const auto *m = get_welcome_message(dialog_id, ephemeral_message_id);

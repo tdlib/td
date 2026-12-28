@@ -1521,6 +1521,9 @@ void QuickReplyManager::update_quick_reply_message(unique_ptr<QuickReplyMessage>
 
 void QuickReplyManager::on_external_update_message_content(QuickReplyMessageFullId message_full_id, const char *source,
                                                            bool expect_no_message) {
+  if (G()->close_flag()) {
+    return;
+  }
   const auto *s = get_shortcut(message_full_id.get_quick_reply_shortcut_id());
   auto message_id = message_full_id.get_message_id();
   const auto *m = get_message(s, message_id);
