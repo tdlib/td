@@ -30486,6 +30486,11 @@ void MessagesManager::set_dialog_available_reactions(
 
   ChatReactions available_reactions(std::move(available_reactions_ptr),
                                     !td_->dialog_manager_->is_broadcast_channel(dialog_id));
+  for (const auto &reaction_type : available_reactions.reaction_types_) {
+    if (reaction_type.is_empty()) {
+      return promise.set_error(400, "Invalid reactions specified");
+    }
+  }
   auto active_reactions = get_active_reactions(available_reactions);
   if (active_reactions.reaction_types_.size() != available_reactions.reaction_types_.size()) {
     return promise.set_error(400, "Invalid reactions specified");
