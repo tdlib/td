@@ -3143,6 +3143,10 @@ unique_ptr<LinkManager::InternalLink> LinkManager::parse_t_me_link_query(Slice q
   } else if (path.size() == 2u && path[0] == "botinvite" && is_valid_username(path[1])) {
     // /botinvite/<bot_username>
     return td::make_unique<InternalLinkBotInvite>(string(path[1]));
+  } else if (path.size() == 1u && path[0] == "oauth" && has_arg("startapp")) {
+    // /oauth?startapp=<token>
+    is_first_arg = false;
+    return td::make_unique<InternalLinkOauth>(PSTRING() << "tg://resolve?domain=oauth" << copy_arg("startapp"));
   } else if (is_valid_username(path[0]) && path[0] != "i") {
     if (path.size() >= 2 && to_integer<int64>(path[1]) > 0) {
       // /<username>/12345?single&thread=<thread_id>&comment=<message_id>&t=<media_timestamp>
