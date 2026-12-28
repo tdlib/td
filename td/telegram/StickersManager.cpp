@@ -8789,6 +8789,10 @@ vector<FileId> StickersManager::get_attached_sticker_file_ids(const vector<int32
 
     auto file_view = td_->file_manager_->get_file_view(file_id);
     CHECK(!file_view.empty());
+    if (file_view.is_encrypted()) {
+      // the sticker was copied to a secret chat
+      continue;
+    }
     const auto *full_remote_location = file_view.get_full_remote_location();
     CHECK(full_remote_location != nullptr);
     if (full_remote_location->is_web()) {
