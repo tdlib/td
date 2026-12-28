@@ -643,6 +643,9 @@ void WelcomeMessageManager::load_welcome_messages(DialogId dialog_id, Promise<Un
 }
 
 void WelcomeMessageManager::on_load_welcome_messages_from_database(DialogId dialog_id, string value) {
+  if (G()->close_flag()) {
+    return;
+  }
   auto query_it = load_welcome_messages_from_database_queries_.find(dialog_id);
   CHECK(query_it != load_welcome_messages_from_database_queries_.end());
   auto promises = std::move(query_it->second);

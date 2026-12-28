@@ -6360,6 +6360,9 @@ void StickersManager::load_custom_emoji_sticker_from_database(CustomEmojiId cust
 }
 
 void StickersManager::on_load_custom_emoji_from_database(CustomEmojiId custom_emoji_id, string value) {
+  if (G()->close_flag()) {
+    return;
+  }
   auto it = custom_emoji_load_queries_.find(custom_emoji_id);
   CHECK(it != custom_emoji_load_queries_.end());
   CHECK(!it->second.empty());
