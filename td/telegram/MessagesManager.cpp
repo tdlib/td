@@ -11696,6 +11696,7 @@ std::pair<DialogId, unique_ptr<MessagesManager::Message>> MessagesManager::creat
     LOG(INFO) << "Replace emoji sticker with an empty message";
     message_info.content =
         create_text_message_content("Invalid sticker", {}, WebPageId(), false, false, false, string());
+    message_info.ttl = {};
     message_info.invert_media = false;
     content_type = message_info.content->get_type();
   }
@@ -33092,6 +33093,17 @@ bool MessagesManager::update_message_content(DialogId dialog_id, Message *old_me
       td_->message_query_manager_->delete_cached_full_rich_message({dialog_id, old_message->message_id});
     }
     old_content = std::move(new_content);
+    if (!update_edited_content && !old_message->ttl.is_empty() && dialog_id.get_type() != DialogType::SecretChat &&
+        !can_message_content_have_self_destruct_time(old_content->get_type())) {
+      LOG(ERROR) << "Receive " << old_content->get_type() << " as content of self-destructing "
+                 << old_message->message_id << " in " << dialog_id;
+      if (is_message_in_dialog) {
+        ttl_unregister_message(dialog_id, old_message, "update_message_content");
+      }
+      old_message->ttl = {};
+      old_message->ttl_expires_at = 0;
+      old_message->is_content_secret = false;
+    }
     old_message->last_edit_pts = 0;
     if (!need_update && !update_edited_content) {
       LOG(INFO) << "Content of " << old_message->message_id << " in " << dialog_id << " has changed";

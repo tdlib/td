@@ -427,6 +427,23 @@ bool can_message_content_have_fact_check(MessageContentType content_type) {
   }
 }
 
+bool can_message_content_have_self_destruct_time(MessageContentType content_type) {
+  switch (content_type) {
+    case MessageContentType::Animation:
+    case MessageContentType::Audio:
+    case MessageContentType::Document:
+    case MessageContentType::Photo:
+    case MessageContentType::Sticker:
+    case MessageContentType::Unsupported:
+    case MessageContentType::Video:
+    case MessageContentType::VideoNote:
+    case MessageContentType::VoiceNote:
+      return true;
+    default:
+      return is_expired_message_content(content_type);
+  }
+}
+
 bool can_be_secret_message_content(MessageContentType content_type) {
   switch (content_type) {
     case MessageContentType::Animation:
