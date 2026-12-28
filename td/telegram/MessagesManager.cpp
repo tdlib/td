@@ -13275,7 +13275,7 @@ void MessagesManager::register_dialog_ephemeral_message(Dialog *d, EphemeralMess
           .emplace(ephemeral_message_id, EphemeralMessageInfo{message_id, d->max_ephemeral_message_num})
           .second) {
     d->max_ephemeral_message_num++;
-    if (d->ephemeral_message_ids.size() > MAX_DIALOG_EPHEMERAL_MESSAGES) {
+    if (d->ephemeral_message_ids.size() > MAX_DIALOG_EPHEMERAL_MESSAGES && !G()->close_flag()) {
       auto max_monotonic_id = d->max_ephemeral_message_num;
       MessageId oldest_message_id;
       for (const auto &it : d->ephemeral_message_ids) {
@@ -13684,7 +13684,7 @@ unique_ptr<MessagesManager::Message> MessagesManager::do_delete_message(Dialog *
 
   d->being_deleted_message_id = MessageId();
 
-  if (need_get_history) {
+  if (need_get_history && !G()->close_flag()) {
     send_closure_later(actor_id(this), &MessagesManager::load_last_dialog_message_later, d->dialog_id, false);
   }
 
@@ -21418,8 +21418,10 @@ void MessagesManager::cancel_send_message_query(DialogId dialog_id, Message *m) 
   }
 
   if (m->media_album_id != 0) {
-    send_closure_later(actor_id(this), &MessagesManager::on_upload_message_media_finished, m->media_album_id, dialog_id,
-                       m->message_id, -1, 0, Status::OK());
+    if (!G()->close_flag()) {
+      send_closure_later(actor_id(this), &MessagesManager::on_upload_message_media_finished, m->media_album_id,
+                         dialog_id, m->message_id, -1, 0, Status::OK());
+    }
   } else if (can_message_content_have_multiple_files(m->content->get_type())) {
     LOG(INFO) << "Remove group send from " << MessageFullId{dialog_id, m->message_id};
     pending_internal_media_sends_.erase(dialog_id, m->message_id);
@@ -21435,7 +21437,7 @@ void MessagesManager::cancel_send_message_query(DialogId dialog_id, Message *m) 
         if (queue.erase(m->message_id) != 0) {
           if (queue.empty()) {
             yet_unsent_media_queues_.erase(queue_it);
-          } else {
+          } else if (!G()->close_flag()) {
             // send later, because delete_all_dialog_messages can be called right now
             send_closure_later(actor_id(this), &MessagesManager::on_yet_unsent_media_queue_updated, dialog_id);
           }
@@ -31197,7 +31199,9 @@ void MessagesManager::add_message_to_dialog_message_list(const Message *m, Dialo
     send_update_chat_last_message(d, source);
     *need_update_dialog_pos = false;
 
-    send_closure_later(actor_id(this), &MessagesManager::load_last_dialog_message_later, dialog_id, true);
+    if (!G()->close_flag()) {
+      send_closure_later(actor_id(this), &MessagesManager::load_last_dialog_message_later, dialog_id, true);
+    }
   }
 
   d->ordered_messages.insert(message_id, from_update, old_last_message_id, source);
@@ -32287,8 +32291,10 @@ void MessagesManager::delete_message_from_database(Dialog *d, MessageId message_
         bool have_old_message = get_message(d, old_message_id) != nullptr;
         LOG(WARNING) << "Sent " << MessageFullId{d->dialog_id, message_id}
                      << " was deleted before it was received. Have old " << old_message_id << " = " << have_old_message;
-        send_closure_later(actor_id(this), &MessagesManager::delete_messages, d->dialog_id,
-                           vector<MessageId>{old_message_id}, false, Promise<Unit>());
+        if (!G()->close_flag()) {
+          send_closure_later(actor_id(this), &MessagesManager::delete_messages, d->dialog_id,
+                             vector<MessageId>{old_message_id}, false, Promise<Unit>());
+        }
         auto erased_count = update_message_ids_.erase(d->dialog_id, message_id);
         CHECK(erased_count > 0);
       }
