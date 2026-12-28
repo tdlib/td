@@ -11440,6 +11440,10 @@ unique_ptr<MessageContent> get_action_message_content(Td *td, tl_object_ptr<tele
     case telegram_api::messageActionPaymentSentMe::ID: {
       auto action = telegram_api::move_object_as<telegram_api::messageActionPaymentSentMe>(action_ptr);
       // ignore replied_message_info
+      if (action->charge_->id_.empty() && action->charge_->provider_charge_id_.empty()) {
+        LOG(ERROR) << "Receive successful payment message without charge identifiers in " << owner_dialog_id;
+        break;
+      }
       if (action->total_amount_ <= 0 || !check_currency_amount(action->total_amount_)) {
         LOG(ERROR) << "Receive invalid total amount " << action->total_amount_;
         action->total_amount_ = 0;
