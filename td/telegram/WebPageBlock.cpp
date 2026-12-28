@@ -4279,11 +4279,12 @@ unique_ptr<WebPageBlock> get_web_page_block(Td *td, tl_object_ptr<telegram_api::
         if (td->chat_manager_->have_channel_force(channel_id, "pageBlockChannel")) {
           td->chat_manager_->on_get_chat(std::move(page_block->channel_), "pageBlockChannel");
           LOG(INFO) << "Receive known min " << channel_id;
-          return td::make_unique<WebPageBlockChatLink>(td->chat_manager_->get_channel_title(channel_id),
-                                                       *td->chat_manager_->get_channel_dialog_photo(channel_id),
-                                                       td->chat_manager_->get_channel_first_username(channel_id).str(),
-                                                       td->chat_manager_->get_channel_accent_color_id(channel_id),
-                                                       channel_id);
+          // the photo can be unknown for a direct messages chat of an unknown channel
+          const auto *dialog_photo = td->chat_manager_->get_channel_dialog_photo(channel_id);
+          return td::make_unique<WebPageBlockChatLink>(
+              td->chat_manager_->get_channel_title(channel_id), dialog_photo == nullptr ? DialogPhoto() : *dialog_photo,
+              td->chat_manager_->get_channel_first_username(channel_id).str(),
+              td->chat_manager_->get_channel_accent_color_id(channel_id), channel_id);
         } else {
           PeerColor peer_color(channel->color_);
           return td::make_unique<WebPageBlockChatLink>(
