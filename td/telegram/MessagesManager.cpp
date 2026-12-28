@@ -6279,8 +6279,8 @@ void MessagesManager::hide_dialog_message_reactions(Dialog *d) {
   CHECK(!td_->auth_manager_->is_bot());
   auto dialog_type = d->dialog_id.get_type();
   CHECK(dialog_type == DialogType::Chat || dialog_type == DialogType::Channel);
-  auto message_ids =
-      find_dialog_messages(d, [](const Message *m) { return m->reactions != nullptr && !m->reactions->are_empty(); });
+  auto message_ids = find_dialog_messages(
+      d, false, [](const Message *m) { return m->reactions != nullptr && !m->reactions->are_empty(); });
   for (auto message_id : message_ids) {
     Message *m = get_message(d, message_id);
     CHECK(m != nullptr);
@@ -8707,7 +8707,7 @@ void MessagesManager::delete_dialog_history(DialogId dialog_id, bool remove_from
                                                                revoke, 0, std::move(promise));
 }
 
-vector<MessageId> MessagesManager::find_dialog_messages(const Dialog *d,
+vector<MessageId> MessagesManager::find_dialog_messages(const Dialog *d, bool return_last_message_at_the_end,
                                                         const std::function<bool(const Message *)> &condition) {
   vector<MessageId> message_ids;
   d->messages.foreach([&](const MessageId &message_id, const unique_ptr<Message> &message) {
@@ -8716,6 +8716,9 @@ vector<MessageId> MessagesManager::find_dialog_messages(const Dialog *d,
       message_ids.push_back(message_id);
     }
   });
+  if (return_last_message_at_the_end && !message_ids.empty()) {
+    std::swap(*std::max_element(message_ids.begin(), message_ids.end()), message_ids.back());
+  }
   return message_ids;
 }
 
@@ -8760,7 +8763,7 @@ void MessagesManager::delete_local_dialog_messages_by_sender(DialogId dialog_id,
   CHECK(dialog_id.get_type() == DialogType::Channel);
   auto channel_id = dialog_id.get_channel_id();
   vector<MessageId> message_ids = find_dialog_messages(
-      d,
+      d, true,
       [sender_dialog_id, channel_status = td_->chat_manager_->get_channel_permissions(channel_id)](const Message *m) {
         return sender_dialog_id == get_message_sender(m) && can_delete_channel_message(false, channel_status, m, false);
       });
@@ -9056,7 +9059,7 @@ void MessagesManager::read_all_dialog_mentions(DialogId dialog_id, ForumTopicId 
     on_dialog_updated(dialog_id, "read_all_dialog_mentions");
   }
 
-  auto message_ids = find_dialog_messages(d, [](const Message *m) { return m->contains_unread_mention; });
+  auto message_ids = find_dialog_messages(d, false, [](const Message *m) { return m->contains_unread_mention; });
 
   LOG(INFO) << "Found " << message_ids.size() << " messages with unread mentions in memory";
   bool is_update_sent = false;
@@ -9097,7 +9100,7 @@ void MessagesManager::read_all_local_dialog_reactions(DialogId dialog_id, ForumT
     return;
   }
   auto message_ids =
-      find_dialog_messages(d, [this, dialog_id, forum_topic_id, saved_messages_topic_id](const Message *m) {
+      find_dialog_messages(d, false, [this, dialog_id, forum_topic_id, saved_messages_topic_id](const Message *m) {
         return has_unread_message_reactions(dialog_id, m) &&
                (!forum_topic_id.is_valid() || get_message_forum_topic_id(dialog_id, m) == forum_topic_id) &&
                (!saved_messages_topic_id.is_valid() || m->saved_messages_topic_id == saved_messages_topic_id);
@@ -9167,7 +9170,7 @@ void MessagesManager::delete_local_reactions_by_sender(DialogId dialog_id, Dialo
     return;
   }
   auto message_ids =
-      find_dialog_messages(d, [&](const Message *m) { return can_delete_message_reactions(dialog_id, m); });
+      find_dialog_messages(d, false, [&](const Message *m) { return can_delete_message_reactions(dialog_id, m); });
 
   LOG(INFO) << "Found " << message_ids.size() << " messages with reactions in memory";
   for (auto message_id : message_ids) {
@@ -9224,7 +9227,7 @@ void MessagesManager::read_all_local_dialog_poll_votes(DialogId dialog_id, Forum
     return;
   }
 
-  auto message_ids = find_dialog_messages(d, [this, dialog_id, forum_topic_id](const Message *m) {
+  auto message_ids = find_dialog_messages(d, false, [this, dialog_id, forum_topic_id](const Message *m) {
     return has_unread_poll_votes(dialog_id, m) &&
            (!forum_topic_id.is_valid() || get_message_forum_topic_id(dialog_id, m) == forum_topic_id);
   });
@@ -12579,7 +12582,7 @@ void MessagesManager::remove_dialog_mention_notifications(Dialog *d) {
 
   VLOG(notifications) << "Remove mention notifications in " << d->dialog_id;
 
-  auto message_ids = find_dialog_messages(d, [](const Message *m) { return m->contains_unread_mention; });
+  auto message_ids = find_dialog_messages(d, false, [](const Message *m) { return m->contains_unread_mention; });
   VLOG(notifications) << "Found unread mentions in " << message_ids;
   FlatHashSet<NotificationId, NotificationIdHash> removed_notification_ids_set;
   for (auto &message_id : message_ids) {
@@ -14617,7 +14620,7 @@ void MessagesManager::block_message_sender_from_replies(MessageId message_id, bo
   }
   vector<MessageId> message_ids;
   if (need_delete_all_messages && sender_dialog_id.is_valid()) {
-    message_ids = find_dialog_messages(d, [sender_dialog_id](const Message *m) {
+    message_ids = find_dialog_messages(d, true, [sender_dialog_id](const Message *m) {
       return !m->is_outgoing && m->forward_info != nullptr &&
              m->forward_info->get_origin().get_sender() == sender_dialog_id;
     });
@@ -29829,7 +29832,7 @@ void MessagesManager::on_dialog_linked_channel_updated(DialogId dialog_id, Chann
     return;
   }
 
-  auto message_ids = find_dialog_messages(d, [old_linked_channel_id, new_linked_channel_id](const Message *m) {
+  auto message_ids = find_dialog_messages(d, false, [old_linked_channel_id, new_linked_channel_id](const Message *m) {
     return !m->reply_info.is_empty() && m->reply_info.channel_id_.is_valid() &&
            (m->reply_info.channel_id_ == old_linked_channel_id || m->reply_info.channel_id_ == new_linked_channel_id);
   });
@@ -30663,7 +30666,7 @@ void MessagesManager::unpin_all_local_dialog_messages(DialogId dialog_id, ForumT
     return;
   }
   auto message_ids =
-      find_dialog_messages(d, [this, dialog_id, forum_topic_id, saved_messages_topic_id](const Message *m) {
+      find_dialog_messages(d, false, [this, dialog_id, forum_topic_id, saved_messages_topic_id](const Message *m) {
         return m->is_pinned &&
                (!forum_topic_id.is_valid() || get_message_forum_topic_id(dialog_id, m) == forum_topic_id) &&
                (!saved_messages_topic_id.is_valid() || m->saved_messages_topic_id == saved_messages_topic_id);

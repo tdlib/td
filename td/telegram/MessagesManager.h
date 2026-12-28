@@ -2113,7 +2113,8 @@ class MessagesManager final : public Actor {
   void delete_sent_message_on_server(DialogId dialog_id, MessageId message_id, EphemeralMessageId ephemeral_message_id,
                                      UserId receiver_user_id, MessageId old_message_id);
 
-  static vector<MessageId> find_dialog_messages(const Dialog *d, const std::function<bool(const Message *)> &condition);
+  static vector<MessageId> find_dialog_messages(const Dialog *d, bool return_last_message_at_the_end,
+                                                const std::function<bool(const Message *)> &condition);
 
   std::function<int32(MessageId)> get_get_message_date(const Dialog *d) const;
 
