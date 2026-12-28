@@ -33131,11 +33131,11 @@ MessageId MessagesManager::get_message_id_by_random_id(Dialog *d, int64 random_i
       if (r_value.is_ok()) {
         debug_add_message_to_dialog_fail_reason_ = "not called";
         Message *m = on_get_message_from_database(d, r_value.ok(), false, "get_message_id_by_random_id");
-        if (m != nullptr) {
-          LOG_CHECK(m->random_id == random_id)
-              << random_id << " " << m->random_id << " " << d->random_id_to_message_id[random_id] << " "
-              << d->random_id_to_message_id[m->random_id] << " " << m->message_id << " " << source << " "
-              << get_message(d, m->message_id) << " " << m << " " << debug_add_message_to_dialog_fail_reason_;
+        if (m != nullptr && m->random_id != random_id) {
+          // the identifier of the message was reused by another message, because the last binlog events were lost
+          LOG(ERROR) << "Found " << m->message_id << " with random_id " << m->random_id << " instead of " << random_id
+                     << " from " << source;
+        } else if (m != nullptr) {
           LOG_CHECK(d->random_id_to_message_id.count(random_id))
               << source << " " << random_id << " " << m->message_id << " " << m->is_failed_to_send << " "
               << m->is_outgoing << " " << get_message(d, m->message_id) << " " << m << " "
