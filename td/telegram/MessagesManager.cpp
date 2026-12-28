@@ -27998,6 +27998,11 @@ MessageFullId MessagesManager::on_send_message_success(int64 random_id, MessageI
     CHECK(d->last_message_id != old_message_id);
   }
 
+  if (ttl_period < 0) {
+    LOG(ERROR) << "Receive " << new_message_id << " in " << dialog_id << " with wrong auto-delete time " << ttl_period
+               << " from " << source;
+    ttl_period = 0;
+  }
   sent_message->ttl_period = ttl_period;
 
   if (merge_message_content_file_id(td_, sent_message->content.get(), new_file_id)) {
