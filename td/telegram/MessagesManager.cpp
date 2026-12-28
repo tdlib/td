@@ -30274,8 +30274,18 @@ void MessagesManager::edit_dialog_list_for_dialog_filter(unique_ptr<DialogFilter
 
   auto load_list_promises = std::move(old_list.load_list_queries_);
 
+  new_list.unique_id_ = old_list.unique_id_;
+
   old_list = std::move(new_list);
   old_dialog_filter = std::move(new_dialog_filter);
+
+  // the last loaded date can decrease after the change
+  for (auto &it : get_dialogs_tasks_) {
+    auto &task = it.second;
+    if (task.dialog_list_id == dialog_list_id && old_list.list_last_dialog_date_ < task.last_dialog_date) {
+      task.last_dialog_date = old_list.list_last_dialog_date_;
+    }
+  }
 
   disable_get_dialog_filter = false;
 
