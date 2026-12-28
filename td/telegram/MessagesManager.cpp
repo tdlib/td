@@ -4497,7 +4497,8 @@ void MessagesManager::on_update_message_reactions(MessageFullId message_full_id,
                                                   Promise<Unit> &&promise) {
   TRY_STATUS_PROMISE(promise, G()->close_status());
 
-  auto new_reactions = MessageReactions::get_message_reactions(td_, std::move(reactions), td_->auth_manager_->is_bot());
+  auto new_reactions = MessageReactions::get_message_reactions(td_, message_full_id.get_dialog_id(),
+                                                               std::move(reactions), td_->auth_manager_->is_bot());
   if (!have_message_force(message_full_id, "on_update_message_reactions")) {
     auto dialog_id = message_full_id.get_dialog_id();
     if (!td_->dialog_manager_->have_input_peer(dialog_id, false, AccessRights::Read)) {
@@ -11755,7 +11756,7 @@ std::pair<DialogId, unique_ptr<MessagesManager::Message>> MessagesManager::creat
     forward_count = 0;
   }
   MessageReplyInfo reply_info(td, std::move(message_info.reply_info), is_bot);
-  auto reactions = MessageReactions::get_message_reactions(td, std::move(message_info.reactions), is_bot);
+  auto reactions = MessageReactions::get_message_reactions(td, dialog_id, std::move(message_info.reactions), is_bot);
   if (reactions != nullptr) {
     reactions->sort_reactions(td->messages_manager_->active_reaction_pos_);
     reactions->fix_chosen_reaction();

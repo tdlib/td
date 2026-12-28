@@ -174,7 +174,7 @@ struct MessageReactions {
   bool are_empty() const;
 
   static unique_ptr<MessageReactions> get_message_reactions(
-      Td *td, telegram_api::object_ptr<telegram_api::messageReactions> &&reactions, bool is_bot);
+      Td *td, DialogId dialog_id, telegram_api::object_ptr<telegram_api::messageReactions> &&reactions, bool is_bot);
 
   MessageReaction *get_reaction(const ReactionType &reaction_type);
 

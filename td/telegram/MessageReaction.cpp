@@ -521,9 +521,13 @@ bool MessageReactions::are_empty() const {
 }
 
 unique_ptr<MessageReactions> MessageReactions::get_message_reactions(
-    Td *td, telegram_api::object_ptr<telegram_api::messageReactions> &&reactions, bool is_bot) {
+    Td *td, DialogId dialog_id, telegram_api::object_ptr<telegram_api::messageReactions> &&reactions, bool is_bot) {
   if (reactions == nullptr || is_bot) {
     return nullptr;
+  }
+  if (reactions->reactions_as_tags_ && dialog_id != td->dialog_manager_->get_my_dialog_id()) {
+    LOG(ERROR) << "Receive reactions as tags in " << dialog_id;
+    reactions->reactions_as_tags_ = false;
   }
 
   auto result = make_unique<MessageReactions>();
