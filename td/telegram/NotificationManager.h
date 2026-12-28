@@ -248,7 +248,7 @@ class NotificationManager final : public Actor {
   void load_notifications_from_database(const NotificationGroupKey &group_key, NotificationGroup &group,
                                         size_t desired_size);
 
-  void on_get_notifications_from_database(NotificationGroupId group_id, size_t limit,
+  void on_get_notifications_from_database(uint32 generation, NotificationGroupId group_id, size_t limit,
                                           Result<vector<Notification>> r_notifications);
 
   void add_notifications_to_group_begin(NotificationGroups::iterator group_it, vector<Notification> notifications);
@@ -381,6 +381,7 @@ class NotificationManager final : public Actor {
   FlatHashSet<int32> running_get_chat_difference_;
 
   NotificationGroups groups_;
+  uint32 groups_generation_ = 0;  // increased when all groups are deleted
   FlatHashMap<NotificationGroupId, NotificationGroupKey, NotificationGroupIdHash> group_keys_;
 
   FlatHashMap<int32, vector<td_api::object_ptr<td_api::Update>>> pending_updates_;

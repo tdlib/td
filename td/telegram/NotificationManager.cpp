@@ -579,10 +579,11 @@ void NotificationManager::load_notifications_from_database(const NotificationGro
   auto first_notification_id = get_first_notification_id(group);
   auto from_notification_id = first_notification_id.is_valid() ? first_notification_id : NotificationId::max();
   auto first_object_id = get_first_object_id(group);
-  auto promise = PromiseCreator::lambda(
-      [actor_id = actor_id(this), group_id = group_key.group_id, limit](Result<vector<Notification>> r_notifications) {
-        send_closure_later(actor_id, &NotificationManager::on_get_notifications_from_database, group_id, limit,
-                           std::move(r_notifications));
+  auto promise =
+      PromiseCreator::lambda([actor_id = actor_id(this), generation = groups_generation_, group_id = group_key.group_id,
+                              limit](Result<vector<Notification>> r_notifications) {
+        send_closure_later(actor_id, &NotificationManager::on_get_notifications_from_database, generation, group_id,
+                           limit, std::move(r_notifications));
       });
 
   switch (group.type) {
@@ -602,8 +603,14 @@ void NotificationManager::load_notifications_from_database(const NotificationGro
   }
 }
 
-void NotificationManager::on_get_notifications_from_database(NotificationGroupId group_id, size_t limit,
+void NotificationManager::on_get_notifications_from_database(uint32 generation, NotificationGroupId group_id,
+                                                             size_t limit,
                                                              Result<vector<Notification>> r_notifications) {
+  if (generation != groups_generation_) {
+    // all groups were deleted after the request was sent
+    return;
+  }
+
   auto group_it = get_group(group_id);
   CHECK(group_it != groups_.end());
   auto &group = group_it->second;
@@ -2519,6 +2526,7 @@ void NotificationManager::on_notification_group_count_max_changed(bool send_upda
       last_loaded_notification_group_key_.last_notification_date = std::numeric_limits<int32>::max();
       CHECK(pending_updates_.empty());
       groups_.clear();
+      groups_generation_++;
       group_keys_.clear();
       active_call_notifications_.clear();
       for (auto &it : dialog_id_to_call_notification_group_id_) {
