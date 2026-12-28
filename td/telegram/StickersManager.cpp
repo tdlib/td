@@ -4035,6 +4035,10 @@ void StickersManager::on_get_installed_sticker_sets(StickerType sticker_type,
       LOG_IF(ERROR, sticker_set->is_archived_) << "Receive archived sticker set in getAllStickers";
       LOG_IF(ERROR, sticker_set->sticker_type_ != sticker_type)
           << "Receive sticker set of a wrong type in getAllStickers";
+      if (!sticker_set->is_installed_ || sticker_set->is_archived_) {
+        // the sticker set has already been uninstalled or archived by on_get_sticker_set
+        uninstalled_sticker_sets.erase(set_id);
+      }
     }
     update_sticker_set(sticker_set, "on_get_installed_sticker_sets");
 
