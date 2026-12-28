@@ -22,12 +22,6 @@ BusinessIntro::BusinessIntro(Td *td, telegram_api::object_ptr<telegram_api::busi
   if (intro == nullptr) {
     return;
   }
-  if (!clean_input_string(intro->title_)) {
-    intro->title_.clear();
-  }
-  if (!clean_input_string(intro->description_)) {
-    intro->description_.clear();
-  }
   title_ = std::move(intro->title_);
   description_ = std::move(intro->description_);
   sticker_file_id_ = td->stickers_manager_
@@ -35,15 +29,26 @@ BusinessIntro::BusinessIntro(Td *td, telegram_api::object_ptr<telegram_api::busi
                          .second;
 }
 
-BusinessIntro::BusinessIntro(Td *td, td_api::object_ptr<td_api::inputBusinessStartPage> intro) {
+Result<BusinessIntro> BusinessIntro::get_business_intro(Td *td,
+                                                        td_api::object_ptr<td_api::inputBusinessStartPage> intro) {
+  BusinessIntro result;
   if (intro == nullptr) {
-    return;
+    return std::move(result);
   }
-  title_ = std::move(intro->title_);
-  description_ = std::move(intro->message_);
-  auto r_file_id = td->file_manager_->get_input_file_id(FileType::Sticker, intro->sticker_, DialogId(), true, false);
-  auto file_id = r_file_id.is_ok() ? r_file_id.move_as_ok() : FileId();
+  if (!clean_input_string(intro->title_)) {
+    intro->title_.clear();
+  }
+  if (!clean_input_string(intro->message_)) {
+    intro->message_.clear();
+  }
+  result.title_ = std::move(intro->title_);
+  result.description_ = std::move(intro->message_);
+  TRY_RESULT(file_id,
+             td->file_manager_->get_input_file_id(FileType::Sticker, intro->sticker_, DialogId(), true, false));
   if (file_id.is_valid()) {
+    if (!td->stickers_manager_->have_sticker(file_id)) {
+      return Status::Error(400, "Sticker not found");
+    }
     auto file_view = td->file_manager_->get_file_view(file_id);
     const auto *main_remote_location = file_view.get_main_remote_location();
     if (main_remote_location == nullptr || !main_remote_location->is_document() || main_remote_location->is_web() ||
@@ -51,7 +56,8 @@ BusinessIntro::BusinessIntro(Td *td, td_api::object_ptr<td_api::inputBusinessSta
       file_id = FileId();
     }
   }
-  sticker_file_id_ = file_id;
+  result.sticker_file_id_ = file_id;
+  return std::move(result);
 }
 
 td_api::object_ptr<td_api::businessStartPage> BusinessIntro::get_business_start_page_object(Td *td) const {

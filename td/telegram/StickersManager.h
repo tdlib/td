@@ -77,6 +77,8 @@ class StickersManager final : public Actor {
 
   bool is_premium_custom_emoji(CustomEmojiId custom_emoji_id, bool default_result) const;
 
+  bool have_sticker(FileId file_id) const;
+
   bool have_sticker(StickerSetId sticker_set_id, int64 sticker_id);
 
   bool have_custom_emoji(CustomEmojiId custom_emoji_id);

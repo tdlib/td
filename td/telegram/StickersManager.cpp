@@ -2058,6 +2058,10 @@ bool StickersManager::is_premium_custom_emoji(CustomEmojiId custom_emoji_id, boo
   return s->is_premium_;
 }
 
+bool StickersManager::have_sticker(FileId file_id) const {
+  return get_sticker(file_id) != nullptr;
+}
+
 bool StickersManager::have_sticker(StickerSetId sticker_set_id, int64 sticker_id) {
   auto sticker_set = get_sticker_set(sticker_set_id);
   if (sticker_set == nullptr) {

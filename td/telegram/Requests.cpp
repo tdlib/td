@@ -7576,12 +7576,9 @@ void Requests::on_request(uint64 id, td_api::setBusinessAwayMessageSettings &req
 
 void Requests::on_request(uint64 id, td_api::setBusinessStartPage &request) {
   CHECK_IS_USER();
-  if (request.start_page_ != nullptr) {
-    CLEAN_INPUT_STRING(request.start_page_->title_);
-    CLEAN_INPUT_STRING(request.start_page_->message_);
-  }
   CREATE_OK_REQUEST_PROMISE();
-  td_->business_manager_->set_business_intro(BusinessIntro(td_, std::move(request.start_page_)), std::move(promise));
+  TRY_RESULT_PROMISE(promise, business_intro, BusinessIntro::get_business_intro(td_, std::move(request.start_page_)));
+  td_->business_manager_->set_business_intro(std::move(business_intro), std::move(promise));
 }
 
 void Requests::on_request(uint64 id, const td_api::setProfilePhoto &request) {
