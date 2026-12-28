@@ -2148,7 +2148,9 @@ void UpdatesManager::on_get_difference(tl_object_ptr<telegram_api::updates_Diffe
     }
     case telegram_api::updates_differenceSlice::ID: {
       auto difference = move_tl_object_as<telegram_api::updates_differenceSlice>(difference_ptr);
-      bool is_pts_changed = have_update_pts_changed(difference->other_updates_);
+      // updatePtsChanged is ignored if PTS is already 1
+      bool is_pts_changed = have_update_pts_changed(difference->other_updates_) &&
+                            (get_pts() != 1 || td_->option_manager_->get_option_integer("session_count") <= 1);
       if (difference->intermediate_state_->pts_ >= get_pts() && get_pts() != std::numeric_limits<int32>::max() &&
           difference->intermediate_state_->date_ >= date_ && difference->intermediate_state_->qts_ == get_qts() &&
           !is_pts_changed) {
