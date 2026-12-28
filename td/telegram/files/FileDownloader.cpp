@@ -515,8 +515,10 @@ void FileDownloader::start_up() {
     auto result_fd = FileFd::open(path_, FileFd::Write | FileFd::Read);
     // TODO: check timestamps..
     if (result_fd.is_ok()) {
+      auto known_parts = Bitmask(Bitmask::Decode{}, partial.ready_bitmask_).as_vector();
       if ((!encryption_key_.is_secret() || partial.iv_.size() == 32) && partial.part_size_ >= 0 &&
-          partial.part_size_ <= (1 << 20) && (partial.part_size_ & (partial.part_size_ - 1)) == 0) {
+          partial.part_size_ <= (1 << 20) && (partial.part_size_ & (partial.part_size_ - 1)) == 0 &&
+          (size_ == 0 || known_parts.empty() || known_parts.back() * partial.part_size_ < size_)) {
         bitmask = Bitmask(Bitmask::Decode{}, partial.ready_bitmask_);
         if (encryption_key_.is_secret()) {
           encryption_key_.mutable_iv() = as<UInt256>(partial.iv_.data());
@@ -525,7 +527,14 @@ void FileDownloader::start_up() {
         fd_ = result_fd.move_as_ok();
         part_size = static_cast<int32>(partial.part_size_);
       } else {
-        LOG(ERROR) << "Have invalid " << partial;
+        LOG(ERROR) << "Have invalid " << partial << " for a file of size " << size_;
+        // the partially downloaded file can be bigger than the file, so it must not be reused
+        result_fd.ok_ref().close();
+        if (begins_with(path_, get_files_temp_dir(FileType::SecureDecrypted)) ||
+            begins_with(path_, get_files_temp_dir(FileType::Video))) {
+          unlink(path_).ignore();
+        }
+        path_.clear();
       }
     }
   }
