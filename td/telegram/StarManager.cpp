@@ -944,6 +944,7 @@ class GetTonTransactionsQuery final : public Td::ResultHandler {
                       user_id_object, gift.get_upgraded_gift_object(td_));
                 } else if (transaction->starref_commission_permille_ > 0 &&
                            transaction->starref_commission_permille_ < 1000 &&
+                           transaction->starref_amount_ != nullptr &&
                            transaction->starref_amount_->get_id() == telegram_api::starsTonAmount::ID) {
                   SCOPE_EXIT {
                     transaction->starref_peer_ = nullptr;  // ignore
