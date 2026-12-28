@@ -2866,6 +2866,14 @@ void GroupCallManager::reload_group_call(InputGroupCallId input_group_call_id,
   }
 }
 
+int32 GroupCallManager::get_participants_version(InputGroupCallId input_group_call_id, int32 version) {
+  if (version > 0) {
+    return version;
+  }
+  LOG(ERROR) << "Receive participants with version " << version << " in " << input_group_call_id;
+  return 1;  // must be bigger than version of fake participants
+}
+
 void GroupCallManager::finish_get_group_call(InputGroupCallId input_group_call_id,
                                              Result<tl_object_ptr<telegram_api::phone_groupCall>> &&result) {
   G()->ignore_result_if_closing(result);
@@ -2898,9 +2906,10 @@ void GroupCallManager::finish_get_group_call(InputGroupCallId input_group_call_i
   }
 
   auto call = result.move_as_ok();
-  int32 version = 0;
+  int32 version = 1;
   if (call->call_->get_id() == telegram_api::groupCall::ID) {
-    version = static_cast<const telegram_api::groupCall *>(call->call_.get())->version_;
+    version = get_participants_version(input_group_call_id,
+                                       static_cast<const telegram_api::groupCall *>(call->call_.get())->version_);
   }
   process_group_call_participants(input_group_call_id, std::move(call->participants_), version, string(), true, false);
   auto *group_call = get_group_call(input_group_call_id);
@@ -3114,6 +3123,8 @@ void GroupCallManager::on_get_group_call_participants(
     return;
   }
 
+  participants->version_ = get_participants_version(input_group_call_id, participants->version_);
+
   bool is_sync = is_load && offset.empty();
   if (is_sync) {
     auto *group_call = get_group_call(input_group_call_id);
@@ -3253,6 +3264,7 @@ void GroupCallManager::on_update_group_call_participants(
   if (G()->close_flag()) {
     return;
   }
+  version = get_participants_version(input_group_call_id, version);
 
   if (!need_group_call_participants(input_group_call_id)) {
     int32 diff = 0;

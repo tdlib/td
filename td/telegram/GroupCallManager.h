@@ -335,6 +335,8 @@ class GroupCallManager final : public Actor {
 
   void on_video_chat_created(DialogId dialog_id, InputGroupCallId input_group_call_id, Promise<GroupCallId> &&promise);
 
+  static int32 get_participants_version(InputGroupCallId input_group_call_id, int32 version);
+
   void finish_get_group_call(InputGroupCallId input_group_call_id,
                              Result<tl_object_ptr<telegram_api::phone_groupCall>> &&result);
 
