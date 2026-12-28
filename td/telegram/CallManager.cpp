@@ -548,7 +548,11 @@ void CallManager::set_call_id(CallId call_id, Result<int64> r_server_call_id) {
   }
   auto server_call_id = r_server_call_id.move_as_ok();
   auto &call_info = call_info_[server_call_id];
-  CHECK(!call_info.call_id.is_valid() || call_info.call_id == call_id);
+  if (call_info.call_id.is_valid() && !(call_info.call_id == call_id)) {
+    LOG(ERROR) << "Receive identifier " << server_call_id << " for " << call_id << ", which is already used by "
+               << call_info.call_id;
+    return;
+  }
   call_info.call_id = call_id;
   auto actor = get_call_actor(call_id);
   if (actor.empty()) {
