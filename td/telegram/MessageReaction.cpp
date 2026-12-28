@@ -822,7 +822,10 @@ bool MessageReactions::do_remove_my_reaction(const ReactionType &reaction_type) 
 
 void MessageReactions::add_my_paid_reaction(Td *td, int32 star_count,
                                             const td_api::object_ptr<td_api::PaidReactionType> &type) {
-  if (pending_paid_reactions_ > 1000000000 || star_count > 1000000000) {
+  static constexpr int32 MAX_PAID_REACTIONS = 1000000000;
+  auto *paid_reaction = get_reaction(ReactionType::paid());
+  if (star_count > MAX_PAID_REACTIONS - pending_paid_reactions_ ||
+      (paid_reaction != nullptr && paid_reaction->get_choose_count() > MessageReaction::MAX_CHOOSE_COUNT)) {
     LOG(ERROR) << "Pending paid reactions overflown";
     return;
   }

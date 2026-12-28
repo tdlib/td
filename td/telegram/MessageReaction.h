@@ -31,7 +31,7 @@ class Dependencies;
 class Td;
 
 class MessageReaction {
-  static constexpr int32 MAX_CHOOSE_COUNT = 2147483640;
+  static constexpr int32 MAX_CHOOSE_COUNT = 1 << 30;  // to avoid overflow when paid reactions are added
 
   static constexpr size_t MAX_RECENT_CHOOSERS = 3;
 
