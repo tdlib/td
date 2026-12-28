@@ -106,7 +106,9 @@ void NetQueryDispatcher::dispatch(NetQueryPtr net_query) {
     } else if (code == NetQuery::Resend) {
       net_query->resend();
     } else if ((message == "SIM_BIND_REQUIRED" || message == "FROZEN_METHOD_INVALID") &&
-               is_bot_.load(std::memory_order_relaxed)) {
+               (is_bot_.load(std::memory_order_relaxed) ||
+                net_query->tl_constructor() == telegram_api::auth_logOut::ID)) {
+      // the query must not be held
       if (code == 420) {
         net_query->set_error(Status::Error(406, message));
       }
