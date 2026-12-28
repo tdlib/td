@@ -157,7 +157,9 @@ void DialogActionManager::on_dialog_action(DialogId dialog_id, MessageId top_thr
     return td_->messages_manager_->on_dialog_speaking_action(dialog_id, typing_dialog_id, date);
   }
 
-  if (td_->dialog_manager_->is_broadcast_channel(dialog_id)) {
+  if (td_->dialog_manager_->is_broadcast_channel(dialog_id) &&
+      (action != DialogAction() || message_content_type != MessageContentType::None)) {
+    // only cancellation of the actions received before the chat became a channel is allowed
     return;
   }
   if (!td_->messages_manager_->have_dialog(dialog_id)) {
