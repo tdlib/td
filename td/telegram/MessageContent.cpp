@@ -10753,7 +10753,7 @@ unique_ptr<MessageContent> get_message_content(Td *td, FormattedText message_tex
         }
       }
       if (channel_ids.empty() || media->quantity_ <= 0 || (media->months_ <= 0 && media->stars_ <= 0) ||
-          media->until_date_ < 0) {
+          media->until_date_ <= 0) {
         if (message_date >= 1700000000) {  // approximate release date
           LOG(ERROR) << "Receive " << to_string(media);
         }
