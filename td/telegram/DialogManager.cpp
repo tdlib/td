@@ -2070,7 +2070,7 @@ bool DialogManager::on_get_dialog_error(DialogId dialog_id, const Status &status
   if (G()->is_expected_error(status)) {
     return true;
   }
-  if (message == Slice("SEND_AS_PEER_INVALID")) {
+  if (message == Slice("SEND_AS_PEER_INVALID") && dialog_id.is_valid()) {
     reload_dialog_info_full(dialog_id, "SEND_AS_PEER_INVALID");
     return true;
   }
