@@ -3469,6 +3469,13 @@ bool GroupCallManager::process_pending_group_call_participant_updates(InputGroup
           if (participant.joined_date != 0) {
             need_rejoin = false;
           } else {
+            // the participant is kept in the list, but the server doesn't count it anymore
+            auto my_participant =
+                get_group_call_participant(input_group_call_id, td_->dialog_manager_->get_my_dialog_id(),
+                                           "process_pending_group_call_participant_updates");
+            if (my_participant != nullptr) {
+              my_participant->is_fake = true;
+            }
             continue;
           }
         }
@@ -4149,7 +4156,8 @@ std::pair<int32, int32> GroupCallManager::process_group_call_participant(InputGr
   }
   for (size_t i = 0; i < participants->participants.size(); i++) {
     auto &old_participant = participants->participants[i];
-    if (old_participant.dialog_id == participant.dialog_id || (old_participant.is_self && participant.is_self)) {
+    if (old_participant.dialog_id == participant.dialog_id ||
+        (old_participant.is_self && participant.is_self && participant.joined_date != 0)) {
       if (participant.joined_date == 0) {
         LOG(INFO) << "Remove " << old_participant;
         if (old_participant.order.is_valid()) {
@@ -4168,7 +4176,12 @@ std::pair<int32, int32> GroupCallManager::process_group_call_participant(InputGr
         return {0, 0};
       }
 
+      int32 count_diff = 0;
       if (old_participant.dialog_id != participant.dialog_id) {
+        if (participant.is_just_joined && !old_participant.is_fake) {
+          // there will be a separate update about the left old participant
+          count_diff = 1;
+        }
         on_remove_group_call_participant(input_group_call_id, old_participant.dialog_id);
         on_add_group_call_participant(input_group_call_id, participant.dialog_id);
       }
@@ -4194,7 +4207,7 @@ std::pair<int32, int32> GroupCallManager::process_group_call_participant(InputGr
       int32 unmuted_video_diff = participant.get_has_video() - old_participant.get_has_video();
       participants->local_unmuted_video_count += unmuted_video_diff;
       old_participant = std::move(participant);
-      return {0, unmuted_video_diff + old_self_video_diff};
+      return {count_diff, unmuted_video_diff + old_self_video_diff};
     }
   }
 
