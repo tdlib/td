@@ -4927,6 +4927,9 @@ void GroupCallManager::end_group_call_screen_sharing(GroupCallId group_call_id, 
 }
 
 void GroupCallManager::try_load_group_call_administrators(InputGroupCallId input_group_call_id, DialogId dialog_id) {
+  if (G()->close_flag()) {
+    return;
+  }
   if (!dialog_id.is_valid()) {
     return;
   }

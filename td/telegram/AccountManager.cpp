@@ -960,6 +960,9 @@ void AccountManager::start_up() {
 }
 
 void AccountManager::timeout_expired() {
+  if (G()->close_flag()) {
+    return;
+  }
   update_unconfirmed_authorization_timeout(true);
   if (unconfirmed_authorizations_ != nullptr) {
     get_active_sessions(Auto());

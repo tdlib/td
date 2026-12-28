@@ -2017,6 +2017,7 @@ DialogParticipants DialogParticipantManager::search_private_chat_participants(Us
 void DialogParticipantManager::search_chat_participants(ChatId chat_id, const string &query, int32 limit,
                                                         DialogParticipantFilter filter,
                                                         Promise<DialogParticipants> &&promise) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   TRY_STATUS_PROMISE(promise, check_limit(limit, true));
 
   auto load_chat_full_promise = PromiseCreator::lambda([actor_id = actor_id(this), chat_id, query, limit, filter,
