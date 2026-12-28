@@ -5376,9 +5376,11 @@ void MessageQueryManager::delete_messages_on_server(DialogId dialog_id, vector<M
     log_event_id = save_delete_messages_on_server_log_event(dialog_id, message_ids, revoke);
   }
 
+  TRY_STATUS_PROMISE(promise, G()->close_status());
+
   MultiPromiseActorSafe mpas{"DeleteMessagesOnServerMultiPromiseActor"};
   mpas.add_promise(std::move(promise));
-  if (log_event_id != 0 && !G()->close_flag()) {
+  if (log_event_id != 0) {
     mpas.add_promise(PromiseCreator::lambda([actor_id = actor_id(this), log_event_id](Unit) {
       send_closure(actor_id, &MessageQueryManager::erase_delete_messages_log_event, log_event_id);
     }));
@@ -5459,6 +5461,8 @@ void MessageQueryManager::delete_scheduled_messages_on_server(DialogId dialog_id
     log_event_id = save_delete_scheduled_messages_on_server_log_event(dialog_id, message_ids);
   }
 
+  TRY_STATUS_PROMISE(promise, G()->close_status());
+
   auto new_promise = get_erase_log_event_promise(log_event_id, std::move(promise));
   promise = std::move(new_promise);  // to prevent self-move
 
@@ -5506,6 +5510,8 @@ void MessageQueryManager::delete_ephemeral_message_on_server(DialogId dialog_id,
     log_event_id =
         save_delete_ephemeral_message_on_server_log_event(dialog_id, receiver_dialog_id, ephemeral_message_id);
   }
+
+  TRY_STATUS_PROMISE(promise, G()->close_status());
 
   auto new_promise = get_erase_log_event_promise(log_event_id, std::move(promise));
   promise = std::move(new_promise);  // to prevent self-move
