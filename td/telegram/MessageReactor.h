@@ -16,6 +16,8 @@
 #include "td/utils/StringBuilder.h"
 #include "td/utils/unique_value_ptr.h"
 
+#include <limits>
+
 namespace td {
 
 class Dependencies;
@@ -74,7 +76,8 @@ class MessageReactor {
   }
 
   void add_count(int32 count, DialogId reactor_dialog_id, DialogId my_dialog_id) {
-    count_ += count;
+    count_ = static_cast<int32>(
+        min(static_cast<int64>(count_) + count, static_cast<int64>(std::numeric_limits<int32>::max())));
     if (reactor_dialog_id == DialogId()) {
       dialog_id_ = my_dialog_id;
       is_anonymous_ = true;

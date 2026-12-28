@@ -55,6 +55,7 @@
 
 #include <algorithm>
 #include <functional>
+#include <limits>
 #include <map>
 #include <utility>
 
@@ -3557,17 +3558,18 @@ int32 GroupCallManager::get_group_call_message_delete_in(const GroupCall *group_
 
 static void add_top_donors_spent_stars(int64 &total_star_count, vector<MessageReactor> &top_donors,
                                        DialogId sender_dialog_id, bool is_outgoing, int64 star_count) {
+  auto donor_star_count = static_cast<int32>(min(star_count, static_cast<int64>(std::numeric_limits<int32>::max())));
   vector<MessageReactor> new_top_donors;
   bool is_found = false;
   for (const auto &donor : top_donors) {
     new_top_donors.push_back(donor);
     if ((donor.is_me() && is_outgoing) || donor.is_same(sender_dialog_id)) {
       is_found = true;
-      new_top_donors.back().add_count(static_cast<int32>(star_count), sender_dialog_id, DialogId());
+      new_top_donors.back().add_count(donor_star_count, sender_dialog_id, DialogId());
     }
   }
   if (!is_found) {
-    new_top_donors.emplace_back(sender_dialog_id, static_cast<int32>(star_count), is_outgoing, false);
+    new_top_donors.emplace_back(sender_dialog_id, donor_star_count, is_outgoing, false);
   }
   MessageReactor::fix_message_reactors(new_top_donors, false, true);
 
