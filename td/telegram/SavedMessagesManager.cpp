@@ -2231,6 +2231,12 @@ void SavedMessagesManager::on_get_topic_history(DialogId dialog_id, uint32 gener
     do_set_topic_last_message_id(topic, last_message_id, last_message_date);
     on_topic_changed(topic_list, topic, "on_get_topic_history");
   }
+  static constexpr int32 MAX_MESSAGE_COUNT = 1 << 30;  // to avoid overflow when the count is increased
+  if (info.total_count < 0 || info.total_count > MAX_MESSAGE_COUNT) {
+    LOG(ERROR) << "Receive " << info.total_count << " as number of messages in " << saved_messages_topic_id << " in "
+               << dialog_id;
+    info.total_count = clamp(info.total_count, 0, MAX_MESSAGE_COUNT);
+  }
   topic->server_message_count_ = info.total_count;
   topic->is_server_message_count_inited_ = true;
   update_topic_message_count(dialog_id, saved_messages_topic_id);
