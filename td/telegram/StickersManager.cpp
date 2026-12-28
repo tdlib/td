@@ -8267,7 +8267,7 @@ void StickersManager::on_uploaded_sticker_file(FileUploadId file_upload_id, bool
 
   auto message_document = move_tl_object_as<telegram_api::messageMediaDocument>(media);
   auto document_ptr = std::move(message_document->document_);
-  int32 document_id = document_ptr->get_id();
+  int32 document_id = document_ptr == nullptr ? telegram_api::documentEmpty::ID : document_ptr->get_id();
   if (document_id == telegram_api::documentEmpty::ID) {
     td_->file_manager_->delete_partial_remote_location(file_upload_id);
     return promise.set_error(400, "Can't upload sticker file: empty file");
