@@ -13248,6 +13248,14 @@ static void set_message_content_has_spoiler(MessageContent *content, bool has_sp
   }
 }
 
+// a photo can't be replaced with a document and vice versa in a poll or in a rich message
+static bool can_replace_uploaded_message_content(const MessageContent *old_content, const MessageContent *new_content) {
+  auto old_content_type = old_content->get_type();
+  auto new_content_type = new_content->get_type();
+  return can_be_uploaded_message_content(new_content_type) &&
+         (old_content_type == MessageContentType::Photo) == (new_content_type == MessageContentType::Photo);
+}
+
 unique_ptr<MessageContent> get_uploaded_message_content(
     Td *td, const MessageContent *old_content, int32 media_pos,
     telegram_api::object_ptr<telegram_api::MessageMedia> &&media_ptr, DialogId owner_dialog_id, int32 message_date,
@@ -13281,6 +13289,10 @@ unique_ptr<MessageContent> get_uploaded_message_content(
         auto &content =
             td->poll_manager_->get_individual_message_content(poll->poll_id, poll->attached_media, media_pos);
         CHECK(content != nullptr);
+        if (!can_replace_uploaded_message_content(content.get(), new_content.get())) {
+          LOG(ERROR) << "Receive " << new_content->get_type() << " instead of " << content->get_type();
+          return nullptr;
+        }
         if (content->get_type() == new_content->get_type()) {
           merge_message_contents(td, content.get(), new_content.get(), false, owner_dialog_id, true, is_content_changed,
                                  need_update);
@@ -13299,6 +13311,10 @@ unique_ptr<MessageContent> get_uploaded_message_content(
                                                message_date, false, UserId(), nullptr, nullptr, source);
         auto &content = rich_text->rich_message.get_individual_message_content(media_pos);
         CHECK(content != nullptr);
+        if (!can_replace_uploaded_message_content(content.get(), new_content.get())) {
+          LOG(ERROR) << "Receive " << new_content->get_type() << " instead of " << content->get_type();
+          return nullptr;
+        }
         if (content->get_type() == new_content->get_type()) {
           merge_message_contents(td, content.get(), new_content.get(), false, owner_dialog_id, true, is_content_changed,
                                  need_update);
@@ -13316,6 +13332,10 @@ unique_ptr<MessageContent> get_uploaded_message_content(
   auto has_spoiler = get_message_content_has_spoiler(old_content);
   auto content = get_message_content(td, caption == nullptr ? FormattedText() : *caption, nullptr, std::move(media_ptr),
                                      owner_dialog_id, message_date, false, UserId(), nullptr, nullptr, source);
+  if (!can_be_uploaded_message_content(content->get_type())) {
+    LOG(ERROR) << "Receive " << content->get_type() << " instead of " << old_content->get_type();
+    return nullptr;
+  }
   set_message_content_has_spoiler(content.get(), has_spoiler);
   return content;
 }

@@ -1499,6 +1499,10 @@ void BusinessConnectionManager::complete_upload_media(unique_ptr<PendingMessage>
   auto new_content = get_uploaded_message_content(td_, old_content.get(), -1, std::move(media),
                                                   td_->dialog_manager_->get_my_dialog_id(), G()->unix_time(),
                                                   is_content_changed, need_update, "complete_upload_media");
+  if (new_content == nullptr) {
+    send_closure_later(G()->file_manager(), &FileManager::cancel_upload, message->file_upload_id_);
+    return promise.set_error(400, "Failed to upload file");
+  }
   merge_and_compare_message_contents(td_, old_content.get(), new_content.get(), false, DialogId(), true,
                                      {message->file_upload_id_}, MessageSelfDestructType(), 0.0, nullptr,
                                      is_content_changed, need_update);

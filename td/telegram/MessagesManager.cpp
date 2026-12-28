@@ -22400,6 +22400,10 @@ void MessagesManager::on_upload_message_media_success(DialogId dialog_id, Messag
   auto content =
       get_uploaded_message_content(td_, message_content.get(), media_pos, std::move(media), dialog_id, m->date,
                                    is_content_changed, need_update, "on_upload_message_media_success");
+  if (content == nullptr) {
+    return on_upload_message_media_fail(dialog_id, message_id, media_pos, edit_generation,
+                                        Status::Error(400, "Failed to upload file"));
+  }
   if (update_message_content(dialog_id, m, std::move(content), media_pos == -1, true, is_edit, is_content_changed)) {
     need_update = true;
   }

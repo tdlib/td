@@ -651,6 +651,22 @@ bool can_be_local_message_content(MessageContentType content_type) {
   }
 }
 
+bool can_be_uploaded_message_content(MessageContentType content_type) {
+  switch (content_type) {
+    case MessageContentType::Animation:
+    case MessageContentType::Audio:
+    case MessageContentType::Document:
+    case MessageContentType::Photo:
+    case MessageContentType::Sticker:
+    case MessageContentType::Video:
+    case MessageContentType::VideoNote:
+    case MessageContentType::VoiceNote:
+      return true;
+    default:
+      return false;
+  }
+}
+
 bool is_service_message_content(MessageContentType content_type) {
   switch (content_type) {
     case MessageContentType::Animation:

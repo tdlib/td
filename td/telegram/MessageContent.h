@@ -293,6 +293,7 @@ unique_ptr<MessageContent> get_message_content(Td *td, FormattedText message_tex
                                                UserId via_bot_user_id, MessageSelfDestructType *ttl,
                                                bool *disable_web_page_preview, const char *source);
 
+// returns nullptr if the uploaded media can't be used
 unique_ptr<MessageContent> get_uploaded_message_content(
     Td *td, const MessageContent *old_content, int32 media_pos,
     telegram_api::object_ptr<telegram_api::MessageMedia> &&media_ptr, DialogId owner_dialog_id, int32 message_date,

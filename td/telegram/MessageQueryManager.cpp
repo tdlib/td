@@ -3335,6 +3335,9 @@ void MessageQueryManager::on_upload_message_media_success(
   bool need_update = false;
   auto content = get_uploaded_message_content(td_, message_content.get(), media_pos, std::move(media), query.dialog_id_,
                                               0, is_content_changed, need_update, "on_upload_message_media_success");
+  if (content == nullptr) {
+    return on_upload_message_media_fail(upload_id, media_pos, Status::Error(400, "Failed to upload file"));
+  }
   query.callback_->on_uploaded_message_content_updated(
       upload_id,
       dup_message_content(td_, query.dialog_id_, content.get(), MessageContentDupType::Send, false,
