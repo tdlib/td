@@ -358,6 +358,10 @@ Document DocumentsManager::on_get_document(RemoteDocument remote_document, Dialo
     if (mime_type != "application/x-tgsticker") {
       return;
     }
+    if (document_subtype == Subtype::Background || document_subtype == Subtype::Pattern) {
+      LOG(ERROR) << "Receive background with MIME type " << mime_type;
+      return;
+    }
 
     sticker_format = StickerFormat::Tgs;
     default_extension = Slice("tgs");
