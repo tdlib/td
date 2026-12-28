@@ -4221,12 +4221,20 @@ void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateRecentReactions
 }
 
 void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateSavedReactionTags> update, Promise<Unit> &&promise) {
-  td_->reaction_manager_->on_update_saved_reaction_tags(Promise<Unit>());
+  if (td_->auth_manager_->is_bot()) {
+    LOG(ERROR) << "Receive updateSavedReactionTags by a bot";
+  } else {
+    td_->reaction_manager_->on_update_saved_reaction_tags(Promise<Unit>());
+  }
   promise.set_value(Unit());
 }
 
 void UpdatesManager::on_update(tl_object_ptr<telegram_api::updatePaidReactionPrivacy> update, Promise<Unit> &&promise) {
-  td_->reaction_manager_->on_update_default_paid_reaction_type(PaidReactionType(td_, update->private_));
+  if (td_->auth_manager_->is_bot()) {
+    LOG(ERROR) << "Receive updatePaidReactionPrivacy by a bot";
+  } else {
+    td_->reaction_manager_->on_update_default_paid_reaction_type(PaidReactionType(td_, update->private_));
+  }
   promise.set_value(Unit());
 }
 
