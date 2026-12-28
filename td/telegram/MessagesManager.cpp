@@ -32865,7 +32865,9 @@ bool MessagesManager::update_message(Dialog *d, Message *old_message, unique_ptr
     old_message->legacy_layer = new_message->legacy_layer;
   }
   if (old_message->media_album_id != new_message->media_album_id &&
-      (old_message->media_album_id == 0 || (new_message->media_album_id == 0 && message_id.is_yet_unsent()) ||
+      (old_message->media_album_id == 0 ||
+       (new_message->media_album_id == 0 &&
+        (message_id.is_yet_unsent() || !is_allowed_media_group_content(new_message->content->get_type()))) ||
        td_->auth_manager_->is_bot())) {
     old_message->media_album_id = new_message->media_album_id;
     LOG(DEBUG) << "Update message media_album_id";
