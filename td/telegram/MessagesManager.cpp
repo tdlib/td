@@ -28330,7 +28330,7 @@ MessageId MessagesManager::get_next_yet_unsent_scheduled_message_id(Dialog *d, i
   return last_assigned_message_id;
 }
 
-void MessagesManager::fail_send_message(MessageFullId message_full_id, int32 error_code, const string &error_message) {
+void MessagesManager::fail_send_message(MessageFullId message_full_id, int32 error_code, string error_message) {
   if (error_code <= 0) {
     error_code = 500;
   }
@@ -28380,6 +28380,11 @@ void MessagesManager::fail_send_message(MessageFullId message_full_id, int32 err
   }
   if (message->forward_info == nullptr && message->view_count == 1) {
     message->view_count = 0;
+  }
+  if (error_message == "QUOTE_TEXT_INVALID" && !message->input_reply_to.has_quote()) {
+    LOG(ERROR) << "Receive " << error_message << " for " << message_full_id << " without a quote";
+    error_code = 500;
+    error_message = "Unexpected QUOTE_TEXT_INVALID error";
   }
   message->is_failed_to_send = true;
   message->send_error_code = error_code;
