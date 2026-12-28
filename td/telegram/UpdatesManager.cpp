@@ -607,6 +607,8 @@ void UpdatesManager::save_pts(int32 pts) {
         set_timeout_in(delay);
       }
     }
+  } else {
+    pending_pts_ = 0;
   }
 }
 
@@ -624,6 +626,8 @@ void UpdatesManager::save_qts(int32 qts) {
         set_timeout_in(delay);
       }
     }
+  } else {
+    pending_qts_ = 0;
   }
 }
 
