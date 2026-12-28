@@ -1822,7 +1822,11 @@ void DialogFilterManager::on_delete_dialog_filter(DialogFilterId dialog_filter_i
   } else {
     for (auto it = server_dialog_filters_.begin(); it != server_dialog_filters_.end(); ++it) {
       if ((*it)->get_dialog_filter_id() == dialog_filter_id) {
+        auto position = static_cast<int32>(it - server_dialog_filters_.begin());
         server_dialog_filters_.erase(it);
+        if (server_main_dialog_list_position_ > position) {
+          server_main_dialog_list_position_--;
+        }
         save_dialog_filters();
         break;
       }
