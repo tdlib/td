@@ -108,9 +108,6 @@ Status Global::init(ActorId<Td> td, unique_ptr<TdDb> td_db_ptr) {
                  << saved_diff.system_time;
       server_time_difference_ = default_time_difference;
     } else {
-      saved_diff_ = saved_diff.diff;
-      saved_system_time_ = saved_diff.system_time;
-
       double diff = saved_diff.diff + default_time_difference;
       if (saved_diff.system_time > system_time) {
         double time_backwards_fix = saved_diff.system_time - system_time;
