@@ -128,7 +128,10 @@ bool MessageId::is_valid_scheduled() const {
     return false;
   }
   int32 type = (id & TYPE_MASK);
-  return type == SCHEDULED_MASK || type == (SCHEDULED_MASK | TYPE_YET_UNSENT) || type == (SCHEDULED_MASK | TYPE_LOCAL);
+  if (type == SCHEDULED_MASK) {
+    return get_scheduled_server_message_id_force().is_valid();
+  }
+  return type == (SCHEDULED_MASK | TYPE_YET_UNSENT) || type == (SCHEDULED_MASK | TYPE_LOCAL);
 }
 
 bool MessageId::is_valid_sponsored() const {
