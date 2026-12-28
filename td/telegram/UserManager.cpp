@@ -8545,7 +8545,13 @@ void UserManager::on_imported_contacts(
       continue;
     }
 
-    task->imported_user_ids_[static_cast<size_t>(client_id)] = UserId(imported_contact->user_id_);
+    UserId user_id(imported_contact->user_id_);
+    if (!have_min_user(user_id)) {
+      LOG(ERROR) << "Receive unknown " << user_id << " as an imported contact";
+      continue;
+    }
+
+    task->imported_user_ids_[static_cast<size_t>(client_id)] = user_id;
   }
   for (auto &popular_contact : imported_contacts->popular_invites_) {
     int64 client_id = popular_contact->client_id_;
@@ -8790,8 +8796,14 @@ void UserManager::on_load_imported_contacts_from_database(string value) {
 void UserManager::on_load_imported_contacts_finished() {
   LOG(INFO) << "Finished to load " << all_imported_contacts_.size() << " imported contacts";
 
-  for (const auto &contact : all_imported_contacts_) {
-    get_user_id_object(contact.get_user_id(), "on_load_imported_contacts_finished");  // to ensure updateUser
+  for (auto &contact : all_imported_contacts_) {
+    auto user_id = contact.get_user_id();
+    if (user_id != UserId() && !have_min_user(user_id)) {
+      LOG(ERROR) << "Can't find imported contact " << user_id;
+      contact.set_user_id(UserId());
+      continue;
+    }
+    get_user_id_object(user_id, "on_load_imported_contacts_finished");  // to ensure updateUser
   }
 
   if (need_clear_imported_contacts_) {
