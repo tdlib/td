@@ -800,7 +800,8 @@ class GetPassportConfig final : public NetQueryCallback {
         begin_pos += 4 + country_code_.size();
         auto end_pos = data.find('"', begin_pos);
         if (end_pos == string::npos) {
-          return promise_.set_error(500, "Wrong server response");
+          promise_.set_error(500, "Wrong server response");
+          break;
         }
         promise_.set_value(td_api::make_object<td_api::text>(data.substr(begin_pos, end_pos - begin_pos)));
         break;
