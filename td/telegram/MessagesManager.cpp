@@ -36240,8 +36240,9 @@ MessagesManager::Message *MessagesManager::continue_send_message(DialogId dialog
   }
 
   auto can_send_status = is_ephemeral_message(result_message) ? Status::OK() : can_send_message(dialog_id);
+  // messages in secret chats can't be failed, because they could have already been saved or sent by SecretChatActor
   if (can_send_status.is_ok() && result_message->send_date < now - MAX_RESEND_DELAY &&
-      dialog_id != td_->dialog_manager_->get_my_dialog_id()) {
+      dialog_id.get_type() != DialogType::SecretChat && dialog_id != td_->dialog_manager_->get_my_dialog_id()) {
     can_send_status = Status::Error(400, "Message is too old to be re-sent automatically");
   }
   if (can_send_status.is_error()) {
