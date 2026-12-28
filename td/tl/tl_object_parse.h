@@ -140,7 +140,10 @@ class TlFetchObject {
  public:
   template <class ParserT>
   static tl_object_ptr<T> parse(ParserT &parser) {
-    return T::fetch(parser);
+    parser.enter_object();
+    auto result = T::fetch(parser);
+    parser.leave_object();
+    return result;
   }
 };
 
