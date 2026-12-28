@@ -6,8 +6,10 @@
 //
 #include "td/telegram/GroupCallParticipant.h"
 
+#include "td/telegram/DialogManager.h"
 #include "td/telegram/Global.h"
 #include "td/telegram/MessageSender.h"
+#include "td/telegram/Td.h"
 #include "td/telegram/telegram_api.h"
 
 #include "td/utils/logging.h"
@@ -16,7 +18,8 @@
 
 namespace td {
 
-GroupCallParticipant::GroupCallParticipant(const tl_object_ptr<telegram_api::groupCallParticipant> &participant,
+GroupCallParticipant::GroupCallParticipant(const Td *td,
+                                           const tl_object_ptr<telegram_api::groupCallParticipant> &participant,
                                            int32 call_version) {
   CHECK(participant != nullptr);
   dialog_id = DialogId(participant->peer_);
@@ -26,6 +29,12 @@ GroupCallParticipant::GroupCallParticipant(const tl_object_ptr<telegram_api::gro
   server_is_muted_by_admin = participant->muted_ && !participant->can_self_unmute_;
   server_is_muted_locally = participant->muted_by_you_;
   is_self = participant->self_;
+  if (!is_self && !participant->left_ && dialog_id == td->dialog_manager_->get_my_dialog_id()) {
+    if (!participant->min_) {
+      LOG(ERROR) << "Receive self without the flag in " << to_string(participant);
+    }
+    is_self = true;
+  }
   if (participant->volume_ != 0) {
     volume_level = participant->volume_;
     if (volume_level < MIN_VOLUME_LEVEL || volume_level > MAX_VOLUME_LEVEL) {

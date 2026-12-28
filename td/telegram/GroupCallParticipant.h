@@ -68,7 +68,8 @@ struct GroupCallParticipant {
 
   GroupCallParticipant() = default;
 
-  GroupCallParticipant(const tl_object_ptr<telegram_api::groupCallParticipant> &participant, int32 call_version);
+  GroupCallParticipant(const Td *td, const tl_object_ptr<telegram_api::groupCallParticipant> &participant,
+                       int32 call_version);
 
   static bool is_versioned_update(const tl_object_ptr<telegram_api::groupCallParticipant> &participant);
 

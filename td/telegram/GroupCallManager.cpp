@@ -512,7 +512,7 @@ class GetGroupCallStreamerQuery final : public Td::ResultHandler {
     }
 
     for (auto &group_call_participant : ptr->participants_) {
-      GroupCallParticipant participant(group_call_participant, 0);
+      GroupCallParticipant participant(td_, group_call_participant, 0);
       if (participant.is_valid() && (participant.dialog_id == dialog_id_ || !participant.video_payload.is_empty())) {
         return promise_.set_value(participant.get_group_call_participant_object(td_));
       }
@@ -704,7 +704,7 @@ class GetInputGroupCallParticipantsQuery final : public Td::ResultHandler {
     auto version = participants->version_;
     vector<td_api::object_ptr<td_api::MessageSender>> result;
     for (auto &group_call_participant : participants->participants_) {
-      GroupCallParticipant participant(group_call_participant, version);
+      GroupCallParticipant participant(td_, group_call_participant, version);
       if (!participant.is_valid()) {
         LOG(ERROR) << "Receive invalid " << to_string(group_call_participant);
         continue;
@@ -748,7 +748,7 @@ class GetGroupCallParticipantsToCheckQuery final : public Td::ResultHandler {
     auto version = participants->version_;
     vector<int64> result;
     for (auto &group_call_participant : participants->participants_) {
-      GroupCallParticipant participant(group_call_participant, version);
+      GroupCallParticipant participant(td_, group_call_participant, version);
       if (!participant.is_valid()) {
         LOG(ERROR) << "Receive invalid " << to_string(group_call_participant);
         continue;
@@ -3259,7 +3259,7 @@ void GroupCallManager::on_update_group_call_participants(
     bool need_update = false;
     auto *group_call = get_group_call(input_group_call_id);
     for (auto &group_call_participant : participants) {
-      GroupCallParticipant participant(group_call_participant, version);
+      GroupCallParticipant participant(td_, group_call_participant, version);
       if (!participant.is_valid()) {
         LOG(ERROR) << "Receive invalid " << to_string(group_call_participant);
         continue;
@@ -3311,7 +3311,7 @@ void GroupCallManager::on_update_group_call_participants(
   if (!is_recursive) {
     vector<DialogId> missing_participants;
     for (auto &group_call_participant : participants) {
-      GroupCallParticipant participant(group_call_participant, version);
+      GroupCallParticipant participant(td_, group_call_participant, version);
       if (!participant.is_valid()) {
         continue;
       }
@@ -3344,7 +3344,7 @@ void GroupCallManager::on_update_group_call_participants(
   LOG(INFO) << "Have " << pending_version_updates.size() << " versioned and " << pending_mute_updates.size()
             << " mute pending updates for " << input_group_call_id;
   for (auto &group_call_participant : participants) {
-    GroupCallParticipant participant(group_call_participant, version);
+    GroupCallParticipant participant(td_, group_call_participant, version);
     if (!participant.is_valid()) {
       LOG(ERROR) << "Receive invalid " << to_string(group_call_participant);
       continue;
@@ -3900,7 +3900,7 @@ void GroupCallManager::process_group_call_participants(
   // if receive exactly one participant, then the current user is the only participant
   // there are no reasons to process it independently
   if (offset.empty() && is_load && participants.size() >= 2 && participants[0]->self_) {
-    GroupCallParticipant participant(participants[0], version);
+    GroupCallParticipant participant(td_, participants[0], version);
     if (participant.is_valid()) {
       process_my_group_call_participant(input_group_call_id, std::move(participant));
     }
@@ -3908,7 +3908,7 @@ void GroupCallManager::process_group_call_participants(
   }
   if (!need_group_call_participants(input_group_call_id)) {
     for (auto &group_call_participant : participants) {
-      GroupCallParticipant participant(group_call_participant, version);
+      GroupCallParticipant participant(td_, group_call_participant, version);
       if (!participant.is_valid()) {
         LOG(ERROR) << "Receive invalid " << to_string(group_call_participant);
         continue;
@@ -3936,7 +3936,7 @@ void GroupCallManager::process_group_call_participants(
   bool my_can_self_unmute = get_group_call_can_self_unmute(input_group_call_id);
   bool joined_date_asc = get_group_call_joined_date_asc(input_group_call_id);
   for (auto &group_call_participant : participants) {
-    GroupCallParticipant participant(group_call_participant, version);
+    GroupCallParticipant participant(td_, group_call_participant, version);
     if (!participant.is_valid()) {
       LOG(ERROR) << "Receive invalid " << to_string(group_call_participant);
       continue;
