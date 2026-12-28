@@ -4212,7 +4212,11 @@ void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateMessageReaction
 }
 
 void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateRecentReactions> update, Promise<Unit> &&promise) {
-  td_->reaction_manager_->reload_reaction_list(ReactionListType::Recent, "updateRecentReactions");
+  if (td_->auth_manager_->is_bot()) {
+    LOG(ERROR) << "Receive updateRecentReactions by a bot";
+  } else {
+    td_->reaction_manager_->reload_reaction_list(ReactionListType::Recent, "updateRecentReactions");
+  }
   promise.set_value(Unit());
 }
 
