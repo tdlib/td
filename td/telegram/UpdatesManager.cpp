@@ -5007,6 +5007,10 @@ void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateDeleteScheduled
   if (!td_->auth_manager_->is_bot()) {
     for (auto message_id : update->sent_messages_) {
       auto message_full_id = MessageFullId{dialog_id, MessageId(ServerMessageId(message_id))};
+      if (!message_full_id.get_message_id().is_valid()) {
+        LOG(ERROR) << "Receive sent scheduled " << message_full_id;
+        continue;
+      }
       td_->messages_manager_->wait_message_add(
           message_full_id, PromiseCreator::lambda([message_full_id](Result<Unit> &&result) {
             if (result.is_ok() && !G()->close_flag()) {
