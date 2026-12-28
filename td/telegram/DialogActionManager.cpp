@@ -456,6 +456,9 @@ void DialogActionManager::after_set_typing_query(DialogId dialog_id, int32 gener
 }
 
 void DialogActionManager::on_active_dialog_action_timeout(DialogId dialog_id) {
+  if (G()->close_flag()) {
+    return;
+  }
   LOG(DEBUG) << "Receive active dialog action timeout in " << dialog_id;
   auto actions_it = active_dialog_actions_.find(dialog_id);
   if (actions_it == active_dialog_actions_.end()) {

@@ -3158,6 +3158,9 @@ void StoryManager::get_dialog_expiring_stories(DialogId owner_dialog_id,
 }
 
 void StoryManager::reload_dialog_expiring_stories(DialogId dialog_id) {
+  if (G()->close_flag()) {
+    return;
+  }
   if (!td_->dialog_manager_->have_input_peer(dialog_id, false, AccessRights::Read) || !can_have_stories(dialog_id)) {
     return;
   }

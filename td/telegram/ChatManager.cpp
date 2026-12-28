@@ -6540,6 +6540,9 @@ bool ChatManager::speculative_add_count(int32 &count, int32 delta_count, int32 m
 
 void ChatManager::speculative_add_channel_participants(ChannelId channel_id, const vector<UserId> &added_user_ids,
                                                        UserId inviter_user_id, int32 date, bool by_me) {
+  if (G()->close_flag()) {
+    return;
+  }
   td_->dialog_participant_manager_->add_cached_channel_participants(channel_id, added_user_ids, inviter_user_id, date);
   auto channel_full = get_channel_full_force(channel_id, true, "speculative_add_channel_participants");
 
@@ -6574,6 +6577,9 @@ void ChatManager::speculative_add_channel_participants(ChannelId channel_id, con
 }
 
 void ChatManager::speculative_delete_channel_participant(ChannelId channel_id, UserId deleted_user_id, bool by_me) {
+  if (G()->close_flag()) {
+    return;
+  }
   if (!deleted_user_id.is_valid()) {
     return;
   }
@@ -8530,6 +8536,7 @@ bool ChatManager::is_chat_full_outdated(const ChatFull *chat_full, const Chat *c
 }
 
 void ChatManager::load_chat_full(ChatId chat_id, bool force, Promise<Unit> &&promise, const char *source) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   auto c = get_chat(chat_id);
   if (c == nullptr) {
     return promise.set_error(400, "Group not found");
@@ -9040,6 +9047,7 @@ ChatManager::ChannelFull *ChatManager::add_channel_full(ChannelId channel_id) {
 }
 
 void ChatManager::load_channel_full(ChannelId channel_id, bool force, Promise<Unit> &&promise, const char *source) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   auto channel_full = get_channel_full_force(channel_id, true, source);
   if (channel_full == nullptr) {
     return send_get_channel_full_query(channel_full, channel_id, std::move(promise), source);

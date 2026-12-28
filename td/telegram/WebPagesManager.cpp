@@ -2348,6 +2348,9 @@ void WebPagesManager::on_web_page_changed(WebPageId web_page_id, bool have_web_p
 }
 
 void WebPagesManager::on_story_changed(StoryFullId story_full_id) {
+  if (G()->close_flag()) {
+    return;
+  }
   auto story_it = story_web_pages_.find(story_full_id);
   if (story_it == story_web_pages_.end()) {
     return;

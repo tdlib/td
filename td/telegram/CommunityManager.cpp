@@ -1941,6 +1941,9 @@ void CommunityManager::schedule_community_unmute(CommunityId community_id, bool 
 }
 
 void CommunityManager::on_community_unmute(CommunityId community_id) {
+  if (G()->close_flag()) {
+    return;
+  }
   if (td_->auth_manager_->is_bot()) {
     // just in case
     return;

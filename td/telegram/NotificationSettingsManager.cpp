@@ -851,6 +851,9 @@ NotificationSettingsManager::get_update_reaction_notification_settings_object() 
 }
 
 void NotificationSettingsManager::on_scope_unmute(NotificationSettingsScope scope) {
+  if (G()->close_flag()) {
+    return;
+  }
   if (td_->auth_manager_->is_bot()) {
     // just in case
     return;

@@ -4782,6 +4782,9 @@ void UserManager::on_update_bot_profile_widget_public_data(UserId bot_user_id, s
 }
 
 void UserManager::on_update_user_has_outgoing_messages(UserId user_id) {
+  if (G()->close_flag()) {
+    return;
+  }
   auto user_full = get_user_full(user_id);
   if (user_full != nullptr && user_full->bot_info != nullptr && user_full->bot_info->profile_widget != nullptr) {
     // botProfileWidget.is_bot_started may have changed
@@ -5471,6 +5474,7 @@ bool UserManager::get_user(UserId user_id, int left_tries, Promise<Unit> &&promi
 }
 
 void UserManager::reload_user(UserId user_id, Promise<Unit> &&promise, const char *source) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   if (!user_id.is_valid()) {
     return promise.set_error(400, "Invalid user identifier");
   }
@@ -9244,6 +9248,7 @@ UserManager::UserFull *UserManager::get_user_full_force(UserId user_id, const ch
 }
 
 void UserManager::load_user_full(UserId user_id, bool force, Promise<Unit> &&promise, const char *source) {
+  TRY_STATUS_PROMISE(promise, G()->close_status());
   auto u = get_user(user_id);
   if (u == nullptr) {
     return promise.set_error(400, "User not found");
