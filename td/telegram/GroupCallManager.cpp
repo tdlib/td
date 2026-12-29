@@ -3458,8 +3458,16 @@ bool GroupCallManager::process_pending_group_call_participant_updates(InputGroup
     if (version == group_call->version + 1) {
       LOG(INFO) << "Process " << participants.size() << " versioned updates for " << input_group_call_id;
       group_call->version = version;
-      for (auto &participant_it : participants) {
-        auto &participant = *participant_it.second;
+      vector<GroupCallParticipant *> ordered_participants;
+      for (auto need_left : {true, false}) {
+        for (auto &participant_it : participants) {
+          if ((participant_it.second->joined_date == 0) == need_left) {
+            ordered_participants.push_back(participant_it.second.get());
+          }
+        }
+      }
+      for (auto *participant_ptr : ordered_participants) {
+        auto &participant = *participant_ptr;
         if (participant.is_self && group_call->is_joined &&
             (participant.joined_date == 0) ==
                 is_my_audio_source(input_group_call_id, group_call, participant.audio_source)) {
