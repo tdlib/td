@@ -7545,6 +7545,16 @@ void MessagesManager::on_get_history(DialogId dialog_id, MessageId from_message_
   }
 
   if (need_update_database_message_ids) {
+    auto on_message_added_to_database_range = [&](MessageId message_id) {
+      const Message *m = get_message(d, message_id);
+      CHECK(m != nullptr);
+      if (td_->message_query_manager_->is_message_pending_database_deletion(dialog_id, message_id,
+                                                                            get_message_sender(m))) {
+        // the message was saved before the history was cleared and must be saved again to be kept in the database
+        add_message_to_database(d, m, "on_get_history");
+      }
+    };
+
     if (from_the_end && !intersect_last_database_message_ids && d->last_database_message_id.is_valid()) {
       if (d->last_database_message_id < first_added_message_id || last_added_message_id == d->last_message_id) {
         set_dialog_first_database_message_id(d, MessageId(), "on_get_history 1");
@@ -7578,6 +7588,7 @@ void MessagesManager::on_get_history(DialogId dialog_id, MessageId from_message_
             set_dialog_last_database_message_id(d, message_id, "on_get_history");
           }
           new_first_database_message_id = message_id;
+          on_message_added_to_database_range(message_id);
           try_restore_dialog_reply_markup(d, get_message(d, message_id));
         }
         --it;
@@ -7604,6 +7615,7 @@ void MessagesManager::on_get_history(DialogId dialog_id, MessageId from_message_
             auto message_id = (*it)->get_message_id();
             if ((message_id.is_server() || message_id.is_local()) && message_id < new_first_database_message_id) {
               new_first_database_message_id = message_id;
+              on_message_added_to_database_range(message_id);
               try_restore_dialog_reply_markup(d, get_message(d, message_id));
             }
             --it;
@@ -7621,6 +7633,7 @@ void MessagesManager::on_get_history(DialogId dialog_id, MessageId from_message_
             auto message_id = (*it)->get_message_id();
             if ((message_id.is_server() || message_id.is_local()) && message_id > new_last_database_message_id) {
               new_last_database_message_id = message_id;
+              on_message_added_to_database_range(message_id);
             }
             ++it;
           }
