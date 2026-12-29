@@ -1674,15 +1674,21 @@ void DialogFilterManager::update_dialog_filter_on_server(unique_ptr<DialogFilter
       ->send(dialog_filter_id, std::move(input_dialog_filter));
 }
 
+void DialogFilterManager::on_synchronize_dialog_filters_flood_wait(const Status &error) {
+  are_dialog_filters_being_synchronized_ = false;
+  schedule_dialog_filters_reload(max(Global::get_retry_after(error.code(), error.message()), 1));
+}
+
 void DialogFilterManager::on_update_dialog_filter(unique_ptr<DialogFilter> dialog_filter, Status result) {
   if (G()->close_flag()) {
     return;
   }
   CHECK(!td_->auth_manager_->is_bot());
   if (result.is_error()) {
-    if (result.code() != 429) {
-      rollback_dialog_filter_update(dialog_filter.get());
+    if (result.code() == 429) {
+      return on_synchronize_dialog_filters_flood_wait(result);
     }
+    rollback_dialog_filter_update(dialog_filter.get());
   } else {
     bool is_edited = false;
     for (auto &server_dialog_filter : server_dialog_filters_) {
@@ -1809,16 +1815,17 @@ void DialogFilterManager::on_delete_dialog_filter(DialogFilterId dialog_filter_i
   }
   CHECK(!td_->auth_manager_->is_bot());
   if (result.is_error()) {
-    if (result.code() != 429) {
-      auto server_dialog_filter = get_server_dialog_filter(dialog_filter_id);
-      if (server_dialog_filter != nullptr && server_dialog_filter->is_empty(true)) {
-        // the folder must be deleted anyway, so try again later
-        are_dialog_filters_being_synchronized_ = false;
-        schedule_dialog_filters_reload(Random::fast(60, 5 * 60));
-        return;
-      }
-      rollback_dialog_filter_deletion(dialog_filter_id);
+    if (result.code() == 429) {
+      return on_synchronize_dialog_filters_flood_wait(result);
     }
+    auto server_dialog_filter = get_server_dialog_filter(dialog_filter_id);
+    if (server_dialog_filter != nullptr && server_dialog_filter->is_empty(true)) {
+      // the folder must be deleted anyway, so try again later
+      are_dialog_filters_being_synchronized_ = false;
+      schedule_dialog_filters_reload(Random::fast(60, 5 * 60));
+      return;
+    }
+    rollback_dialog_filter_deletion(dialog_filter_id);
   } else {
     for (auto it = server_dialog_filters_.begin(); it != server_dialog_filters_.end(); ++it) {
       if ((*it)->get_dialog_filter_id() == dialog_filter_id) {
@@ -1974,9 +1981,10 @@ void DialogFilterManager::on_reorder_dialog_filters(vector<DialogFilterId> dialo
   }
   CHECK(!td_->auth_manager_->is_bot());
   if (result.is_error()) {
-    if (result.code() != 429) {
-      rollback_dialog_filter_order(dialog_filter_ids, main_dialog_list_position);
+    if (result.code() == 429) {
+      return on_synchronize_dialog_filters_flood_wait(result);
     }
+    rollback_dialog_filter_order(dialog_filter_ids, main_dialog_list_position);
   } else {
     if (DialogFilter::set_dialog_filters_order(server_dialog_filters_, std::move(dialog_filter_ids)) ||
         server_main_dialog_list_position_ != main_dialog_list_position) {

@@ -176,6 +176,8 @@ class DialogFilterManager final : public Actor {
 
   void update_dialog_filter_on_server(unique_ptr<DialogFilter> &&dialog_filter);
 
+  void on_synchronize_dialog_filters_flood_wait(const Status &error);
+
   void on_update_dialog_filter(unique_ptr<DialogFilter> dialog_filter, Status result);
 
   void rollback_dialog_filter_update(const DialogFilter *dialog_filter);
