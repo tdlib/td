@@ -1676,7 +1676,10 @@ void DialogFilterManager::update_dialog_filter_on_server(unique_ptr<DialogFilter
 
 void DialogFilterManager::on_synchronize_dialog_filters_flood_wait(const Status &error) {
   are_dialog_filters_being_synchronized_ = false;
-  schedule_dialog_filters_reload(max(Global::get_retry_after(error.code(), error.message()), 1));
+  if (need_dialog_filters_reload_) {
+    return reload_dialog_filters();
+  }
+  schedule_dialog_filters_reload(max(Global::get_retry_after(error), 1));
 }
 
 void DialogFilterManager::on_update_dialog_filter(unique_ptr<DialogFilter> dialog_filter, Status result) {
