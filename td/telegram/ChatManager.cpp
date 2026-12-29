@@ -5452,8 +5452,10 @@ void ChatManager::update_channel(Channel *c, ChannelId channel_id, bool from_bin
   }
   if (c->is_admined_monoforum_changed) {  // must be before c->is_status_changed
     on_update_channel_status(c, channel_id, DialogParticipantStatus(c->status));
-    send_closure_later(G()->messages_manager(), &MessagesManager::on_dialog_deleted, DialogId(channel_id),
-                       Promise<Unit>());
+    if (td_->dialog_manager_->have_dialog_force(DialogId(channel_id), "update_channel")) {
+      send_closure_later(G()->messages_manager(), &MessagesManager::on_dialog_deleted, DialogId(channel_id),
+                         Promise<Unit>());
+    }
     c->is_admined_monoforum_changed = false;
   }
   if (c->is_status_changed) {  // must be after c->is_admined_monoforum_changed
@@ -9575,8 +9577,8 @@ void ChatManager::on_get_channel(telegram_api::channel &channel, const char *sou
       return DialogParticipantStatus::Member(channel.subscription_until_date_, string());
     }
   }();
-  if (status.is_creator()) {
-    // to correctly calculate is_ownership_transferred in on_update_channel_status
+  if (status.is_creator() || is_monoforum) {
+    // to correctly calculate is_ownership_transferred in on_update_channel_status and is_admined_monoforum_changed
     get_channel_force(channel_id, source);
   }
 
