@@ -212,7 +212,8 @@ int Random::fast(int min_value, int max_value) {
     min_value++;
   }
   DCHECK(min_value <= max_value);
-  return static_cast<int>(min_value + fast_uint32() % (max_value - min_value + 1));  // TODO signed_cast
+  auto range = static_cast<uint32>(max_value) - static_cast<uint32>(min_value) + 1;
+  return static_cast<int>(min_value + fast_uint32() % range);  // TODO signed_cast
 }
 
 double Random::fast(double min_value, double max_value) {
