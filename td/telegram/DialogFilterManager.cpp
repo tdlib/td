@@ -2057,6 +2057,9 @@ void DialogFilterManager::on_toggle_are_tags_enabled(bool are_tags_enabled, Stat
   }
   CHECK(!td_->auth_manager_->is_bot());
   if (result.is_error()) {
+    if (result.code() == 429) {
+      return on_synchronize_dialog_filters_flood_wait(result);
+    }
     if (are_tags_enabled_ != server_are_tags_enabled_) {
       are_tags_enabled_ = server_are_tags_enabled_;
       save_dialog_filters();
