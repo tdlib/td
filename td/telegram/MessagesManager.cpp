@@ -34911,13 +34911,16 @@ bool MessagesManager::need_persistent_channel_pts(DialogId dialog_id) const {
     return false;
   }
   auto channel_id = dialog_id.get_channel_id();
+  if (!td_->chat_manager_->have_channel_force(channel_id, "need_persistent_channel_pts")) {
+    return true;
+  }
   return G()->use_message_database() ? td_->chat_manager_->have_input_peer_channel(channel_id, AccessRights::Read)
                                      : td_->chat_manager_->get_channel_status(channel_id).is_member();
 }
 
 int32 MessagesManager::load_channel_pts(DialogId dialog_id) const {
   if (!need_persistent_channel_pts(dialog_id)) {
-    G()->td_db()->get_binlog_pmc()->erase(get_channel_pts_key(dialog_id));  // just in case
+    G()->td_db()->get_binlog_pmc()->erase(get_channel_pts_key(dialog_id));
     return 0;
   }
   auto pts = to_integer<int32>(G()->td_db()->get_binlog_pmc()->get(get_channel_pts_key(dialog_id)));
