@@ -7479,6 +7479,11 @@ void MessagesManager::on_get_history(DialogId dialog_id, MessageId from_message_
   MessageId prev_last_database_message_id = d->last_database_message_id;
   MessageId prev_last_message_id = d->last_message_id;
   if (from_the_end) {
+    if (!d->last_new_message_id.is_valid()) {
+      // deletes all messages from the database, therefore must be called before the received messages are added
+      remove_dialog_newer_messages(d, last_received_message_id, "on_get_history");
+    }
+
     // delete all server messages with ID > last_received_message_id
     // there were no new messages received after the getHistory request was sent, so they are already deleted message
     if (last_received_message_id.is_valid() && delete_newer_server_messages_at_the_end(d, last_received_message_id)) {
@@ -7524,8 +7529,10 @@ void MessagesManager::on_get_history(DialogId dialog_id, MessageId from_message_
   }
 
   if (from_the_end && !d->last_new_message_id.is_valid()) {
-    set_dialog_last_new_message_id(
-        d, last_added_message_id.is_valid() ? last_added_message_id : last_received_message_id, "on_get_history");
+    // newer messages have already been removed
+    d->last_new_message_id = last_added_message_id.is_valid() ? last_added_message_id : last_received_message_id;
+    LOG(INFO) << "Set " << dialog_id << " last new message to " << d->last_new_message_id << " from on_get_history";
+    on_dialog_updated(dialog_id, "on_get_history");
   }
   bool intersect_last_database_message_ids =
       last_added_message_id >= d->first_database_message_id && d->last_database_message_id >= first_added_message_id;
