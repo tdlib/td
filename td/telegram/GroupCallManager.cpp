@@ -3455,7 +3455,7 @@ bool GroupCallManager::process_pending_group_call_participant_updates(InputGroup
       continue;
     }
 
-    if (version == group_call->version + 1) {
+    if (version == group_call->version + 1 && !participants.empty()) {
       LOG(INFO) << "Process " << participants.size() << " versioned updates for " << input_group_call_id;
       group_call->version = version;
       vector<GroupCallParticipant *> ordered_participants;
