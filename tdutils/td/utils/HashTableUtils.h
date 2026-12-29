@@ -56,7 +56,7 @@ inline uint32 Hash<uint32>::operator()(const uint32 &value) const {
 
 template <>
 inline uint32 Hash<int64>::operator()(const int64 &value) const {
-  return randomize_hash(static_cast<uint32>(value + (value >> 32)));
+  return randomize_hash(static_cast<uint32>(value) + static_cast<uint32>(value >> 32));
 }
 
 template <>
