@@ -18454,7 +18454,7 @@ MessagesManager::FoundDialogMessages MessagesManager::search_dialog_messages(
     promise.set_error(std::move(limit_status));
     return result;
   }
-  if (limit <= -offset) {
+  if (offset <= -limit) {
     promise.set_error(400, "Parameter limit must be greater than -offset");
     return result;
   }
