@@ -5306,6 +5306,10 @@ void MessagesManager::on_unread_message_reaction_removed(Dialog *d, const Messag
       // can happen after local read of all reactions in the topic or chat
       LOG(INFO) << "Unread reaction count of " << d->dialog_id << " became negative from " << source;
     }
+    if (!m->is_update_sent) {
+      // nothing has changed for the app
+      return;
+    }
   } else {
     set_dialog_unread_reaction_count(d, d->unread_reaction_count - 1);
     on_dialog_updated(d->dialog_id, "on_unread_message_reaction_removed");
@@ -6332,7 +6336,7 @@ void MessagesManager::hide_dialog_message_reactions(Dialog *d) {
     Message *m = get_message(d, message_id);
     CHECK(m != nullptr);
     CHECK(m->reactions != nullptr);
-    bool need_update_unread_reactions = !m->reactions->unread_reactions_.empty();
+    bool need_update_unread_reactions = m->is_update_sent && !m->reactions->unread_reactions_.empty();
     if (m->reactions->has_pending_paid_reactions()) {
       m->reactions->drop_pending_paid_reactions(td_);
     }
@@ -6362,7 +6366,9 @@ void MessagesManager::show_dialog_message_reactions(Dialog *d) {
     }
     if (has_unread_message_reactions(d->dialog_id, m)) {
       has_unread_reactions = true;
-      send_update_message_unread_reactions(d->dialog_id, m, d->unread_reaction_count);
+      if (m->is_update_sent) {
+        send_update_message_unread_reactions(d->dialog_id, m, d->unread_reaction_count);
+      }
     }
     send_update_message_interaction_info(d->dialog_id, m);
   }
@@ -9255,7 +9261,8 @@ void MessagesManager::read_all_local_dialog_reactions(DialogId dialog_id, ForumT
   } else {
     if (d->unread_reaction_count != 0) {
       set_dialog_unread_reaction_count(d, 0);
-      if (message_ids.empty()) {
+      if (!any_of(message_ids,
+                  [d](MessageId message_id) { return get_message_static(d, message_id)->is_update_sent; })) {
         send_update_chat_unread_reaction_count(d, "read_all_local_dialog_reactions");
       } else {
         on_dialog_updated(dialog_id, "read_all_local_dialog_reactions");
@@ -9349,7 +9356,9 @@ void MessagesManager::delete_message_reactions_by_sender(Dialog *d, Message *m, 
 
   if (had_unread_reactions && m->reactions->unread_reactions_.size() != old_unread_reaction_count) {
     if (has_unread_message_reactions(dialog_id, m)) {
-      send_update_message_unread_reactions(dialog_id, m, d->unread_reaction_count);
+      if (m->is_update_sent) {
+        send_update_message_unread_reactions(dialog_id, m, d->unread_reaction_count);
+      }
     } else {
       on_unread_message_reaction_removed(d, m, source);
     }
