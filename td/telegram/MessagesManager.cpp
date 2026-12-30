@@ -6248,6 +6248,8 @@ void MessagesManager::set_dialog_available_reactions(Dialog *d, ChatReactions &&
   bool need_update_message_reactions_visibility =
       old_active_reactions.empty() != new_active_reactions.empty() && !td_->auth_manager_->is_bot();
 
+  bool were_available_reactions_known =
+      d->is_available_reactions_inited || (d->available_reactions_generation & 1) == 1;
   d->available_reactions = std::move(available_reactions);
   d->is_available_reactions_inited = true;
   if (need_update_message_reactions_visibility) {
@@ -6255,7 +6257,12 @@ void MessagesManager::set_dialog_available_reactions(Dialog *d, ChatReactions &&
       hide_dialog_message_reactions(d);
     }
 
-    set_dialog_next_available_reactions_generation(d, d->available_reactions_generation);
+    if (were_available_reactions_known) {
+      set_dialog_next_available_reactions_generation(d, d->available_reactions_generation);
+    } else {
+      // reactions on the already received messages are valid, but they were hidden
+      show_dialog_message_reactions(d);
+    }
   }
   on_dialog_updated(d->dialog_id, "set_dialog_available_reactions");
 
@@ -6314,6 +6321,28 @@ void MessagesManager::hide_dialog_message_reactions(Dialog *d) {
   }
   if (d->unread_reaction_count != 0) {
     set_dialog_unread_reaction_count(d, 0);
+  }
+}
+
+void MessagesManager::show_dialog_message_reactions(Dialog *d) {
+  CHECK(!td_->auth_manager_->is_bot());
+  auto message_ids = find_dialog_messages(
+      d, false, [](const Message *m) { return m->reactions != nullptr && !m->reactions->are_empty(); });
+  bool has_unread_reactions = false;
+  for (auto message_id : message_ids) {
+    const Message *m = get_message(d, message_id);
+    CHECK(m != nullptr);
+    if (!is_visible_message_reactions(d->dialog_id, m)) {
+      continue;
+    }
+    if (has_unread_message_reactions(d->dialog_id, m)) {
+      has_unread_reactions = true;
+      send_update_message_unread_reactions(d->dialog_id, m, d->unread_reaction_count);
+    }
+    send_update_message_interaction_info(d->dialog_id, m);
+  }
+  if (has_unread_reactions) {
+    repair_dialog_unread_reaction_count(d, Promise<Unit>(), "show_dialog_message_reactions");
   }
 }
 
@@ -34722,7 +34751,8 @@ unique_ptr<MessagesManager::Dialog> MessagesManager::parse_dialog(DialogId dialo
   switch (dialog_type) {
     case DialogType::Chat:
     case DialogType::Channel:
-      if (get_active_reactions(d->available_reactions).empty() != ((d->available_reactions_generation & 1) == 1)) {
+      if (d->is_available_reactions_inited &&
+          get_active_reactions(d->available_reactions).empty() != ((d->available_reactions_generation & 1) == 1)) {
         set_dialog_next_available_reactions_generation(d, d->available_reactions_generation);
       }
       if (td_->dialog_manager_->is_broadcast_channel(dialog_id)) {

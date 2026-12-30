@@ -2762,6 +2762,8 @@ class MessagesManager final : public Actor {
 
   void hide_dialog_message_reactions(Dialog *d);
 
+  void show_dialog_message_reactions(Dialog *d);
+
   ChatReactions get_active_reactions(const ChatReactions &available_reactions) const;
 
   ChatReactions get_dialog_active_reactions(const Dialog *d) const;
