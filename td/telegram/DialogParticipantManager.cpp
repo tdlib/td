@@ -2389,6 +2389,24 @@ void DialogParticipantManager::set_dialog_participant_status(
   }
 }
 
+Status DialogParticipantManager::can_set_dialog_participant_rank(DialogId dialog_id, UserId user_id) const {
+  auto permissions = td_->dialog_manager_->get_dialog_permissions(dialog_id);
+  if (user_id == td_->user_manager_->get_my_id()) {
+    if (!permissions.is_member()) {
+      return Status::Error(400, "Not in the chat");
+    }
+    if (!permissions.is_administrator() && !permissions.can_edit_rank()) {
+      return Status::Error(400, "Not enough rights to change own tag");
+    }
+    return Status::OK();
+  }
+
+  if (!permissions.is_administrator()) {
+    return Status::Error(400, "Not enough rights to change tags of other members");
+  }
+  return Status::OK();
+}
+
 void DialogParticipantManager::set_dialog_participant_rank(DialogId dialog_id, UserId user_id, string &&rank,
                                                            Promise<Unit> &&promise) {
   TRY_STATUS_PROMISE(promise, td_->dialog_manager_->check_dialog_access(dialog_id, false, AccessRights::Read,
@@ -2403,10 +2421,7 @@ void DialogParticipantManager::set_dialog_participant_rank(DialogId dialog_id, U
       if (td_->dialog_manager_->is_broadcast_channel(dialog_id)) {
         return promise.set_error(400, "Chat member tag can't be changed in channels");
       }
-      if (user_id != td_->user_manager_->get_my_id() &&
-          !td_->dialog_manager_->get_dialog_permissions(dialog_id).can_manage_ranks()) {
-        return promise.set_error(400, "Not enough rights to change tags of other members");
-      }
+      TRY_STATUS_PROMISE(promise, can_set_dialog_participant_rank(dialog_id, user_id));
       rank = strip_empty_characters(std::move(rank), 16);
       const auto *administrator = get_dialog_administrator(dialog_id, user_id);
       if (administrator != nullptr && administrator->get_rank() != rank) {

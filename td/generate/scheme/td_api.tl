@@ -1213,7 +1213,7 @@ chatPermissions can_send_basic_messages:Bool can_send_audios:Bool can_send_docum
 //-applicable to supergroups and channels only
 //@can_delete_stories True, if the administrator can delete stories posted by other users; applicable to supergroups and channels only
 //@can_manage_direct_messages True, if the administrator can answer channel direct messages; applicable to channels only
-//@can_manage_tags True, if the administrator can change tags of other users; applicable to basic groups and supergroups only
+//@can_manage_tags True, if the administrator can change tags of other non-administrator members; applicable to basic groups and supergroups only
 //@can_send_welcome_messages True, if the administrator can manage and send welcome messages
 //@is_anonymous True, if the administrator isn't shown in the chat member list and sends messages anonymously; applicable to supergroups only
 chatAdministratorRights can_manage_chat:Bool can_change_info:Bool can_post_messages:Bool can_edit_messages:Bool can_delete_messages:Bool can_invite_users:Bool can_restrict_members:Bool can_pin_messages:Bool can_manage_topics:Bool can_promote_members:Bool can_manage_video_chats:Bool can_post_stories:Bool can_edit_stories:Bool can_delete_stories:Bool can_manage_direct_messages:Bool can_manage_tags:Bool can_send_welcome_messages:Bool is_anonymous:Bool = ChatAdministratorRights;
@@ -15736,9 +15736,11 @@ addChatMembers chat_id:int53 user_ids:vector<int53> = FailedToAddMembers;
 //@status The new status of the member in the chat
 setChatMemberStatus chat_id:int53 member_id:MessageSender status:ChatMemberStatus = Ok;
 
-//@description Changes the tag or custom title of a chat member; requires can_manage_tags administrator right to change the tag of other users; for basic groups and supergroups only
+//@description Changes the tag or custom title of a chat member; for basic groups and supergroups only. Requires can_manage_tags administrator right to change tags of other non-administrator members.
+//-The custom title of another administrator can be changed only if chatMemberStatusAdministrator.can_be_edited == true.
+//-Administrators can always change their own custom title; other members must have can_edit_tag member right to change their own tag
 //@chat_id Chat identifier
-//@user_id Identifier of the user whose tag is changed. Chats can't have member tags
+//@user_id Identifier of the user whose tag is changed. The user must be a member of the chat. Chats can't have member tags
 //@tag The new tag of the member in the chat; 0-16 characters without emoji
 setChatMemberTag chat_id:int53 user_id:int53 tag:string = Ok;
 

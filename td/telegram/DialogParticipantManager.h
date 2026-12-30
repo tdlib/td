@@ -291,6 +291,8 @@ class DialogParticipantManager final : public Actor {
 
   const DialogAdministrator *get_dialog_administrator(DialogId dialog_id, UserId user_id) const;
 
+  Status can_set_dialog_participant_rank(DialogId dialog_id, UserId user_id) const;
+
   void speculative_update_dialog_administrator_rank(DialogId dialog_id, UserId user_id, const string &old_rank,
                                                     const string &new_rank);
 
