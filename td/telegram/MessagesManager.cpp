@@ -5252,6 +5252,10 @@ void MessagesManager::on_unread_message_mention_removed(Dialog *d, const Message
       // can happen after local read of all mentions in the chat
       LOG(INFO) << "Unread mention count of " << d->dialog_id << " became negative from " << source;
     }
+    if (m->is_update_sent && !m->contains_unread_mention) {
+      // only the message has changed; nothing needs to be sent if the message is being deleted
+      send_update_message_mention_read(d->dialog_id, m, 0);
+    }
   } else {
     set_dialog_unread_mention_count(d, d->unread_mention_count - 1);
     send_update_message_mention_read(d->dialog_id, m, d->unread_mention_count);
