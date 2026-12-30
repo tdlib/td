@@ -5722,6 +5722,21 @@ void MessagesManager::process_pts_update(tl_object_ptr<telegram_api::Update> &&u
                          "updateReadHistoryInbox");
       break;
     }
+    case telegram_api::updateFolderPeers::ID: {
+      auto update = move_tl_object_as<telegram_api::updateFolderPeers>(update_ptr);
+      LOG(INFO) << "Process updateFolderPeers";
+      for (const auto &folder_peer : update->folder_peers_) {
+        DialogId dialog_id(folder_peer->peer_);
+        if (dialog_id.is_valid() && !td_->auth_manager_->is_bot() &&
+            !have_dialog_force(dialog_id, "updateFolderPeers")) {
+          // the chat could have been moved to an already loaded part of the chat list
+          reload_dialog(dialog_id, Promise<Unit>());
+          continue;
+        }
+        on_update_dialog_folder_id(dialog_id, FolderId(folder_peer->folder_id_));
+      }
+      break;
+    }
     case telegram_api::updateReadHistoryOutbox::ID: {
       auto update = move_tl_object_as<telegram_api::updateReadHistoryOutbox>(update_ptr);
       LOG(INFO) << "Process updateReadHistoryOutbox";

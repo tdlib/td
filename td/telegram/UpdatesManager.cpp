@@ -4260,15 +4260,18 @@ void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateWebViewResultSe
 }
 
 void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateFolderPeers> update, Promise<Unit> &&promise) {
-  for (auto &folder_peer : update->folder_peers_) {
-    DialogId dialog_id(folder_peer->peer_);
-    FolderId folder_id(folder_peer->folder_id_);
-    td_->messages_manager_->on_update_dialog_folder_id(dialog_id, folder_id);
+  auto pts = update->pts_;
+  auto pts_count = update->pts_count_;
+  if (pts > 0 && pts_count > 0) {
+    // the update must be applied in the correct order, because updateReadHistoryInbox also contains folder identifier
+    return add_pending_pts_update(std::move(update), pts, pts_count, Time::now(), std::move(promise),
+                                  "updateFolderPeers");
   }
 
-  if (update->pts_ > 0) {
-    add_pending_pts_update(make_tl_object<dummyUpdate>(), update->pts_, update->pts_count_, Time::now(),
-                           Promise<Unit>(), "updateFolderPeers");
+  td_->messages_manager_->process_pts_update(std::move(update));
+  if (pts > 0) {
+    add_pending_pts_update(make_tl_object<dummyUpdate>(), pts, pts_count, Time::now(), Promise<Unit>(),
+                           "updateFolderPeers");
   }
   promise.set_value(Unit());
 }
@@ -4313,6 +4316,7 @@ bool UpdatesManager::check_pts_update(const tl_object_ptr<telegram_api::Update> 
     case updateSentMessage::ID:
     case telegram_api::updateReadMessagesContents::ID:
     case telegram_api::updateDeleteMessages::ID:
+    case telegram_api::updateFolderPeers::ID:
       return true;
     case telegram_api::updateNewMessage::ID: {
       auto update_new_message = static_cast<const telegram_api::updateNewMessage *>(update.get());
