@@ -99,6 +99,7 @@ application/shf+xml				shf
 application/smil+xml				smi smil
 application/sparql-query			rq
 application/sparql-results+xml			srx
+application/sql					sql
 application/srgs				gram
 application/srgs+xml				grxml
 application/sru+xml				sru
@@ -317,7 +318,6 @@ application/vnd.ms-lrm				lrm
 application/vnd.ms-officetheme			thmx
 application/vnd.ms-outlook			msg
 application/vnd.ms-pki.seccat			cat
-application/vnd.ms-pki.stl			stl
 application/vnd.ms-powerpoint			ppt pps pot
 application/vnd.ms-powerpoint.addin.macroenabled.12		ppam
 application/vnd.ms-powerpoint.presentation.macroenabled.12	pptm
@@ -396,6 +396,7 @@ application/vnd.proteus.magazine		mgz
 application/vnd.publishare-delta-tree		qps
 application/vnd.pvi.ptid1			ptid
 application/vnd.quark.quarkxpress		qxd qxt qwd qwt qxl qxb
+application/vnd.rar				rar
 application/vnd.realvnc.bed			bed
 application/vnd.recordare.musicxml		mxl
 application/vnd.recordare.musicxml+xml		musicxml
@@ -616,6 +617,7 @@ application/yaml				yaml yml
 application/yang				yang
 application/yin+xml				yin
 application/zip					zip zipx
+audio/aac					aac adts
 audio/adpcm					adp
 audio/basic					au snd
 audio/flac					flac
@@ -662,6 +664,7 @@ font/woff2					woff2
 image/avif					avif
 image/bmp					bmp
 image/cgm					cgm
+image/emf					emf
 image/g3fax					g3
 image/gif					gif
 image/heic					heic
@@ -688,6 +691,7 @@ image/vnd.fpx					fpx
 image/vnd.fst					fst
 image/vnd.fujixerox.edmics-mmr			mmr
 image/vnd.fujixerox.edmics-rlc			rlc
+image/vnd.microsoft.icon			ico
 image/vnd.ms-dds				dds
 image/vnd.ms-modi				mdi
 image/vnd.ms-photo				wdp
@@ -695,6 +699,7 @@ image/vnd.net-fpx				npx
 image/vnd.wap.wbmp				wbmp
 image/vnd.xiff					xif
 image/webp					webp
+image/wmf					wmf
 image/x-3ds					3ds
 image/x-cmu-raster				ras
 image/x-cmx					cmx
@@ -717,7 +722,9 @@ image/x-xwindowdump				xwd
 message/rfc822					eml mime mht
 model/iges					igs iges
 model/mesh					msh mesh silo
+model/obj					obj
 model/step					step stp
+model/stl					stl
 model/vnd.collada+xml				dae
 model/vnd.dwf					dwf
 model/vnd.gdl					gdl
@@ -748,7 +755,7 @@ text/troff					t tr roff man me ms
 text/turtle					ttl
 text/uri-list					uri uris urls
 text/vbscript					vbs
-text/vcard					vcard
+text/vcard					vcf vcard
 text/vnd.curl					curl
 text/vnd.curl.dcurl				dcurl
 text/vnd.curl.mcurl				mcurl
