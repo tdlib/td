@@ -5034,6 +5034,9 @@ bool MessagesManager::update_message_interaction_info(Dialog *d, Message *m, int
           } else if (unread_reaction_diff == 1) {
             on_unread_message_reaction_added(d, m, "update_message_interaction_info");
             new_dialog_unread_reaction_count = d->unread_reaction_count;
+          } else if (m->is_update_sent && has_unread_message_reactions(dialog_id, m)) {
+            // only the list of unread reactions has changed
+            new_dialog_unread_reaction_count = d->unread_reaction_count;
           }
         }
       }
