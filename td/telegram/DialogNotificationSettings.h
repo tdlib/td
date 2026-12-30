@@ -92,6 +92,7 @@ bool are_default_story_notification_settings(const DialogNotificationSettings &s
 struct NeedUpdateDialogNotificationSettings {
   bool need_update_server = false;
   bool need_update_local = false;
+  bool need_update_silent_send_message = false;
   bool are_changed = false;
 };
 NeedUpdateDialogNotificationSettings need_update_dialog_notification_settings(

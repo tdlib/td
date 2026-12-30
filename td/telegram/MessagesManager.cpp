@@ -5922,6 +5922,12 @@ bool MessagesManager::update_dialog_notification_settings(DialogId dialog_id,
                        get_chat_id_object(dialog_id, "updateChatNotificationSettings"),
                        get_chat_notification_settings_object(current_settings)));
     }
+    if (need_update.need_update_silent_send_message) {
+      send_closure(G()->td(), &Td::send_update,
+                   td_api::make_object<td_api::updateChatDefaultDisableNotification>(
+                       get_chat_id_object(dialog_id, "updateChatDefaultDisableNotification"),
+                       current_settings->silent_send_message));
+    }
   }
   return need_update.need_update_server;
 }
