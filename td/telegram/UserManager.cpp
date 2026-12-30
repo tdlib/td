@@ -3578,6 +3578,9 @@ void UserManager::on_binlog_secret_chat_event(BinlogEvent &&event) {
   SecretChat *c = get_secret_chat(secret_chat_id);
   CHECK(c != nullptr);
   c->log_event_id = event.id_;
+  if (c->user_id.is_valid()) {
+    secret_chats_with_user_[c->user_id].push_back(secret_chat_id);
+  }
 
   update_secret_chat(c, secret_chat_id, true, false);
 }
@@ -10210,6 +10213,9 @@ void UserManager::on_load_secret_chat_from_database(SecretChatId secret_chat_id,
         secret_chats_.erase(secret_chat_id);
       } else {
         c->is_saved = true;
+        if (c->user_id.is_valid()) {
+          secret_chats_with_user_[c->user_id].push_back(secret_chat_id);
+        }
         update_secret_chat(c, secret_chat_id, true, true);
       }
     }
