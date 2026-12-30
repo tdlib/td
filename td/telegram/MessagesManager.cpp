@@ -7478,6 +7478,45 @@ void MessagesManager::on_get_history(DialogId dialog_id, MessageId from_message_
   MessageId prev_first_database_message_id = d->first_database_message_id;
   MessageId prev_last_database_message_id = d->last_database_message_id;
   MessageId prev_last_message_id = d->last_message_id;
+  {
+    // the received messages are consecutive, so other known server messages between them have already been deleted
+    auto first_received_message_id = MessageId::get_message_id(messages.back(), false);
+    FlatHashSet<MessageId, MessageIdHash> received_message_ids;
+    for (auto &message : messages) {
+      if (message->get_id() != telegram_api::messageEmpty::ID) {
+        received_message_ids.insert(MessageId::get_message_id(message, false));
+      }
+    }
+    auto deleted_message_ids =
+        d->ordered_messages.find_messages_in_range(first_received_message_id, last_received_message_id);
+    td::remove_if(deleted_message_ids, [&](MessageId message_id) {
+      return !message_id.is_server() || received_message_ids.count(message_id) > 0;
+    });
+    if (!deleted_message_ids.empty()) {
+      LOG(INFO) << "Delete " << deleted_message_ids << " in " << dialog_id;
+      auto old_server_unread_count = d->server_unread_count;
+      auto old_unread_mention_count = d->unread_mention_count;
+      auto old_unread_reaction_count = d->unread_reaction_count;
+      auto old_unread_poll_vote_count = d->unread_poll_vote_count;
+      do_delete_dialog_messages(d, deleted_message_ids, false, "on_get_history");
+
+      // the numbers could be received after the messages were deleted
+      if (d->server_unread_count != old_server_unread_count) {
+        d->need_repair_server_unread_count = true;
+        on_dialog_updated(dialog_id, "on_get_history");
+        repair_server_unread_count(dialog_id, d->server_unread_count, "on_get_history");
+      }
+      if (d->unread_mention_count != old_unread_mention_count) {
+        repair_dialog_unread_mention_count(d, "on_get_history");
+      }
+      if (d->unread_reaction_count != old_unread_reaction_count) {
+        repair_dialog_unread_reaction_count(d, Promise<Unit>(), "on_get_history");
+      }
+      if (d->unread_poll_vote_count != old_unread_poll_vote_count) {
+        repair_dialog_unread_poll_vote_count(d, Promise<Unit>(), "on_get_history");
+      }
+    }
+  }
   if (from_the_end) {
     if (!d->last_new_message_id.is_valid()) {
       // deletes all messages from the database, therefore must be called before the received messages are added
@@ -7548,7 +7587,8 @@ void MessagesManager::on_get_history(DialogId dialog_id, MessageId from_message_
     auto on_message_added_to_database_range = [&](MessageId message_id) {
       const Message *m = get_message(d, message_id);
       CHECK(m != nullptr);
-      if (td_->message_query_manager_->is_message_pending_database_deletion(dialog_id, message_id,
+      if (message_id < first_added_message_id || message_id > last_added_message_id ||
+          td_->message_query_manager_->is_message_pending_database_deletion(dialog_id, message_id,
                                                                             get_message_sender(m))) {
         // the message was saved before the history was cleared and must be saved again to be kept in the database
         add_message_to_database(d, m, "on_get_history");
@@ -32224,6 +32264,11 @@ void MessagesManager::delete_database_messages(DialogId dialog_id, DialogId send
     }
     if (get_message(d, message_id) != nullptr) {
       // the message is still in the chat
+      if (message_id.is_server() && message_id < d->first_database_message_id) {
+        // but it wasn't received since the history was cleared and could have been deleted on the server,
+        // so it must be kept only in memory
+        G()->td_db()->get_message_db_async()->delete_message({dialog_id, message_id}, Promise<Unit>());
+      }
       continue;
     }
     auto message = parse_message(d, message_id, db_message.data, false);
