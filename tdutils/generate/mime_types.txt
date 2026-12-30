@@ -78,7 +78,6 @@ application/reginfo+xml				rif
 application/relax-ng-compact-syntax		rnc
 application/resource-lists+xml			rl
 application/resource-lists-diff+xml		rld
-application/rls-services+xml			rs
 application/rpki-ghostbusters			gbr
 application/rpki-manifest			mft
 application/rpki-roa				roa
@@ -448,6 +447,7 @@ application/vnd.wap.wmlc			wmlc
 application/vnd.wap.wmlscriptc			wmlsc
 application/vnd.webturbo			wtb
 application/vnd.wolfram.player			nbp
+application/vnd.wolfram.wl			wl
 application/vnd.wordperfect			wpd
 application/vnd.wqd				wqd
 application/vnd.wt.stf				stf
@@ -543,11 +543,13 @@ application/x-msterminal			trm
 application/x-mswrite				wri
 application/x-netcdf				nc cdf
 application/x-nzb				nzb
+application/x-perl				pl
 application/x-pkcs12				p12 pfx
 application/x-pkcs7-certificates		p7b spc
 application/x-pkcs7-certreqresp			p7r
 application/x-rar-compressed			rar
 application/x-research-info-systems		ris
+application/x-ruby				rb
 application/x-sh				sh
 application/x-shar				shar
 application/x-shockwave-flash			swf
@@ -576,6 +578,7 @@ application/x-xliff+xml				xlf
 application/x-xpinstall				xpi
 application/x-xz				xz
 application/x-zmachine				z1 z2 z3 z4 z5 z6 z7 z8
+application/x.scratch.sb3			sb3
 application/xaml+xml				xaml
 application/xcap-diff+xml			xdf
 application/xenc+xml				xenc
@@ -703,18 +706,21 @@ text/css					css
 text/csv					csv
 text/html					html htm
 text/javascript					js mjs
+text/julia					jl
 text/markdown					md
 text/n3						n3
 text/org					org
 text/plain					txt text conf def list log in
 text/prs.lines.tag				dsc
 text/richtext					rtx
+text/rust					rs
 text/sgml					sgml sgm
 text/swift					swift
 text/tab-separated-values			tsv
 text/troff					t tr roff man me ms
 text/turtle					ttl
 text/uri-list					uri uris urls
+text/vbscript					vbs
 text/vcard					vcard
 text/vnd.curl					curl
 text/vnd.curl.dcurl				dcurl
@@ -729,17 +735,39 @@ text/vnd.in3d.spot				spot
 text/vnd.sun.j2me.app-descriptor		jad
 text/vnd.wap.wml				wml
 text/vnd.wap.wmlscript				wmls
+text/x-abap					abap
+text/x-adasrc					adb ads
 text/x-asm					s asm
-text/x-c					c cc cxx cpp h hh dic
+text/x-basic					bas
+text/x-c					c h dic
+text/x-c++hdr					hpp hh hxx h++ hp inl ipp tcc tpp txx
+text/x-c++src					cpp cc cxx c++ cp cppm ccm cxxm c++m ixx mxx
+text/x-cobol					cbl cob
+text/x-common-lisp				lisp
+text/x-csharp					cs
+text/x-dsrc					d
 text/x-fortran					f for f77 f90
+text/x-go					go
+text/x-haskell					hs
 text/x-java-source				java
+text/x-kotlin					kt
+text/x-lua					lua
 text/x-nfo					nfo
+text/x-ocaml					ml
 text/x-opml					opml
 text/x-pascal					p pas
 text/x-php					php
+text/x-plsql					pkb pks
+text/x-python					py
+text/x-r					r
+text/x-sas					sas
+text/x-scala					scala
 text/x-setext					etx
 text/x-sfv					sfv
+text/x-sml					sml
+text/x-svsrc					sv
 text/x-uuencode					uu
+text/x-vb					vb
 text/x-vcalendar				vcs
 text/x-vcard					vcf
 video/3gpp					3gp
