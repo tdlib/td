@@ -5310,8 +5310,8 @@ void MessagesManager::on_unread_message_reaction_removed(Dialog *d, const Messag
       // can happen after local read of all reactions in the topic or chat
       LOG(INFO) << "Unread reaction count of " << d->dialog_id << " became negative from " << source;
     }
-    if (!m->is_update_sent) {
-      // nothing has changed for the app
+    if (!m->is_update_sent || has_unread_message_reactions(d->dialog_id, m)) {
+      // nothing has changed for the app or the message is being deleted
       return;
     }
   } else {
@@ -5364,8 +5364,8 @@ void MessagesManager::on_unread_poll_vote_removed(Dialog *d, const Message *m, c
       // can happen after local read of all poll votes in the topic or chat
       LOG(INFO) << "Unread poll vote count of " << d->dialog_id << " became negative from " << source;
     }
-    if (!m->is_update_sent) {
-      // nothing has changed for the app
+    if (!m->is_update_sent || has_unread_poll_votes(d->dialog_id, m)) {
+      // nothing has changed for the app or the message is being deleted
       return;
     }
   } else {
