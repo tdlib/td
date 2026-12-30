@@ -5893,6 +5893,7 @@ void ChatManager::on_get_chat_full(tl_object_ptr<telegram_api::ChatFull> &&chat_
       // on_update_chat_photo should be a no-op if server sent consistent data
       on_update_chat_photo(c, chat_id, as_dialog_photo(td_->file_manager_.get(), DialogId(chat_id), 0, photo, false),
                            false);
+      LOG_IF(ERROR, c->is_photo_changed) << "Receive inconsistent chatPhoto and chatPhotoInfo for " << chat_id;
       on_update_chat_full_photo(chat_full, chat_id, std::move(photo));
       if (chat_full->description != chat->about_) {
         chat_full->description = std::move(chat->about_);
@@ -5923,10 +5924,7 @@ void ChatManager::on_get_chat_full(tl_object_ptr<telegram_api::ChatFull> &&chat_
         chat_full->is_changed = true;
       }
 
-      if (c->is_changed) {
-        LOG(ERROR) << "Receive inconsistent chatPhoto and chatPhotoInfo for " << chat_id;
-        update_chat(c, chat_id);
-      }
+      update_chat(c, chat_id);
 
       chat_full->is_update_chat_full_sent = true;
       update_chat_full(chat_full, chat_id, "on_get_chat_full");
@@ -6125,6 +6123,7 @@ void ChatManager::on_get_chat_full(tl_object_ptr<telegram_api::ChatFull> &&chat_
       on_update_channel_photo(
           c, channel_id, as_dialog_photo(td_->file_manager_.get(), DialogId(channel_id), c->access_hash, photo, false),
           false);
+      LOG_IF(ERROR, c->is_photo_changed) << "Receive inconsistent chatPhoto and chatPhotoInfo for " << channel_id;
       on_update_channel_full_photo(channel_full, channel_id, std::move(photo));
 
       auto read_outbox_max_message_id = MessageId(ServerMessageId(channel->read_outbox_max_id_));
@@ -6261,10 +6260,7 @@ void ChatManager::on_get_chat_full(tl_object_ptr<telegram_api::ChatFull> &&chat_
         channel_full->is_changed = true;
       }
 
-      if (c->is_changed) {
-        LOG(ERROR) << "Receive inconsistent chatPhoto and chatPhotoInfo for " << channel_id;
-        update_channel(c, channel_id);
-      }
+      update_channel(c, channel_id);
 
       channel_full->is_update_channel_full_sent = true;
       update_channel_full(channel_full, channel_id, "on_get_channel_full");
