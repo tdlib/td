@@ -5360,6 +5360,10 @@ void MessagesManager::on_unread_poll_vote_removed(Dialog *d, const Message *m, c
       // can happen after local read of all poll votes in the topic or chat
       LOG(INFO) << "Unread poll vote count of " << d->dialog_id << " became negative from " << source;
     }
+    if (!m->is_update_sent) {
+      // nothing has changed for the app
+      return;
+    }
   } else {
     set_dialog_unread_poll_vote_count(d, d->unread_poll_vote_count - 1);
     on_dialog_updated(d->dialog_id, "on_unread_poll_vote_removed");
@@ -9219,8 +9223,10 @@ void MessagesManager::read_all_dialog_mentions(DialogId dialog_id, ForumTopicId 
     CHECK(m->message_id.is_valid());
     remove_message_notification_id(d, m, true, false);  // must be called before contains_unread_mention is updated
     m->contains_unread_mention = false;
-    send_update_message_mention_read(dialog_id, m, 0);
-    is_update_sent = true;
+    if (m->is_update_sent) {
+      send_update_message_mention_read(dialog_id, m, 0);
+      is_update_sent = true;
+    }
     on_message_changed(d, m, true, "read_all_dialog_mentions");
   }
 
@@ -9388,7 +9394,8 @@ void MessagesManager::read_all_local_dialog_poll_votes(DialogId dialog_id, Forum
   } else {
     if (d->unread_poll_vote_count != 0) {
       set_dialog_unread_poll_vote_count(d, 0);
-      if (message_ids.empty()) {
+      if (!any_of(message_ids,
+                  [d](MessageId message_id) { return get_message_static(d, message_id)->is_update_sent; })) {
         send_update_chat_unread_poll_vote_count(d, "read_all_local_dialog_poll_votes");
       } else {
         on_dialog_updated(dialog_id, "read_all_local_dialog_poll_votes");
