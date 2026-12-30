@@ -16397,18 +16397,25 @@ Status MessagesManager::set_dialog_draft_message(Dialog *d, const MessageTopic &
   CHECK(message_topic.is_empty());
 
   if (update_dialog_draft_message(d, std::move(draft_message), false, true, true, false)) {
-    if (d->dialog_id.get_type() != DialogType::SecretChat && !is_local_draft_message(d->draft_message)) {
-      if (G()->use_message_database()) {
-        SaveDialogDraftMessageOnServerLogEvent log_event;
-        log_event.dialog_id_ = d->dialog_id;
-        add_log_event(d->save_draft_message_log_event_id, get_log_event_storer(log_event),
-                      LogEvent::HandlerType::SaveDialogDraftMessageOnServer, "draft");
-      }
-
-      pending_draft_message_timeout_.set_timeout_in(d->dialog_id.get(), d->open_count > 0 ? MIN_SAVE_DRAFT_DELAY : 0);
-    }
+    schedule_save_dialog_draft_message_on_server(d);
   }
   return Status::OK();
+}
+
+void MessagesManager::schedule_save_dialog_draft_message_on_server(Dialog *d) {
+  CHECK(d != nullptr);
+  if (d->dialog_id.get_type() == DialogType::SecretChat || is_local_draft_message(d->draft_message)) {
+    return;
+  }
+
+  if (G()->use_message_database()) {
+    SaveDialogDraftMessageOnServerLogEvent log_event;
+    log_event.dialog_id_ = d->dialog_id;
+    add_log_event(d->save_draft_message_log_event_id, get_log_event_storer(log_event),
+                  LogEvent::HandlerType::SaveDialogDraftMessageOnServer, "draft");
+  }
+
+  pending_draft_message_timeout_.set_timeout_in(d->dialog_id.get(), d->open_count > 0 ? MIN_SAVE_DRAFT_DELAY : 0);
 }
 
 void MessagesManager::save_dialog_draft_message_on_server(DialogId dialog_id) {
@@ -28822,6 +28829,10 @@ void MessagesManager::clear_dialog_draft_by_sent_message(Dialog *d, const Messag
       }
       on_dialog_updated(d->dialog_id, "clear_dialog_draft_by_sent_message");
       send_update_chat_draft_message(d);
+      if (m->clear_draft && m->message_id.is_local()) {
+        // the message isn't sent to the server, therefore the draft must be explicitly deleted there
+        schedule_save_dialog_draft_message_on_server(d);
+      }
     }
   }
 }
