@@ -11645,6 +11645,9 @@ unique_ptr<MessageContent> get_action_message_content(Td *td, tl_object_ptr<tele
         LOG(ERROR) << "Receive invalid " << oneline(to_string(action));
         break;
       }
+      if (!td->auth_manager_->is_bot() && shared_dialog_ids[0].get_type() != DialogType::User) {
+        td->dialog_manager_->force_create_dialog(shared_dialog_ids[0], "messageActionRequestedPeer", true);
+      }
 
       return td::make_unique<MessageRequestedDialog>(std::move(shared_dialog_ids), action->button_id_);
     }
