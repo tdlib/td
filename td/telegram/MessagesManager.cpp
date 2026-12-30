@@ -13018,6 +13018,7 @@ void MessagesManager::on_get_dialogs(FolderId folder_id, vector<tl_object_ptr<te
         update_dialog_draft_message(d, get_draft_message(td_, std::move(dialog->draft_)), true, false, true, false);
     if (is_new) {
       bool has_pts = dialog->pts_ > 0;
+      bool is_difference_scheduled = false;
       if (last_message_id.is_valid() && !td_->auth_manager_->is_bot()) {
         MessageFullId message_full_id(dialog_id, last_message_id);
         auto it = message_full_id_to_message.find(message_full_id);
@@ -13038,10 +13039,12 @@ void MessagesManager::on_get_dialogs(FolderId folder_id, vector<tl_object_ptr<te
           }
         } else if (dialog_id.get_type() == DialogType::Channel) {
           get_channel_difference(dialog_id, d->pts, dialog->pts_, last_message_id, true, source);
+          // the difference must be received from the current PTS, even if it will be requested later
+          is_difference_scheduled = channel_get_difference_retry_timeout_.has_timeout(dialog_id.get());
         }
       }
 
-      if (has_pts && !running_get_channel_difference(dialog_id)) {
+      if (has_pts && !is_difference_scheduled && !running_get_channel_difference(dialog_id)) {
         set_channel_pts(d, dialog->pts_, source);
       }
     }
