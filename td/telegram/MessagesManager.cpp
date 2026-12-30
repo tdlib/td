@@ -17585,7 +17585,8 @@ int64 MessagesManager::get_chat_id_object(DialogId dialog_id, const char *source
   return dialog_id.get();
 }
 
-td_api::object_ptr<td_api::ChatActionBar> MessagesManager::get_chat_action_bar_object(const Dialog *d) const {
+td_api::object_ptr<td_api::ChatActionBar> MessagesManager::get_chat_action_bar_object(const Dialog *d,
+                                                                                      bool hide_unarchive) const {
   CHECK(d != nullptr);
   auto dialog_type = d->dialog_id.get_type();
   if (dialog_type == DialogType::SecretChat) {
@@ -17603,7 +17604,7 @@ td_api::object_ptr<td_api::ChatActionBar> MessagesManager::get_chat_action_bar_o
   if (d->action_bar == nullptr) {
     return nullptr;
   }
-  return d->action_bar->get_chat_action_bar_object(td_, dialog_type, false);
+  return d->action_bar->get_chat_action_bar_object(td_, dialog_type, hide_unarchive);
 }
 
 td_api::object_ptr<td_api::businessBotManageBar> MessagesManager::get_business_bot_manage_bar_object(
@@ -27761,7 +27762,8 @@ void MessagesManager::send_update_secret_chats_with_user_action_bar(const Dialog
         if (secret_chat_d != nullptr && secret_chat_d->is_update_new_chat_sent) {
           send_closure(G()->td(), &Td::send_update,
                        td_api::make_object<td_api::updateChatActionBar>(
-                           get_chat_id_object(dialog_id, "updateChatActionBar"), get_chat_action_bar_object(user_d)));
+                           get_chat_id_object(dialog_id, "updateChatActionBar"),
+                           get_chat_action_bar_object(user_d, secret_chat_d->folder_id != FolderId::archive())));
         }
       });
 }
