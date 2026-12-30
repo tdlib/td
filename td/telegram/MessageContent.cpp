@@ -11880,6 +11880,7 @@ unique_ptr<MessageContent> get_action_message_content(Td *td, tl_object_ptr<tele
         if (dialog_id.get_type() != DialogType::User) {
           td->dialog_manager_->force_create_dialog(dialog_id, "messageActionConferenceCall", true);
         }
+        other_participant_dialog_ids.push_back(dialog_id);
       }
       return td::make_unique<MessageConferenceCall>(action->call_id_, max(0, action->duration_),
                                                     std::move(other_participant_dialog_ids), action->active_,
