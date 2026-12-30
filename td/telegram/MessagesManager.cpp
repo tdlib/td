@@ -147,10 +147,12 @@ class GetDialogQuery final : public Td::ResultHandler {
  public:
   void send(DialogId dialog_id) {
     dialog_id_ = dialog_id;
+    auto chain_ids = td_->updates_manager_->get_init_state_chain_ids();
+    chain_ids.push_back(dialog_id);
     send_query(G()->net_query_creator().create(
         telegram_api::messages_getPeerDialogs(
             td_->dialog_manager_->get_input_dialog_peers({dialog_id}, AccessRights::Read)),
-        {{dialog_id}}));
+        std::move(chain_ids)));
   }
 
   void on_result(BufferSlice packet) final {
@@ -621,7 +623,8 @@ class GetHistoryQuery final : public Td::ResultHandler {
     limit_ = limit;
     from_the_end_ = true;
     send_query(G()->net_query_creator().create(
-        telegram_api::messages_getHistory(std::move(input_peer), 0, 0, 0, limit, 0, 0, 0)));
+        telegram_api::messages_getHistory(std::move(input_peer), 0, 0, 0, limit, 0, 0, 0),
+        td_->updates_manager_->get_init_state_chain_ids()));
   }
 
   void on_result(BufferSlice packet) final {

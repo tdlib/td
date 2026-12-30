@@ -138,7 +138,11 @@ class GetUpdatesStateQuery final : public Td::ResultHandler {
   }
 
   void send() {
-    send_query(G()->net_query_creator().create(telegram_api::updates_getState()));
+    // chats must be requested after the state, because updates preceding the state are ignored
+    auto chain_ids = td_->updates_manager_->get_init_state_chain_ids();
+    chain_ids.push_back(FolderId::main());
+    chain_ids.push_back(FolderId::archive());
+    send_query(G()->net_query_creator().create(telegram_api::updates_getState(), std::move(chain_ids)));
   }
 
   void on_result(BufferSlice packet) final {
@@ -1935,6 +1939,13 @@ void UpdatesManager::init_state() {
   LOG(DEBUG) << "Init: " << get_pts() << " " << get_qts() << " " << date_;
 
   get_difference("init_state");
+}
+
+vector<ChainId> UpdatesManager::get_init_state_chain_ids() const {
+  if (get_pts() != -1) {
+    return {};
+  }
+  return {{"init_state"}};
 }
 
 uint64 UpdatesManager::get_most_unused_auth_key_id() {

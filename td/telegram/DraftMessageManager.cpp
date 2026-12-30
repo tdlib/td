@@ -159,7 +159,8 @@ class GetAllDraftsQuery final : public Td::ResultHandler {
   }
 
   void send() {
-    send_query(G()->net_query_creator().create(telegram_api::messages_getAllDrafts()));
+    send_query(G()->net_query_creator().create(telegram_api::messages_getAllDrafts(),
+                                               td_->updates_manager_->get_init_state_chain_ids()));
   }
 
   void on_result(BufferSlice packet) final {

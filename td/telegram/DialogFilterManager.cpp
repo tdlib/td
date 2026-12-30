@@ -505,7 +505,8 @@ class GetDialogsQuery final : public Td::ResultHandler {
     is_single_ = input_dialog_ids.size() == 1;
     auto input_dialog_peers = InputDialogId::get_input_dialog_peers(input_dialog_ids);
     CHECK(input_dialog_peers.size() == input_dialog_ids.size());
-    send_query(G()->net_query_creator().create(telegram_api::messages_getPeerDialogs(std::move(input_dialog_peers))));
+    send_query(G()->net_query_creator().create(telegram_api::messages_getPeerDialogs(std::move(input_dialog_peers)),
+                                               td_->updates_manager_->get_init_state_chain_ids()));
   }
 
   void on_result(BufferSlice packet) final {
