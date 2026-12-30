@@ -245,6 +245,29 @@ vector<MessageId> OrderedMessages::find_newer_messages(MessageId min_message_id)
   return message_ids;
 }
 
+void OrderedMessages::do_find_messages_in_range(const OrderedMessage *ordered_message, MessageId min_message_id,
+                                                MessageId max_message_id, vector<MessageId> &message_ids) {
+  if (ordered_message == nullptr) {
+    return;
+  }
+
+  if (ordered_message->message_id_ >= min_message_id) {
+    do_find_messages_in_range(ordered_message->left_.get(), min_message_id, max_message_id, message_ids);
+    if (ordered_message->message_id_ <= max_message_id) {
+      message_ids.push_back(ordered_message->message_id_);
+    }
+  }
+  if (ordered_message->message_id_ <= max_message_id) {
+    do_find_messages_in_range(ordered_message->right_.get(), min_message_id, max_message_id, message_ids);
+  }
+}
+
+vector<MessageId> OrderedMessages::find_messages_in_range(MessageId min_message_id, MessageId max_message_id) const {
+  vector<MessageId> message_ids;
+  do_find_messages_in_range(messages_.get(), min_message_id, max_message_id, message_ids);
+  return message_ids;
+}
+
 MessageId OrderedMessages::do_find_message_by_date(const OrderedMessage *ordered_message, int32 date,
                                                    const std::function<int32(MessageId)> &get_message_date) {
   if (ordered_message == nullptr) {

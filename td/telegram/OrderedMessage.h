@@ -170,6 +170,8 @@ class OrderedMessages {
 
   vector<MessageId> find_newer_messages(MessageId min_message_id) const;
 
+  vector<MessageId> find_messages_in_range(MessageId min_message_id, MessageId max_message_id) const;
+
   MessageId find_message_by_date(int32 date, const std::function<int32(MessageId)> &get_message_date) const;
 
   vector<MessageId> find_messages_by_date(int32 min_date, int32 max_date,
@@ -220,6 +222,9 @@ class OrderedMessages {
 
   static void do_find_newer_messages(const OrderedMessage *ordered_message, MessageId min_message_id,
                                      vector<MessageId> &message_ids);
+
+  static void do_find_messages_in_range(const OrderedMessage *ordered_message, MessageId min_message_id,
+                                        MessageId max_message_id, vector<MessageId> &message_ids);
 
   static MessageId do_find_message_by_date(const OrderedMessage *ordered_message, int32 date,
                                            const std::function<int32(MessageId)> &get_message_date);
