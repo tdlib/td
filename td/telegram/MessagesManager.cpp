@@ -6342,6 +6342,7 @@ void MessagesManager::hide_dialog_message_reactions(Dialog *d) {
   }
   if (d->unread_reaction_count != 0) {
     set_dialog_unread_reaction_count(d, 0);
+    send_update_chat_unread_reaction_count(d, "hide_dialog_message_reactions");
   }
 }
 
