@@ -29534,7 +29534,7 @@ void MessagesManager::do_set_dialog_folder_id(Dialog *d, FolderId folder_id) {
       auto user_id = td_->user_manager_->get_secret_chat_user_id(d->dialog_id.get_secret_chat_id());
       if (d->is_update_new_chat_sent && user_id.is_valid()) {
         const Dialog *user_d = get_dialog(DialogId(user_id));
-        if (user_d != nullptr && user_d->action_bar != nullptr && user_d->action_bar->can_unarchive()) {
+        if (user_d != nullptr && user_d->action_bar != nullptr && user_d->action_bar->can_report_spam()) {
           send_closure(G()->td(), &Td::send_update,
                        td_api::make_object<td_api::updateChatActionBar>(
                            get_chat_id_object(d->dialog_id, "updateChatActionBar"), get_chat_action_bar_object(d)));

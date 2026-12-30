@@ -63,10 +63,6 @@ class DialogActionBar {
     return can_report_spam_;
   }
 
-  bool can_unarchive() const {
-    return can_unarchive_;
-  }
-
   td_api::object_ptr<td_api::ChatActionBar> get_chat_action_bar_object(Td *td, DialogType dialog_type,
                                                                        bool hide_unarchive) const;
 
