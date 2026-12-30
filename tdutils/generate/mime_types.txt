@@ -273,7 +273,6 @@ application/vnd.lotus-1-2-3			123
 application/vnd.lotus-approach			apr
 application/vnd.lotus-freelance			pre
 application/vnd.lotus-notes			nsf
-application/vnd.lotus-organizer			org
 application/vnd.lotus-screencam			scm
 application/vnd.lotus-wordpro			lwp
 application/vnd.macports.portpkg		portpkg
@@ -706,6 +705,7 @@ text/html					html htm
 text/javascript					js mjs
 text/markdown					md
 text/n3						n3
+text/org					org
 text/plain					txt text conf def list log in
 text/prs.lines.tag				dsc
 text/richtext					rtx
