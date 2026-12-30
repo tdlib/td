@@ -7486,6 +7486,7 @@ void MessagesManager::on_get_history(DialogId dialog_id, MessageId from_message_
   // be aware that any subset of the returned messages may be already deleted and returned as MessageEmpty
   MessageId first_added_message_id;
   MessageId last_added_message_id;
+  MessageId next_message_id;  // known message, which immediately follows the last added message
   bool have_next = false;
 
   if (narrow_cast<int32>(messages.size()) < limit + offset && messages.size() <= 1) {
@@ -7582,6 +7583,15 @@ void MessagesManager::on_get_history(DialogId dialog_id, MessageId from_message_
         // last message in the dialog should be attached to the next message if there is some
         have_next = true;
       }
+      if (!have_next && !from_the_end && message_id == last_received_message_id && message_id < from_message_id) {
+        // there are no server messages between the message and from_message_id, because they weren't received,
+        // so the message should be attached to the next local message if there is some
+        auto message_ids = d->ordered_messages.find_messages_in_range(message_id, from_message_id);
+        if (message_ids.size() > 1u) {
+          next_message_id = message_ids[1];
+          have_next = true;
+        }
+      }
       if (have_next) {
         d->ordered_messages.attach_message_to_next(message_id, "on_get_history");
       }
@@ -7618,7 +7628,8 @@ void MessagesManager::on_get_history(DialogId dialog_id, MessageId from_message_
     on_dialog_updated(dialog_id, "on_get_history");
   }
   bool intersect_last_database_message_ids =
-      last_added_message_id >= d->first_database_message_id && d->last_database_message_id >= first_added_message_id;
+      td::max(last_added_message_id, next_message_id) >= d->first_database_message_id &&
+      d->last_database_message_id >= first_added_message_id;
   bool need_update_database_message_ids =
       last_added_message_id.is_valid() && (from_the_end || intersect_last_database_message_ids);
   if (from_the_end && last_added_message_id.is_valid() && last_added_message_id > d->last_message_id) {
