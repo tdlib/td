@@ -3438,6 +3438,9 @@ void MessageQueryManager::report_message_delivery(MessageFullId message_full_id,
   if (G()->close_flag()) {
     return;
   }
+  if (td_->auth_manager_->is_bot()) {
+    return;
+  }
   if (G()->unix_time() > until_date) {
     return;
   }
