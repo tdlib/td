@@ -2011,6 +2011,7 @@ void UpdatesManager::process_get_difference_updates(
   VLOG(get_difference) << "In get difference receive " << new_messages.size() << " messages, "
                        << new_encrypted_messages.size() << " encrypted messages and " << other_updates.size()
                        << " other updates";
+  vector<std::pair<DialogId, FolderId>> dialog_folder_ids;
   for (auto &update : other_updates) {
     auto constructor_id = update->get_id();
     if (constructor_id == telegram_api::updateMessageID::ID) {
@@ -2042,6 +2043,9 @@ void UpdatesManager::process_get_difference_updates(
         update_folder_peers->pts_count_ = 0;
       }
       update_folder_peers->pts_ = 0;
+      for (const auto &folder_peer : update_folder_peers->folder_peers_) {
+        dialog_folder_ids.emplace_back(DialogId(folder_peer->peer_), FolderId(folder_peer->folder_id_));
+      }
       on_update(std::move(update_folder_peers), Promise<Unit>());
       CHECK(!running_get_difference_);
     }
@@ -2085,6 +2089,14 @@ void UpdatesManager::process_get_difference_updates(
   }
 
   process_updates(std::move(other_updates), true, Promise<Unit>());
+
+  for (const auto &dialog_folder_id : dialog_folder_ids) {
+    // the chats could be added to a chat list only by the new messages or
+    // could be returned to the old folder by an older update with the folder identifier
+    if (dialog_folder_id.first.is_valid()) {
+      td_->messages_manager_->on_update_dialog_folder_id(dialog_folder_id.first, dialog_folder_id.second);
+    }
+  }
 }
 
 void UpdatesManager::on_get_difference(tl_object_ptr<telegram_api::updates_Difference> &&difference_ptr) {
