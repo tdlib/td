@@ -321,6 +321,9 @@ void UpdatesManager::hangup_shared() {
 }
 
 void UpdatesManager::hangup() {
+  // save pending PTS and QTS, so the same updates will not be received again after restart
+  timeout_expired();
+
   pending_pts_updates_.clear();
   postponed_pts_updates_.clear();
   postponed_updates_.clear();
