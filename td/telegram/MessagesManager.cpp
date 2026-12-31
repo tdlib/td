@@ -7550,8 +7550,12 @@ void MessagesManager::on_get_history(DialogId dialog_id, MessageId from_message_
         received_message_ids.insert(MessageId::get_message_id(message, false));
       }
     }
+    auto max_deleted_message_id = last_received_message_id;
+    if (!from_the_end && last_received_message_id < from_message_id) {
+      max_deleted_message_id = td::max(max_deleted_message_id, old_last_new_message_id);
+    }
     auto deleted_message_ids =
-        d->ordered_messages.find_messages_in_range(first_received_message_id, last_received_message_id);
+        d->ordered_messages.find_messages_in_range(first_received_message_id, max_deleted_message_id);
     td::remove_if(deleted_message_ids, [&](MessageId message_id) {
       return !message_id.is_server() || received_message_ids.count(message_id) > 0;
     });
