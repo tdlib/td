@@ -14138,7 +14138,9 @@ bool MessagesManager::load_dialog(DialogId dialog_id, int left_tries, Promise<Un
         return false;
       }
 
-      add_dialog(dialog_id, "load_dialog");
+      if (!have_dialog(dialog_id)) {
+        add_dialog(dialog_id, "load_dialog");
+      }
       return true;
     }
 
