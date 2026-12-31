@@ -32707,6 +32707,7 @@ bool MessagesManager::update_message(Dialog *d, Message *old_message, unique_ptr
     old_message->edited_schedule_repeat_period = 0;
   }
   bool is_edited = false;
+  bool is_partial_rich_message_edited = false;
   int32 old_shown_edit_date = get_message_shown_edit_date(old_message);
   if (old_message->edit_date != new_message->edit_date) {
     if (new_message->edit_date > 0) {
@@ -32714,6 +32715,9 @@ bool MessagesManager::update_message(Dialog *d, Message *old_message, unique_ptr
         LOG(DEBUG) << "Message edit date has changed from " << old_message->edit_date << " to "
                    << new_message->edit_date;
         old_message->edit_date = new_message->edit_date;
+
+        const auto *rich_message = get_message_content_rich_message(new_message->content.get());
+        is_partial_rich_message_edited = rich_message != nullptr && !rich_message->is_full();
       }
     } else {
       LOG(ERROR) << "Receive " << message_id << " in " << dialog_id << " of type " << old_content_type << "/"
@@ -33223,7 +33227,7 @@ bool MessagesManager::update_message(Dialog *d, Message *old_message, unique_ptr
   if (update_message_content(dialog_id, old_message, std::move(new_message->content),
                              message_id.is_yet_unsent() && new_message->edit_date == 0, is_message_in_dialog, false,
                              is_content_changed) ||
-      is_preview_changed) {
+      is_preview_changed || is_partial_rich_message_edited) {
     send_update_message_content(d, old_message, is_message_in_dialog, "update_message");
     need_send_update = true;
   }

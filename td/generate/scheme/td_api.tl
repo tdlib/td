@@ -11913,7 +11913,11 @@ updateMessageSendSucceeded message:message old_message_id:int53 = Update;
 //@error The cause of the message sending failure
 updateMessageSendFailed message:message old_message_id:int53 error:error = Update;
 
-//@description The message content has changed @chat_id Chat identifier @message_id Message identifier @new_content New message content
+//@description The message content has changed. If the new content is a rich message with richMessage.is_full == false, then its full version might have changed
+//-even if the received part is the same, and getFullRichMessage must be called again to get it
+//@chat_id Chat identifier
+//@message_id Message identifier
+//@new_content New message content
 updateMessageContent chat_id:int53 message_id:int53 new_content:MessageContent = Update;
 
 //@description The message ephemeral content has changed
