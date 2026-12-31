@@ -3877,7 +3877,13 @@ void GroupCallManager::sync_group_call_participants(InputGroupCallId input_group
 
 void GroupCallManager::on_sync_group_call_participants(InputGroupCallId input_group_call_id,
                                                        Result<tl_object_ptr<telegram_api::phone_groupCall>> &&result) {
-  if (G()->close_flag() || !need_group_call_participants(input_group_call_id)) {
+  if (G()->close_flag()) {
+    return;
+  }
+  if (!need_group_call_participants(input_group_call_id)) {
+    auto *group_call = get_group_call(input_group_call_id);
+    CHECK(group_call != nullptr);
+    group_call->syncing_participants = false;
     return;
   }
 
