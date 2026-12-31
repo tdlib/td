@@ -5743,16 +5743,7 @@ void MessagesManager::process_pts_update(tl_object_ptr<telegram_api::Update> &&u
     case telegram_api::updateFolderPeers::ID: {
       auto update = move_tl_object_as<telegram_api::updateFolderPeers>(update_ptr);
       LOG(INFO) << "Process updateFolderPeers";
-      for (const auto &folder_peer : update->folder_peers_) {
-        DialogId dialog_id(folder_peer->peer_);
-        if (dialog_id.is_valid() && !td_->auth_manager_->is_bot() &&
-            !have_dialog_force(dialog_id, "updateFolderPeers")) {
-          // the chat could have been moved to an already loaded part of the chat list
-          reload_dialog(dialog_id, Promise<Unit>());
-          continue;
-        }
-        on_update_dialog_folder_id(dialog_id, FolderId(folder_peer->folder_id_));
-      }
+      on_update_folder_peers(std::move(update->folder_peers_));
       break;
     }
     case telegram_api::updateReadHistoryOutbox::ID: {
@@ -29486,6 +29477,19 @@ void MessagesManager::on_update_dialog_has_welcome_messages(DialogId dialog_id, 
     d->has_welcome_messages = has_welcome_messages;
     on_dialog_updated(d->dialog_id, "on_update_dialog_has_welcome_messages");
     send_update_chat_has_welcome_messages(d);
+  }
+}
+
+void MessagesManager::on_update_folder_peers(
+    vector<telegram_api::object_ptr<telegram_api::folderPeer>> &&folder_peers) {
+  for (const auto &folder_peer : folder_peers) {
+    DialogId dialog_id(folder_peer->peer_);
+    if (dialog_id.is_valid() && !td_->auth_manager_->is_bot() && !have_dialog_force(dialog_id, "updateFolderPeers")) {
+      // the chat could have been moved to an already loaded part of the chat list
+      reload_dialog(dialog_id, Promise<Unit>());
+      continue;
+    }
+    on_update_dialog_folder_id(dialog_id, FolderId(folder_peer->folder_id_));
   }
 }
 

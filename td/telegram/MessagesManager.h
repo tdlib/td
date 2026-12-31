@@ -302,6 +302,8 @@ class MessagesManager final : public Actor {
 
   void on_update_dialog_has_welcome_messages(DialogId dialog_id, bool has_welcome_messages);
 
+  void on_update_folder_peers(vector<telegram_api::object_ptr<telegram_api::folderPeer>> &&folder_peers);
+
   void on_update_dialog_folder_id(DialogId dialog_id, FolderId folder_id);
 
   void on_update_dialog_group_call(DialogId dialog_id, bool has_active_group_call, bool is_group_call_empty,

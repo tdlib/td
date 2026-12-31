@@ -4291,7 +4291,7 @@ void UpdatesManager::on_update(tl_object_ptr<telegram_api::updateFolderPeers> up
                                   "updateFolderPeers");
   }
 
-  td_->messages_manager_->process_pts_update(std::move(update));
+  td_->messages_manager_->on_update_folder_peers(std::move(update->folder_peers_));
   if (pts > 0) {
     add_pending_pts_update(make_tl_object<dummyUpdate>(), pts, pts_count, Time::now(), Promise<Unit>(),
                            "updateFolderPeers");
