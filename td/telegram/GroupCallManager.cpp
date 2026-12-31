@@ -7774,6 +7774,7 @@ InputGroupCallId GroupCallManager::update_group_call(const tl_object_ptr<telegra
     } else if (!call.is_active) {
       if (!is_min) {
         // always update to an ended non-min call, dropping also is_joined, is_speaking and other local flags
+        group_call->is_active = false;  // otherwise, participants and messages of a joined call aren't cleared
         clear_group_call(group_call);
         *group_call = std::move(call);
         need_update = true;
