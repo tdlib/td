@@ -5709,10 +5709,11 @@ void MessagesManager::process_pts_update(tl_object_ptr<telegram_api::Update> &&u
     case telegram_api::updateEditMessage::ID: {
       auto update = move_tl_object_as<telegram_api::updateEditMessage>(update_ptr);
       LOG(INFO) << "Process updateEditMessage";
-      bool had_message =
-          have_message_force(MessageFullId::get_message_full_id(update->message_, false), "updateEditMessage");
+      auto old_message_full_id = MessageFullId::get_message_full_id(update->message_, false);
+      bool had_message = have_message_force(old_message_full_id, "updateEditMessage");
+      auto old_edit_date = get_message_edit_date(old_message_full_id, "updateEditMessage");
       auto message_full_id = on_get_message(DialogId(), std::move(update->message_), false, false, "updateEditMessage");
-      on_message_edited(message_full_id, update->pts_, had_message);
+      on_message_edited(message_full_id, update->pts_, had_message, old_edit_date);
       break;
     }
     case telegram_api::updateDeleteMessages::ID: {
@@ -5821,14 +5822,15 @@ bool MessagesManager::process_channel_update(tl_object_ptr<telegram_api::Update>
     case telegram_api::updateEditChannelMessage::ID: {
       auto update = move_tl_object_as<telegram_api::updateEditChannelMessage>(update_ptr);
       LOG(INFO) << "Process updateEditChannelMessage";
-      bool had_message =
-          have_message_force(MessageFullId::get_message_full_id(update->message_, false), "updateEditChannelMessage");
+      auto old_message_full_id = MessageFullId::get_message_full_id(update->message_, false);
+      bool had_message = have_message_force(old_message_full_id, "updateEditChannelMessage");
+      auto old_edit_date = get_message_edit_date(old_message_full_id, "updateEditChannelMessage");
       auto message_full_id =
           on_get_message(DialogId(), std::move(update->message_), false, false, "updateEditChannelMessage");
       if (message_full_id == MessageFullId()) {
         return false;
       }
-      on_message_edited(message_full_id, update->pts_, had_message);
+      on_message_edited(message_full_id, update->pts_, had_message, old_edit_date);
       break;
     }
     case telegram_api::updatePinnedChannelMessages::ID: {
@@ -5854,7 +5856,8 @@ bool MessagesManager::process_channel_update(tl_object_ptr<telegram_api::Update>
   return true;
 }
 
-void MessagesManager::on_message_edited(MessageFullId message_full_id, int32 pts, bool had_message) {
+void MessagesManager::on_message_edited(MessageFullId message_full_id, int32 pts, bool had_message,
+                                        int32 old_edit_date) {
   if (message_full_id == MessageFullId()) {
     return;
   }
@@ -5864,7 +5867,13 @@ void MessagesManager::on_message_edited(MessageFullId message_full_id, int32 pts
   Message *m = get_message(d, message_full_id.get_message_id());
   CHECK(m != nullptr);
   m->last_edit_pts = pts;
-  td_->message_query_manager_->delete_cached_full_rich_message(message_full_id);
+  td_->message_query_manager_->on_full_rich_message_edited(message_full_id);
+  if (had_message && m->edit_date == old_edit_date) {
+    const auto *rich_message = get_message_content_rich_message(m->content.get());
+    if (rich_message != nullptr && !rich_message->is_full()) {
+      send_update_message_content_impl(dialog_id, m, "on_message_edited");
+    }
+  }
   d->last_edited_message_id = m->message_id;
   if (td_->auth_manager_->is_bot()) {
     send_update_message_edited(dialog_id, m);
@@ -33304,7 +33313,7 @@ bool MessagesManager::update_message_content(DialogId dialog_id, Message *old_me
     if (is_message_in_dialog && !update_edited_content) {
       reregister_message_content(td_, old_content.get(), new_content.get(), {dialog_id, old_message->message_id},
                                  old_message->date, "update_message_content");
-      td_->message_query_manager_->delete_cached_full_rich_message({dialog_id, old_message->message_id});
+      td_->message_query_manager_->on_full_rich_message_edited({dialog_id, old_message->message_id});
     }
     old_content = std::move(new_content);
     if (!update_edited_content && !old_message->ttl.is_empty() && dialog_id.get_type() != DialogType::SecretChat &&

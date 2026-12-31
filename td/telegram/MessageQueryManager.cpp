@@ -2713,9 +2713,10 @@ void MessageQueryManager::send_get_rich_message_query(MessageFullId message_full
 void MessageQueryManager::on_get_full_rich_message(MessageFullId message_full_id, int32 old_edit_date,
                                                    Result<FullRichMessage> &&r_rich_message) {
   G()->ignore_result_if_closing(r_rich_message);
+  bool is_edited = edited_full_rich_messages_.erase(message_full_id) > 0;
   if (r_rich_message.is_ok()) {
     auto edit_date = td_->messages_manager_->get_message_edit_date(message_full_id, "on_get_full_rich_message");
-    if (edit_date > old_edit_date && edit_date > r_rich_message.ok().edit_date_) {
+    if (is_edited || (edit_date > old_edit_date && edit_date > r_rich_message.ok().edit_date_)) {
       LOG(INFO) << "Repeat request for full " << message_full_id << ", because it was edited";
       return send_get_rich_message_query(message_full_id);
     }
@@ -2775,6 +2776,13 @@ const RichMessage *MessageQueryManager::get_cached_full_rich_message(MessageFull
 
 void MessageQueryManager::delete_cached_full_rich_message(MessageFullId message_full_id) {
   full_rich_messages_.erase(message_full_id);
+}
+
+void MessageQueryManager::on_full_rich_message_edited(MessageFullId message_full_id) {
+  delete_cached_full_rich_message(message_full_id);
+  if (get_full_rich_message_queries_.count(message_full_id) != 0) {
+    edited_full_rich_messages_.insert(message_full_id);
+  }
 }
 
 FileSourceId MessageQueryManager::get_rich_message_file_source_id(MessageFullId message_full_id) {

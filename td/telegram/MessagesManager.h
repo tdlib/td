@@ -1865,7 +1865,7 @@ class MessagesManager final : public Actor {
 
   bool process_channel_update(tl_object_ptr<telegram_api::Update> &&update_ptr);
 
-  void on_message_edited(MessageFullId message_full_id, int32 pts, bool had_message);
+  void on_message_edited(MessageFullId message_full_id, int32 pts, bool had_message, int32 old_edit_date);
 
   void delete_messages_from_updates(const vector<MessageId> &message_ids, bool is_permanent);
 

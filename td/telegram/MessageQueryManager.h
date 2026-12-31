@@ -84,6 +84,8 @@ class MessageQueryManager final : public Actor {
 
   void delete_cached_full_rich_message(MessageFullId message_full_id);
 
+  void on_full_rich_message_edited(MessageFullId message_full_id);
+
   FileSourceId get_rich_message_file_source_id(MessageFullId message_full_id);
 
   void upload_message_covers(BusinessConnectionId business_connection_id, DialogId dialog_id,
@@ -698,6 +700,7 @@ class MessageQueryManager final : public Actor {
 
   FlatHashMap<MessageFullId, vector<Promise<td_api::object_ptr<td_api::richMessage>>>, MessageFullIdHash>
       get_full_rich_message_queries_;
+  FlatHashSet<MessageFullId, MessageFullIdHash> edited_full_rich_messages_;
   FlatHashMap<MessageFullId, unique_ptr<FullRichMessage>, MessageFullIdHash> full_rich_messages_;
   FlatHashMap<MessageFullId, vector<FileId>, MessageFullIdHash> rich_message_file_ids_;
 
