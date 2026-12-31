@@ -14832,6 +14832,11 @@ bool MessagesManager::have_message_force(MessageFullId message_full_id, const ch
   return get_message_force(message_full_id, source) != nullptr;
 }
 
+int32 MessagesManager::get_message_edit_date(MessageFullId message_full_id, const char *source) {
+  const auto *m = get_message_force(message_full_id, source);
+  return m == nullptr ? 0 : m->edit_date;
+}
+
 bool MessagesManager::have_message_force(Dialog *d, MessageId message_id, const char *source) {
   return get_message_force(d, message_id, source) != nullptr;
 }

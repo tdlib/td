@@ -642,6 +642,8 @@ class MessagesManager final : public Actor {
 
   bool have_message_force(MessageFullId message_full_id, const char *source);
 
+  int32 get_message_edit_date(MessageFullId message_full_id, const char *source);
+
   void get_message(MessageFullId message_full_id, Promise<Unit> &&promise);
 
   MessageFullId get_replied_message(DialogId dialog_id, MessageId message_id, bool force, Promise<Unit> &&promise);

@@ -2695,19 +2695,31 @@ void MessageQueryManager::get_full_rich_message(MessageFullId message_full_id,
   }
   auto &queries = get_full_rich_message_queries_[message_full_id];
   queries.push_back(std::move(promise));
-  if (queries.size() != 1u) {
-    return;
+  if (queries.size() == 1u) {
+    send_get_rich_message_query(message_full_id);
   }
-  auto query_promise = PromiseCreator::lambda([actor_id = actor_id(this),
-                                               message_full_id](Result<FullRichMessage> r_rich_message) {
-    send_closure(actor_id, &MessageQueryManager::on_get_full_rich_message, message_full_id, std::move(r_rich_message));
-  });
+}
+
+void MessageQueryManager::send_get_rich_message_query(MessageFullId message_full_id) {
+  auto edit_date = td_->messages_manager_->get_message_edit_date(message_full_id, "send_get_rich_message_query");
+  auto query_promise = PromiseCreator::lambda(
+      [actor_id = actor_id(this), message_full_id, edit_date](Result<FullRichMessage> r_rich_message) {
+        send_closure(actor_id, &MessageQueryManager::on_get_full_rich_message, message_full_id, edit_date,
+                     std::move(r_rich_message));
+      });
   td_->create_handler<GetRichMessageQuery>(std::move(query_promise))->send(message_full_id);
 }
 
-void MessageQueryManager::on_get_full_rich_message(MessageFullId message_full_id,
+void MessageQueryManager::on_get_full_rich_message(MessageFullId message_full_id, int32 old_edit_date,
                                                    Result<FullRichMessage> &&r_rich_message) {
   G()->ignore_result_if_closing(r_rich_message);
+  if (r_rich_message.is_ok()) {
+    auto edit_date = td_->messages_manager_->get_message_edit_date(message_full_id, "on_get_full_rich_message");
+    if (edit_date > old_edit_date && edit_date > r_rich_message.ok().edit_date_) {
+      LOG(INFO) << "Repeat request for full " << message_full_id << ", because it was edited";
+      return send_get_rich_message_query(message_full_id);
+    }
+  }
   auto it = get_full_rich_message_queries_.find(message_full_id);
   CHECK(it != get_full_rich_message_queries_.end());
   auto promises = std::move(it->second);
