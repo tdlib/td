@@ -3173,7 +3173,7 @@ void GroupCallManager::on_get_group_call_participants(
       }
 
       auto real_participant_count = participants->count_;
-      if (!group_call->is_joined) {
+      if (!group_call->is_joined && !is_group_call_joined_from_another_device(input_group_call_id, group_call)) {
         real_participant_count++;
       }
       if (is_empty) {
@@ -3474,22 +3474,27 @@ bool GroupCallManager::process_pending_group_call_participant_updates(InputGroup
           LOG(INFO) << "Leaving " << input_group_call_id << " after processing update with joined date "
                     << participant.joined_date;
           is_left = true;
-          auto my_participant =
-              get_group_call_participant(input_group_call_id, td_->dialog_manager_->get_my_dialog_id(),
-                                         "process_pending_group_call_participant_updates");
           if (participant.joined_date != 0) {
             need_rejoin = false;
-            if (my_participant != nullptr && my_participant->is_fake && !participant.is_just_joined &&
-                my_participant->dialog_id != participant.dialog_id) {
-              // the left participant is replaced by a participant, which has already been counted
-              diff.first--;
-            }
           } else {
             // the participant is kept in the list, but the server doesn't count it anymore
+            auto my_participant =
+                get_group_call_participant(input_group_call_id, td_->dialog_manager_->get_my_dialog_id(),
+                                           "process_pending_group_call_participant_updates");
             if (my_participant != nullptr) {
               my_participant->is_fake = true;
             }
             continue;
+          }
+        }
+        if (participant.is_self && participant.joined_date != 0 && !participant.is_just_joined) {
+          auto my_participant =
+              get_group_call_participant(input_group_call_id, td_->dialog_manager_->get_my_dialog_id(),
+                                         "process_pending_group_call_participant_updates 5");
+          if (my_participant != nullptr && my_participant->is_fake &&
+              my_participant->dialog_id != participant.dialog_id) {
+            // the left participant is replaced by a participant, which has already been counted
+            diff.first--;
           }
         }
         auto new_diff = process_group_call_participant(input_group_call_id, std::move(participant));
@@ -3845,6 +3850,24 @@ bool GroupCallManager::is_my_audio_source(InputGroupCallId input_group_call_id, 
   CHECK(it->second != nullptr);
 
   return audio_source == it->second->audio_source;
+}
+
+bool GroupCallManager::is_group_call_joined_from_another_device(InputGroupCallId input_group_call_id,
+                                                                const GroupCall *group_call) const {
+  CHECK(group_call != nullptr);
+  if (group_call->is_joined || group_call->audio_source == 0) {
+    return false;
+  }
+  auto participants_it = group_call_participants_.find(input_group_call_id);
+  if (participants_it == group_call_participants_.end()) {
+    return false;
+  }
+  for (const auto &participant : participants_it->second->participants) {
+    if (participant.is_self) {
+      return !participant.is_fake && participant.audio_source != group_call->audio_source;
+    }
+  }
+  return false;
 }
 
 void GroupCallManager::sync_group_call_participants(InputGroupCallId input_group_call_id) {
@@ -7408,10 +7431,8 @@ void GroupCallManager::on_group_call_left_impl(GroupCall *group_call, bool need_
   }
   group_call->joined_date = 0;
 
+  // audio_source is reset only when the participants are cleared
   clear_group_call(group_call);
-
-  // must be reset after the participants are cleared
-  group_call->audio_source = 0;
 }
 
 void GroupCallManager::discard_group_call(GroupCallId group_call_id, Promise<Unit> &&promise) {
@@ -7562,7 +7583,13 @@ bool GroupCallManager::try_clear_group_call_participants(InputGroupCallId input_
   if (need_group_call_participants(input_group_call_id, group_call)) {
     return false;
   }
+  bool is_joined_from_another_device = false;
   if (group_call != nullptr) {
+    is_joined_from_another_device = is_group_call_joined_from_another_device(input_group_call_id, group_call);
+    if (!group_call->is_joined) {
+      group_call->audio_source = 0;
+    }
+
     update_group_call_participant_order_timeout_.cancel_timeout(group_call->group_call_id.get());
     remove_recent_group_call_speaker(input_group_call_id, group_call->as_dialog_id);
 
@@ -7600,9 +7627,7 @@ bool GroupCallManager::try_clear_group_call_participants(InputGroupCallId input_
       send_update_group_call_participant(input_group_call_id, participant, "try_clear_group_call_participants 1");
 
       // if the user has joined the group call from another device, then the server still counts the participant
-      bool is_from_another_device =
-          !participant.is_fake && group_call->audio_source != 0 && participant.audio_source != group_call->audio_source;
-      if (participant.is_self && !is_from_another_device) {
+      if (participant.is_self && !is_joined_from_another_device) {
         need_update |= set_group_call_participant_count(group_call, group_call->participant_count - 1,
                                                         "try_clear_group_call_participants 2");
         if (participant.get_has_video()) {
@@ -7733,7 +7758,8 @@ InputGroupCallId GroupCallManager::update_group_call(const tl_object_ptr<telegra
     group_call->dialog_id = dialog_id;
   }
   if (call.is_active && join_params.empty() && !group_call->is_joined &&
-      (group_call->need_rejoin || group_call->is_being_joined)) {
+      (group_call->need_rejoin || group_call->is_being_joined) &&
+      !is_group_call_joined_from_another_device(input_group_call_id, group_call)) {
     call.participant_count++;
   }
   if (call.message_sender_dialog_id == DialogId() && call.is_live_story) {
