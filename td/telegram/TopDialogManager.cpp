@@ -615,6 +615,7 @@ void TopDialogManager::start_up() {
 }
 
 void TopDialogManager::tear_down() {
+  do_save_top_dialogs();
   parent_.reset();
 }
 
