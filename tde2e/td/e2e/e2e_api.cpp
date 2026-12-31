@@ -551,7 +551,6 @@ class KeyChain {
       container_;
 
   td::Result<PrivateKeyWithMnemonic> mnemonic_to_private_key(const Mnemonic &mnemonic) {
-    auto decrypted_key = DecryptedKey(mnemonic);
     auto private_key = PrivateKeyWithMnemonic::from_private_key(mnemonic.to_private_key(), mnemonic.get_words());
     return private_key;
   }
