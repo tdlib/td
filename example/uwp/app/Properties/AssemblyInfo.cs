@@ -10,7 +10,7 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyConfiguration("")]
 [assembly: AssemblyCompany("")]
 [assembly: AssemblyProduct("App2")]
-[assembly: AssemblyCopyright("Copyright © 2014-2026")]
+[assembly: AssemblyCopyright("Copyright © 2014-2027")]
 [assembly: AssemblyTrademark("")]
 [assembly: AssemblyCulture("")]
 
