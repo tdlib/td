@@ -550,7 +550,7 @@ class GetGroupCallParticipantQuery final : public Td::ResultHandler {
     }
 
     td_->group_call_manager_->on_get_group_call_participants(input_group_call_id_, result_ptr.move_as_ok(), false,
-                                                             string());
+                                                             string(), false);
 
     promise_.set_value(Unit());
   }
@@ -666,7 +666,7 @@ class GetGroupCallParticipantsQuery final : public Td::ResultHandler {
     }
 
     td_->group_call_manager_->on_get_group_call_participants(input_group_call_id_, result_ptr.move_as_ok(), true,
-                                                             offset_);
+                                                             offset_, false);
 
     promise_.set_value(Unit());
   }
@@ -3112,7 +3112,7 @@ bool GroupCallManager::need_group_call_participants(InputGroupCallId input_group
 
 void GroupCallManager::on_get_group_call_participants(
     InputGroupCallId input_group_call_id, tl_object_ptr<telegram_api::phone_groupParticipants> &&participants,
-    bool is_load, const string &offset) {
+    bool is_load, const string &offset, bool is_sync) {
   LOG(INFO) << "Receive group call participants: " << to_string(participants);
 
   CHECK(participants != nullptr);
@@ -3125,24 +3125,20 @@ void GroupCallManager::on_get_group_call_participants(
 
   participants->version_ = get_participants_version(input_group_call_id, participants->version_);
 
-  bool is_sync = is_load && offset.empty();
   if (is_sync) {
     auto *group_call = get_group_call(input_group_call_id);
     CHECK(group_call != nullptr && group_call->is_inited);
-    is_sync = group_call->syncing_participants;
-    if (is_sync) {
-      group_call->syncing_participants = false;
+    group_call->syncing_participants = false;
 
-      if (group_call->version >= participants->version_) {
-        LOG(INFO) << "Ignore result of outdated participants sync with version " << participants->version_ << " in "
-                  << input_group_call_id << " from " << group_call->dialog_id << ", because current version is "
-                  << group_call->version;
-        return;
-      }
-      LOG(INFO) << "Finish syncing participants in " << input_group_call_id << " from " << group_call->dialog_id
-                << " with version " << participants->version_;
-      group_call->version = participants->version_;
+    if (group_call->version >= participants->version_) {
+      LOG(INFO) << "Ignore result of outdated participants sync with version " << participants->version_ << " in "
+                << input_group_call_id << " from " << group_call->dialog_id << ", because current version is "
+                << group_call->version;
+      return;
     }
+    LOG(INFO) << "Finish syncing participants in " << input_group_call_id << " from " << group_call->dialog_id
+              << " with version " << participants->version_;
+    group_call->version = participants->version_;
   }
 
   auto is_empty = participants->participants_.empty();
@@ -3932,7 +3928,7 @@ void GroupCallManager::on_sync_group_call_participants(InputGroupCallId input_gr
     auto participants = make_tl_object<telegram_api::phone_groupParticipants>(
         group_call->participants_count_, std::move(call->participants_), std::move(call->participants_next_offset_),
         std::move(call->chats_), std::move(call->users_), group_call->version_);
-    on_get_group_call_participants(input_group_call_id, std::move(participants), true, string());
+    on_get_group_call_participants(input_group_call_id, std::move(participants), true, string(), true);
   }
 
   if (update_group_call(call->call_, DialogId(), false) != input_group_call_id) {
