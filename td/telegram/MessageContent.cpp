@@ -11645,9 +11645,6 @@ unique_ptr<MessageContent> get_action_message_content(Td *td, tl_object_ptr<tele
         LOG(ERROR) << "Receive invalid " << oneline(to_string(action));
         break;
       }
-      if (!td->auth_manager_->is_bot() && shared_dialog_ids[0].get_type() != DialogType::User) {
-        td->dialog_manager_->force_create_dialog(shared_dialog_ids[0], "messageActionRequestedPeer", true);
-      }
 
       return td::make_unique<MessageRequestedDialog>(std::move(shared_dialog_ids), action->button_id_);
     }
@@ -11675,9 +11672,6 @@ unique_ptr<MessageContent> get_action_message_content(Td *td, tl_object_ptr<tele
         if (!dialog_id.is_valid()) {
           LOG(ERROR) << "Receive invalid " << oneline(to_string(action));
           break;
-        }
-        if (dialog_id.get_type() != DialogType::User) {
-          td->dialog_manager_->force_create_dialog(dialog_id, "messageActionGiftCode", true);
         }
       }
       auto text = get_formatted_text(td->user_manager_.get(), std::move(action->message_), true, false,
@@ -11764,7 +11758,6 @@ unique_ptr<MessageContent> get_action_message_content(Td *td, tl_object_ptr<tele
         LOG(ERROR) << "Receive invalid " << oneline(to_string(action));
         break;
       }
-      td->dialog_manager_->force_create_dialog(boosted_dialog_id, "messageActionPrizeStars", true);
       return td::make_unique<MessagePrizeStars>(
           StarManager::get_star_count(action->stars_), std::move(action->transaction_id_), boosted_dialog_id,
           MessageId(ServerMessageId(action->giveaway_msg_id_)), action->unclaimed_);
@@ -11876,9 +11869,6 @@ unique_ptr<MessageContent> get_action_message_content(Td *td, tl_object_ptr<tele
         if (!dialog_id.is_valid()) {
           LOG(ERROR) << "Receive invalid " << dialog_id;
           continue;
-        }
-        if (dialog_id.get_type() != DialogType::User) {
-          td->dialog_manager_->force_create_dialog(dialog_id, "messageActionConferenceCall", true);
         }
         other_participant_dialog_ids.push_back(dialog_id);
       }
