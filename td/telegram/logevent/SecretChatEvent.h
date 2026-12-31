@@ -322,8 +322,8 @@ class InboundSecretMessage final : public SecretChatLogEventBase<InboundSecretMe
   }
 
   StringBuilder &print(StringBuilder &sb) const final {
-    sb << "[Logevent InboundSecretMessage " << tag("id", log_event_id()) << tag("chat_id", chat_id)
-       << tag("date", date) << tag("auth_key_id", format::as_hex(auth_key_id)) << tag("message_id", message_id)
+    sb << "[Logevent InboundSecretMessage " << tag("id", log_event_id()) << tag("chat_id", chat_id) << tag("date", date)
+       << tag("auth_key_id", format::as_hex(auth_key_id)) << tag("message_id", message_id)
        << tag("my_in_seq_no", my_in_seq_no) << tag("my_out_seq_no", my_out_seq_no)
        << tag("his_in_seq_no", his_in_seq_no) << tag("message", to_string(decrypted_message_layer))
        << tag("is_pending", is_pending);
