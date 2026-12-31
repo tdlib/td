@@ -1353,8 +1353,10 @@ void InlineQueriesManager::send_inline_query(UserId bot_user_id, DialogId dialog
   query_hash = query_hash * 2023654985u + static_cast<uint64>(peer_type);
   query_hash = query_hash * 2023654985u + Hash<string>()(offset);
   if (bot_data.need_location && !user_location.empty()) {
-    query_hash = query_hash * 2023654985u + static_cast<uint64>(user_location.get_latitude() * 1e4);
-    query_hash = query_hash * 2023654985u + static_cast<uint64>(user_location.get_longitude() * 1e4);
+    auto latitude = static_cast<int64>(user_location.get_latitude() * 1e4);
+    auto longitude = static_cast<int64>(user_location.get_longitude() * 1e4);
+    query_hash = query_hash * 2023654985u + static_cast<uint64>(latitude);
+    query_hash = query_hash * 2023654985u + static_cast<uint64>(longitude);
   }
   query_hash &= 0x7FFFFFFFFFFFFFFF;
   if (query_hash == 0) {
