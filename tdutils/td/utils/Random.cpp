@@ -253,11 +253,17 @@ uint64 Random::Xorshift128plus::operator()() {
 }
 
 int Random::Xorshift128plus::fast(int min_value, int max_value) {
-  return static_cast<int>((*this)() % (max_value - min_value + 1) + min_value);
+  CHECK(min_value <= max_value);
+  auto range = static_cast<uint32>(max_value) - static_cast<uint32>(min_value) + 1;
+  CHECK(range != 0);
+  return static_cast<int>(min_value + (*this)() % range);
 }
 
 int64 Random::Xorshift128plus::fast64(int64 min_value, int64 max_value) {
-  return static_cast<int64>((*this)() % (max_value - min_value + 1) + min_value);
+  CHECK(min_value <= max_value);
+  auto range = static_cast<uint64>(max_value) - static_cast<uint64>(min_value) + 1;
+  CHECK(range != 0);
+  return static_cast<int64>(min_value + (*this)() % range);
 }
 
 void Random::Xorshift128plus::bytes(MutableSlice dest) {
