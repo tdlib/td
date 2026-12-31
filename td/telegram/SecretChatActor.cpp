@@ -814,7 +814,7 @@ void SecretChatActor::do_close_chat_impl(bool delete_history, bool is_already_di
 void SecretChatActor::on_closed(uint64 log_event_id, Promise<Unit> &&promise) {
   CHECK(close_flag_);
   if (context_->close_flag()) {
-    return;
+    return promise.set_error(500, "Request aborted");
   }
 
   LOG(INFO) << "Finish closing";
