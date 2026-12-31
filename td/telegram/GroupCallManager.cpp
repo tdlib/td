@@ -3474,15 +3474,18 @@ bool GroupCallManager::process_pending_group_call_participant_updates(InputGroup
           LOG(INFO) << "Leaving " << input_group_call_id << " after processing update with joined date "
                     << participant.joined_date;
           is_left = true;
+          auto my_participant =
+              get_group_call_participant(input_group_call_id, td_->dialog_manager_->get_my_dialog_id(),
+                                         "process_pending_group_call_participant_updates");
           if (participant.joined_date != 0) {
-            // the user joined from another device and must not be subtracted from the number of participants
-            participant.is_self = false;
             need_rejoin = false;
+            if (my_participant != nullptr && my_participant->is_fake && !participant.is_just_joined &&
+                my_participant->dialog_id != participant.dialog_id) {
+              // the left participant is replaced by a participant, which has already been counted
+              diff.first--;
+            }
           } else {
             // the participant is kept in the list, but the server doesn't count it anymore
-            auto my_participant =
-                get_group_call_participant(input_group_call_id, td_->dialog_manager_->get_my_dialog_id(),
-                                           "process_pending_group_call_participant_updates");
             if (my_participant != nullptr) {
               my_participant->is_fake = true;
             }
@@ -3520,14 +3523,6 @@ bool GroupCallManager::process_pending_group_call_participant_updates(InputGroup
   need_update |= set_group_call_unmuted_video_count(group_call, group_call->unmuted_video_count + diff.second,
                                                     "process_pending_group_call_participant_updates 2");
   if (is_left && group_call->is_joined) {
-    if (!need_rejoin) {
-      auto my_participant = get_group_call_participant(input_group_call_id, td_->dialog_manager_->get_my_dialog_id(),
-                                                       "process_pending_group_call_participant_updates 5");
-      if (my_participant != nullptr && !my_participant->is_fake) {
-        // there will be a separate update about the left old participant
-        my_participant->is_self = false;
-      }
-    }
     on_group_call_left_impl(group_call, need_rejoin, "process_pending_group_call_participant_updates 3");
     need_update = true;
   }
@@ -7406,9 +7401,11 @@ void GroupCallManager::on_group_call_left_impl(GroupCall *group_call, bool need_
     group_call->can_be_managed = false;
   }
   group_call->joined_date = 0;
-  group_call->audio_source = 0;
 
   clear_group_call(group_call);
+
+  // must be reset after the participants are cleared
+  group_call->audio_source = 0;
 }
 
 void GroupCallManager::discard_group_call(GroupCallId group_call_id, Promise<Unit> &&promise) {
@@ -7596,7 +7593,10 @@ bool GroupCallManager::try_clear_group_call_participants(InputGroupCallId input_
       participant.order = GroupCallParticipantOrder();
       send_update_group_call_participant(input_group_call_id, participant, "try_clear_group_call_participants 1");
 
-      if (participant.is_self) {
+      // if the user has joined the group call from another device, then the server still counts the participant
+      bool is_from_another_device =
+          !participant.is_fake && group_call->audio_source != 0 && participant.audio_source != group_call->audio_source;
+      if (participant.is_self && !is_from_another_device) {
         need_update |= set_group_call_participant_count(group_call, group_call->participant_count - 1,
                                                         "try_clear_group_call_participants 2");
         if (participant.get_has_video()) {
