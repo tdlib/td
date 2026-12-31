@@ -1783,7 +1783,7 @@ void DialogParticipantManager::on_update_channel_participant(
     return;
   }
   if (new_dialog_participant.status_.is_administrator() && user_id == td_->user_manager_->get_my_id() &&
-      !new_dialog_participant.status_.can_be_edited()) {
+      new_dialog_participant.dialog_id_ != DialogId(user_id) && !new_dialog_participant.status_.can_be_edited()) {
     LOG(ERROR) << "Fix wrong can_be_edited in " << new_dialog_participant << " from " << channel_id << " changed from "
                << old_dialog_participant;
     new_dialog_participant.status_.toggle_can_be_edited();
