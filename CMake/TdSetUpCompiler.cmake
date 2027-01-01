@@ -194,9 +194,8 @@ function(td_set_up_compiler)
   #set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fsanitize=leak")
 
   # Keep source paths from __FILE__ relative
-  include(CheckCCompilerFlag)
   include(CheckCXXCompilerFlag)
-  # check_c_compiler_flag and check_cxx_compiler_flag don't support flags with spaces, so the real path can't be checked
+  # check_cxx_compiler_flag doesn't support flags with spaces or backslashes, so the real path can't be checked
   if (CMAKE_CXX_COMPILER_ID STREQUAL "MSVC")
     string(REPLACE "/" "\\" SOURCE_PATH "${CMAKE_CURRENT_SOURCE_DIR}")
     set(SOURCE_PATH_FLAG "/d1trimfile:${SOURCE_PATH}\\")
@@ -208,9 +207,8 @@ function(td_set_up_compiler)
     set(SOURCE_PATH_TEST_FLAG "-fmacro-prefix-map=source/=")
     set(SOURCE_PATH_CONFIG 1)
   endif()
-  check_c_compiler_flag("${SOURCE_PATH_TEST_FLAG}" HAVE_C_SOURCE_PATH_FLAG)
   check_cxx_compiler_flag("${SOURCE_PATH_TEST_FLAG}" HAVE_CXX_SOURCE_PATH_FLAG)
-  if (HAVE_C_SOURCE_PATH_FLAG AND HAVE_CXX_SOURCE_PATH_FLAG)
+  if (HAVE_CXX_SOURCE_PATH_FLAG)
     add_compile_options("$<${SOURCE_PATH_CONFIG}:${SOURCE_PATH_FLAG}>")
   endif()
 
