@@ -5261,6 +5261,7 @@ void MessagesManager::on_unread_message_mention_removed(Dialog *d, const Message
     }
   } else {
     set_dialog_unread_mention_count(d, d->unread_mention_count - 1);
+    update_dialog_mention_notification_count(d);
     send_update_message_mention_read(d->dialog_id, m, d->unread_mention_count);
     on_dialog_updated(d->dialog_id, "on_unread_message_mention_removed");
   }
@@ -26863,8 +26864,14 @@ void MessagesManager::update_dialog_mention_notification_count(const Dialog *d) 
       !d->notification_info->mention_notification_group_.is_valid()) {
     return;
   }
-  auto total_count = get_dialog_pending_notification_count(d, true) -
-                     static_cast<int32>(d->notification_info->pending_new_mention_notifications_.size());
+  auto total_count = get_dialog_pending_notification_count(d, true);
+  for (const auto &notification : d->notification_info->pending_new_mention_notifications_) {
+    const Message *m = get_message(d, notification.second);
+    if (m != nullptr && m->contains_unread_mention && m->message_id != d->being_deleted_message_id) {
+      // the unread mention is counted, but its notification isn't added yet
+      total_count--;
+    }
+  }
   if (total_count < 0) {
     LOG(ERROR) << "Total mention notification count is " << total_count << " in " << d->dialog_id << " with "
                << d->notification_info->pending_new_mention_notifications_ << " pending new mention notifications";
