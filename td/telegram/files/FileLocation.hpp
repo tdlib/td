@@ -148,6 +148,9 @@ void WebRemoteFileLocation::parse(ParserT &parser) {
   using td::parse;
   parse(url_, parser);
   parse(access_hash_, parser);
+  if (url_.empty()) {
+    parser.set_error("Invalid URL in WebRemoteFileLocation");
+  }
 }
 
 template <class StorerT>
