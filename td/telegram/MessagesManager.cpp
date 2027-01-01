@@ -10114,7 +10114,7 @@ void MessagesManager::set_dialog_last_read_inbox_message_id(Dialog *d, MessageId
         }
         flush_pending_new_message_notifications(d->dialog_id, false, DialogId(UserId(static_cast<int64>(1))));
       }
-      total_count -= static_cast<int32>(d->notification_info->pending_new_message_notifications_.size());
+      total_count -= get_pending_new_notification_count(d, false);
       if (total_count < 0) {
         LOG(ERROR) << "Total message notification count is " << total_count << " in " << d->dialog_id
                    << " with old unread_count = " << old_unread_count << " and "
@@ -10134,6 +10134,10 @@ void MessagesManager::set_dialog_last_read_inbox_message_id(Dialog *d, MessageId
       // remove pinned message notification when it is read
       remove_dialog_pinned_message_notification(d, source);
     }
+  }
+  if (message_id == MessageId::min() && d->server_unread_count + d->local_unread_count < old_unread_count) {
+    // some unread messages were deleted
+    update_dialog_message_notification_count(d);
   }
 
   on_dialog_updated(d->dialog_id, source);
@@ -12501,6 +12505,7 @@ void MessagesManager::set_dialog_is_empty(Dialog *d, const char *source) {
   }
   if (d->unread_mention_count > 0) {
     set_dialog_unread_mention_count(d, 0);
+    update_dialog_mention_notification_count(d);
     send_update_chat_unread_mention_count(d);
   }
   if (d->unread_reaction_count > 0) {
@@ -26212,9 +26217,8 @@ NotificationGroupFromDatabase MessagesManager::get_message_notification_group_fo
                       << d->server_unread_count + d->local_unread_count << " unread messages";
   result.dialog_id = d->dialog_id;
   result.total_count = get_dialog_pending_notification_count(d, from_mentions);
-  auto pending_notification_count = from_mentions ? d->notification_info->pending_new_mention_notifications_.size()
-                                                  : d->notification_info->pending_new_message_notifications_.size();
-  result.total_count -= static_cast<int32>(pending_notification_count);
+  auto pending_notification_count = get_pending_new_notification_count(d, from_mentions);
+  result.total_count -= pending_notification_count;
   if (result.total_count < 0) {
     LOG(ERROR) << "Total notification count is " << result.total_count << " in " << d->dialog_id << " with "
                << pending_notification_count << " pending new notifications";
@@ -26851,11 +26855,41 @@ int32 MessagesManager::get_dialog_pending_notification_count(const Dialog *d, bo
       return 1;
     }
     if (is_dialog_muted(d)) {
-      return narrow_cast<int32>(notification_info->pending_new_message_notifications_.size());  // usually 0
+      return get_pending_new_notification_count(d, false);  // usually 0
     }
 
     return d->server_unread_count + d->local_unread_count;
   }
+}
+
+int32 MessagesManager::get_pending_new_notification_count(const Dialog *d, bool from_mentions) const {
+  CHECK(d != nullptr);
+  CHECK(d->notification_info != nullptr);
+  const auto &pending_notifications = from_mentions ? d->notification_info->pending_new_mention_notifications_
+                                                    : d->notification_info->pending_new_message_notifications_;
+  int32 result = 0;
+  for (const auto &notification : pending_notifications) {
+    const Message *m = get_message(d, notification.second);
+    if (m != nullptr && m->message_id != d->being_deleted_message_id &&
+        (from_mentions ? m->contains_unread_mention : m->message_id > d->last_read_inbox_message_id)) {
+      // the message is counted as unread, but its notification isn't added yet
+      result++;
+    }
+  }
+  return result;
+}
+
+void MessagesManager::update_dialog_message_notification_count(const Dialog *d) {
+  CHECK(d != nullptr);
+  if (td_->auth_manager_->is_bot() || d->notification_info == nullptr ||
+      !d->notification_info->message_notification_group_.is_valid()) {
+    return;
+  }
+  // unread mentions and messages received while the chat was muted are also counted as unread, but they may be
+  // not counted in the notification group, so this is only the maximum possible number of notifications
+  auto max_total_count = get_dialog_pending_notification_count(d, false) - get_pending_new_notification_count(d, false);
+  send_closure_later(G()->notification_manager(), &NotificationManager::limit_notification_total_count,
+                     d->notification_info->message_notification_group_.get_group_id(), max_total_count);
 }
 
 void MessagesManager::update_dialog_mention_notification_count(const Dialog *d) {
@@ -26864,14 +26898,7 @@ void MessagesManager::update_dialog_mention_notification_count(const Dialog *d) 
       !d->notification_info->mention_notification_group_.is_valid()) {
     return;
   }
-  auto total_count = get_dialog_pending_notification_count(d, true);
-  for (const auto &notification : d->notification_info->pending_new_mention_notifications_) {
-    const Message *m = get_message(d, notification.second);
-    if (m != nullptr && m->contains_unread_mention && m->message_id != d->being_deleted_message_id) {
-      // the unread mention is counted, but its notification isn't added yet
-      total_count--;
-    }
-  }
+  auto total_count = get_dialog_pending_notification_count(d, true) - get_pending_new_notification_count(d, true);
   if (total_count < 0) {
     LOG(ERROR) << "Total mention notification count is " << total_count << " in " << d->dialog_id << " with "
                << d->notification_info->pending_new_mention_notifications_ << " pending new mention notifications";

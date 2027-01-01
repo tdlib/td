@@ -91,6 +91,8 @@ class NotificationManager final : public Actor {
 
   void set_notification_total_count(NotificationGroupId group_id, int32 new_total_count);
 
+  void limit_notification_total_count(NotificationGroupId group_id, int32 max_total_count);
+
   vector<MessageId> get_notification_group_message_ids(NotificationGroupId group_id);
 
   void add_call_notification(DialogId dialog_id, CallId call_id);

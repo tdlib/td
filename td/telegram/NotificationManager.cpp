@@ -2326,6 +2326,32 @@ void NotificationManager::set_notification_total_count(NotificationGroupId group
                            false);
 }
 
+void NotificationManager::limit_notification_total_count(NotificationGroupId group_id, int32 max_total_count) {
+  CHECK(group_id.is_valid());
+  if (is_disabled() || max_notification_group_count_ == 0) {
+    return;
+  }
+
+  auto group_it = get_group(group_id);
+  if (group_it == groups_.end()) {
+    // total_count will be calculated when the group is loaded
+    return;
+  }
+
+  max_total_count += get_temporary_notification_total_count(group_it->second);
+  max_total_count -= static_cast<int32>(group_it->second.pending_notifications.size());
+  max_total_count = max(max_total_count, static_cast<int32>(group_it->second.notifications.size()));
+  if (group_it->second.total_count <= max_total_count) {
+    return;
+  }
+
+  VLOG(notifications) << "Decrease total_count in " << group_id << " to " << max_total_count;
+  group_it->second.total_count = max_total_count;
+
+  on_notifications_removed(std::move(group_it), vector<td_api::object_ptr<td_api::notification>>(), vector<int32>(),
+                           false);
+}
+
 vector<MessageId> NotificationManager::get_notification_group_message_ids(NotificationGroupId group_id) {
   CHECK(group_id.is_valid());
   if (is_disabled() || max_notification_group_count_ == 0) {

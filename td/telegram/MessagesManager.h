@@ -2475,6 +2475,10 @@ class MessagesManager final : public Actor {
 
   int32 get_dialog_pending_notification_count(const Dialog *d, bool from_mentions) const;
 
+  int32 get_pending_new_notification_count(const Dialog *d, bool from_mentions) const;
+
+  void update_dialog_message_notification_count(const Dialog *d);
+
   void update_dialog_mention_notification_count(const Dialog *d);
 
   bool is_message_notification_disabled(const Dialog *d, const Message *m) const;
