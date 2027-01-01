@@ -33782,7 +33782,13 @@ void MessagesManager::fix_new_dialog(Dialog *d, unique_ptr<DraftMessage> &&draft
   }
 
   if (being_added_dialog_id_ != dialog_id && !td_->auth_manager_->is_bot() && !is_dialog_inited(d) &&
+      dialog_type != DialogType::SecretChat &&
       td_->dialog_manager_->have_input_peer(dialog_id, false, AccessRights::Read)) {
+    // the numbers from the result must be used even if messages from the chat are received before it
+    d->need_repair_unread_mention_count = true;
+    d->need_repair_unread_reaction_count = true;
+    d->need_repair_unread_poll_vote_count = true;
+
     // asynchronously get dialog from the server
     send_get_dialog_query(dialog_id, Auto(), 0, "fix_new_dialog 20");
   }
