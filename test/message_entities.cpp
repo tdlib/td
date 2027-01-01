@@ -1338,6 +1338,9 @@ TEST(MessageEntities, parse_html) {
   check_parse_html("&#57311;", invalid_surrogate_pair_error_message);
   check_parse_html("&#xDFDF;", invalid_surrogate_pair_error_message);
   check_parse_html("&#xDFDF", invalid_surrogate_pair_error_message);
+  check_parse_html("<a href=\"telegram.org/&#xD800;\">a</a>", invalid_surrogate_pair_error_message);
+  check_parse_html("<a href='telegram.org/&#55357;&#56832;'>a</a>", invalid_surrogate_pair_error_message);
+  check_parse_html("<pre><code class=\"language-&#xDFFF;\">a</code></pre>", invalid_surrogate_pair_error_message);
   check_parse_html("🏟 🏟&lt;<abacaba", "Unclosed start tag at byte offset 13");
   check_parse_html("🏟 🏟&lt;<abac aba>", "Unsupported start tag \"abac\" at byte offset 13");
   check_parse_html("🏟 🏟&lt;<abac>", "Unsupported start tag \"abac\" at byte offset 13");
@@ -1423,6 +1426,10 @@ TEST(MessageEntities, parse_html) {
                    {{td::MessageEntity::Type::TextUrl, 0, 1, "http://telegram.org/"}});
   check_parse_html("<a   href=  'telegram.org?&lt;'   > </a>", " ",
                    {{td::MessageEntity::Type::TextUrl, 0, 1, "http://telegram.org/?<"}});
+  check_parse_html("<a href=\"telegram.org/&#x1F600;\">a</a>", "a",
+                   {{td::MessageEntity::Type::TextUrl, 0, 1, "http://telegram.org/😀"}});
+  check_parse_html("<a href=\"telegram.org\" title=\"&#xD800;\">a</a>", "a",
+                   {{td::MessageEntity::Type::TextUrl, 0, 1, "http://telegram.org/"}});
   check_parse_html("<a> </a>", " ", {});
   check_parse_html("<a>telegram.org </a>", "telegram.org ", {});
   check_parse_html("<a>telegram.org</a>", "telegram.org",
