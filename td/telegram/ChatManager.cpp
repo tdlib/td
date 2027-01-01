@@ -125,7 +125,7 @@ class CreateChannelQuery final : public Td::ResultHandler {
     int32 flags = telegram_api::channels_createChannel::TTL_PERIOD_MASK;
     auto is_broadcast = !is_forum && !is_megagroup;
     send_query(G()->net_query_creator().create(
-        telegram_api::channels_createChannel(flags, is_broadcast, is_megagroup && !is_forum, is_forum, for_import,
+        telegram_api::channels_createChannel(flags, is_broadcast, is_megagroup && !is_forum, for_import, is_forum,
                                              title, about, location.empty() ? nullptr : location.get_input_geo_point(),
                                              location.get_address(), message_ttl.get_input_ttl_period())));
   }
