@@ -3500,6 +3500,10 @@ Result<vector<MessageEntity>> parse_html(string &str) {
             if (text[i] == '&') {
               auto code = decode_html_entity(str, i);
               if (code != 0) {
+                if (code >= 0xd800 && code <= 0xdfff) {
+                  // half of a surrogate pair
+                  need_recheck_utf8 = true;
+                }
                 attribute_end = reinterpret_cast<char *>(
                     append_utf8_character_unsafe(reinterpret_cast<unsigned char *>(attribute_end), code));
                 continue;
@@ -3650,7 +3654,8 @@ Result<vector<MessageEntity>> parse_html(string &str) {
   sort_entities(entities);
 
   str.resize(static_cast<size_t>(result_end - result_begin));
-  if (need_recheck_utf8 && !check_utf8(str)) {
+  if (need_recheck_utf8 &&
+      (!check_utf8(str) || any_of(entities, [](const auto &entity) { return !check_utf8(entity.argument); }))) {
     return Status::Error(400,
                          "Text contains invalid Unicode characters after decoding HTML entities, check for unmatched "
                          "surrogate code units");
