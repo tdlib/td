@@ -1036,9 +1036,9 @@ class Master final : public Actor {
   void process_net_query(my_api::messages_requestEncryption &&request_encryption, NetQueryPtr net_query,
                          ActorShared<NetQueryCallback> callback) {
     CHECK(get_link_token() == 1);
-    send_closure(bob_.get_actor_unsafe()->actor_, &SecretChatActor::update_chat,
-                 make_tl_object<telegram_api::encryptedChatRequested>(0, false, 123, 321, 0, 1, 2,
-                                                                      request_encryption.g_a_.clone()));
+    send_closure(
+        bob_.get_actor_unsafe()->actor_, &SecretChatActor::update_chat,
+        make_tl_object<telegram_api::encryptedChatRequested>(0, 0, 123, 321, 0, 1, 2, request_encryption.g_a_.clone()));
 
     my_api::encryptedChatWaiting encrypted_chat(123, 321, 0, 1, 2);
     auto storer = TLObjectStorer<my_api::encryptedChatWaiting>(encrypted_chat);
