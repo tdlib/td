@@ -1539,12 +1539,22 @@ void NotificationManager::flush_pending_notifications(NotificationGroupId group_
     return;
   }
 
+  if (group_it->second.pending_notifications.empty()) {
+    return;
+  }
+
+  auto old_pending_notification_count = group_it->second.pending_notifications.size();
   td::remove_if(group_it->second.pending_notifications,
                 [td = td_, dialog_id = group_it->first.dialog_id](const PendingNotification &pending_notification) {
                   return pending_notification.type->get_notification_type_object(td, dialog_id) == nullptr;
                 });
+  // the messages have just been deleted, and remove_notification will decrease total_count for each of them
+  group_it->second.total_count +=
+      narrow_cast<int32>(old_pending_notification_count - group_it->second.pending_notifications.size());
 
   if (group_it->second.pending_notifications.empty()) {
+    group_it->second.pending_notifications_flush_time = 0;
+    on_delayed_notification_update_count_changed(-1, group_id.get(), "flush_pending_notifications 3");
     return;
   }
 
